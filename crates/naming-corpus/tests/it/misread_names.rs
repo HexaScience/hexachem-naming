@@ -17,6 +17,16 @@ fn read_with_radicals(name: &str) -> Reading {
     NameReader::new().unwrap().read(name, &options)
 }
 
+/// The same structure without a doubt, also when an open end would be allowed.
+fn assert_same_with_radicals(name: &str, clear: &str) {
+    assert_same(name, clear);
+    let clear = inchi_of(&certain(clear)).unwrap();
+    match read_with_radicals(name) {
+        Reading::Certain(molecule) => assert_eq!(inchi_of(&molecule).unwrap(), clear, "{name}"),
+        other @ (Reading::Doubtful { .. } | Reading::Refused(_)) => panic!("{name}: {other:?}"),
+    }
+}
+
 fn assert_refused(name: &str) {
     for reading in [read(name), read_with_radicals(name)] {
         assert!(
@@ -71,7 +81,7 @@ fn a_row_of_rings_in_a_bracket_binds_at_its_own_position() {
             "4-([1,1'-bi(cyclohexyl)]-4-yl)butanoic acid",
         ),
     ] {
-        assert_same(name, clear);
+        assert_same_with_radicals(name, clear);
     }
 }
 
@@ -113,12 +123,7 @@ fn a_row_of_rings_before_a_second_word_is_bound_to_it() {
             "2-([3,3'-bipyridin]-5-yl)ethanal",
         ),
     ] {
-        assert_same(name, clear);
-        let clear = inchi_of(&certain(clear)).unwrap();
-        match read_with_radicals(name) {
-            Reading::Certain(molecule) => assert_eq!(inchi_of(&molecule).unwrap(), clear),
-            other @ (Reading::Doubtful { .. } | Reading::Refused(_)) => panic!("{name}: {other:?}"),
-        }
+        assert_same_with_radicals(name, clear);
     }
 }
 
