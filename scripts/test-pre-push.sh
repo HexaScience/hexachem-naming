@@ -9,7 +9,9 @@ trap 'rm -rf -- "$folder"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 mkdir "$folder/bin"
-printf '#!/bin/sh\n[ ! -e "%s/secret" ] || exit 23\n' "$folder" >"$folder/bin/gitleaks"
+# It reads its input to the end, as the real one does: on Linux the hook sees a writer that a
+# closed pipe stopped as a scan that failed.
+printf '#!/bin/sh\ncat >/dev/null\n[ ! -e "%s/secret" ] || exit 23\n' "$folder" >"$folder/bin/gitleaks"
 chmod +x "$folder/bin/gitleaks"
 export PATH="$folder/bin:$PATH"
 
