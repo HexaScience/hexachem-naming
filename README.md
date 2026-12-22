@@ -2,13 +2,22 @@
 
 Reads an English chemical name, such as `2-methylpropane`, and gives its structure. It is a Rust library made for [HexaChem](https://github.com/HexaScience), and it works offline.
 
-**State: in development.** Every stage is written, and all 1,466 names of the corpus give the right structure. The interface can still change. [docs/PLAN.md](docs/PLAN.md) says how the engine works and what it leaves out.
+**State: version 0.1.0.** All 1,466 names of the corpus give the right structure. The interface can still change before 1.0. [CHANGELOG.md](CHANGELOG.md) has the results on names from PubChem. [docs/PLAN.md](docs/PLAN.md) says how the engine works and what it leaves out.
 
 ## Where it comes from
 
 The rules, the tables and the test names come from [OPSIN](https://github.com/dan2097/opsin), written in Java by Daniel Lowe and the OPSIN contributors under the MIT licence. This project writes the engine again in Rust from that source. See [NOTICE](NOTICE).
 
 If you use this library in published work, please cite OPSIN: D. M. Lowe, P. T. Corbett, P. Murray-Rust, R. C. Glen, "Chemical Name to Structure: OPSIN, an Open Source Solution", *J. Chem. Inf. Model.* 2011, 51, 739-753, [doi:10.1021/ci100384d](https://doi.org/10.1021/ci100384d).
+
+## How to add it
+
+It is not on crates.io. Take it from this repository at a version:
+
+```toml
+[dependencies]
+hexachem-naming = { git = "https://github.com/HexaScience/hexachem-naming", tag = "v0.1.0" }
+```
 
 ## How it answers
 

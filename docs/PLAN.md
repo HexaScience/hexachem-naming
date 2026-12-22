@@ -8,7 +8,7 @@ How the engine was written from OPSIN, what each package left for the others to 
 - `make corpus` prints "x of 1466 equal, y refused, z different". The last number stays zero.
 - Left out: polymers, homology groups, axes such as `(M)` and `(Ra)`, and the CIP rules 3 to 5. Such a name is refused.
 - Salts written with semicolons, as PubChem does, are read by [rules of our own](#salts-with-semicolons). OPSIN has none for them.
-- Next: names from outside the corpus, and the use in HexaChem.
+- Next: the use in HexaChem.
 
 ## What OPSIN does
 

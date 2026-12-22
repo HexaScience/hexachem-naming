@@ -1,12 +1,12 @@
 [package]
 name = "hexachem-naming"
-version = "0.0.0"
+version = "0.1.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Reads an English chemical name and gives its structure. Based on OPSIN."
-# Nothing is published yet: the owner decides when.
+# Versions are tags on GitHub. Nothing is on crates.io yet: the owner decides when.
 publish = false
 
 [lints]
