@@ -78,3 +78,40 @@ fn trans_that_does_not_say_which_neighbours_it_compares_gives_a_doubt() {
         other @ (Reading::Certain(_) | Reading::Refused(_)) => panic!("{other:?}"),
     }
 }
+
+/// Reads a name whose only doubts are these, and compares its structure with that of a clear name.
+fn assert_doubt(name: &str, clear: &str, expected: &[Doubt]) {
+    let clear = certain(clear);
+    match read(name) {
+        Reading::Doubtful { molecule, doubts } => {
+            let [found, wanted] = [&molecule, &clear].map(|it| inchi_of(it).unwrap());
+            assert_eq!(found, wanted, "{name}");
+            assert_eq!(doubts, expected, "{name}");
+        }
+        other @ (Reading::Certain(_) | Reading::Refused(_)) => panic!("{name}: {other:?}"),
+    }
+}
+
+fn assumed(group: &str) -> Doubt {
+    Doubt::ConfigurationAssumed(group.to_owned())
+}
+
+#[test]
+fn an_amino_acid_without_d_or_l_gives_a_doubt() {
+    assert_doubt("proline", "L-proline", &[assumed("prol")]);
+    assert_doubt("glycylalanine", "glycyl-L-alanine", &[assumed("alan")]);
+}
+
+#[test]
+fn an_amino_acid_is_certain_when_the_name_gives_its_configuration() {
+    assert_same("(2R)-proline", "D-proline");
+    for name in ["DL-proline", "rac-proline", "glycine", "glycylglycine"] {
+        certain(name);
+    }
+}
+
+#[test]
+fn muconic_acid_without_its_double_bonds_gives_a_doubt() {
+    assert_doubt("muconic acid", "(2E,4E)-muconic acid", &[assumed("mucon")]);
+    certain("cis,cis-muconic acid");
+}

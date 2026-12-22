@@ -21,6 +21,8 @@ pub(crate) struct Draft {
     pub(crate) workshop: Workshop,
     /// What was unclear. The reader prefers an interpretation without doubts.
     pub(crate) doubts: Vec<Doubt>,
+    /// Atoms whose configuration a table has and the name does not say, as in `proline`.
+    pub(crate) assumed: BTreeSet<AtomId>,
     owned: BTreeMap<NodeId, Owned>,
     /// The fragment of each suffix that is not joined to its group yet.
     waiting: BTreeMap<NodeId, FragmentId>,
@@ -50,6 +52,7 @@ impl Draft {
             tree,
             workshop: Workshop::default(),
             doubts: Vec::new(),
+            assumed: BTreeSet::new(),
             owned: BTreeMap::new(),
             waiting: BTreeMap::new(),
             chosen: BTreeMap::new(),

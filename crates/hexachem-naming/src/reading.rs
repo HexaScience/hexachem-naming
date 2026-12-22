@@ -22,7 +22,7 @@ pub enum Reading {
 }
 
 /// Why a structure may not be the one that was meant.
-#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Error)]
 pub enum Doubt {
     /// The name fits several structures.
     #[error("the name fits several structures: {0}")]
@@ -30,6 +30,10 @@ pub enum Doubt {
     /// A stereochemical term fits no atom or bond of the structure.
     #[error("the term {0} fits no atom or bond and was left out")]
     StereoLeftOut(String),
+    /// The name gives no configuration for a compound that has several, as in `proline`. The
+    /// structure has the usual one.
+    #[error("the name does not say the configuration of {0}, and the usual one was taken")]
+    ConfigurationAssumed(String),
 }
 
 /// Why a name gives no structure.

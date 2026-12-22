@@ -5,7 +5,7 @@ use crate::draft::Draft;
 use crate::grammar::Grammar;
 use crate::molecule::Molecule;
 use crate::options::{Options, Radicals};
-use crate::reading::{LoadError, Reading, Refusal};
+use crate::reading::{Doubt, LoadError, Reading, Refusal};
 use crate::vocabulary::Vocabulary;
 use crate::{assembly, components, stereo, text, words};
 
@@ -57,10 +57,18 @@ impl NameReader {
             match self.build(&mut draft, options.radicals, &mut budget) {
                 Ok(molecule) if draft.doubts.is_empty() => return Ok(Reading::Certain(molecule)),
                 Ok(molecule) => {
-                    doubtful.get_or_insert(Reading::Doubtful {
+                    // The words are clear then, and another interpretation would be worse.
+                    let mut doubts = draft.doubts.iter();
+                    let is_clear =
+                        doubts.all(|doubt| matches!(doubt, Doubt::ConfigurationAssumed(_)));
+                    let reading = Reading::Doubtful {
                         molecule,
                         doubts: draft.doubts,
-                    });
+                    };
+                    if is_clear {
+                        return Ok(reading);
+                    }
+                    doubtful.get_or_insert(reading);
                 }
                 // Another interpretation would spend from the same empty budget.
                 Err(refusal @ Refusal::LimitReached(_)) => return Err(refusal),

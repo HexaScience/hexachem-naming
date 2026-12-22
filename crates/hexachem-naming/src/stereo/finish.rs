@@ -12,7 +12,7 @@ use super::terms::{Terms, written};
 use crate::assembly::output::{Numbering, molecule};
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::fragment::atoms::Configuration;
+use crate::fragment::atoms::{AtomId, Configuration};
 use crate::fragment::workshop::Workshop;
 use crate::locant::Locant;
 use crate::molecule::{Molecule, StereoGroup, Turn};
@@ -73,6 +73,7 @@ fn place_terms(draft: &mut Draft, budget: &mut Budget) -> Result<(), Refusal> {
         placing.use_term(*term, budget)?;
     }
     placing.survey.remove_redundant(&mut placing.draft.workshop);
+    placing.doubt_assumed();
     Ok(())
 }
 
@@ -165,6 +166,33 @@ impl Placing<'_> {
         }
         self.draft.tree.detach(term);
         Ok(())
+    }
+
+    /// Names the groups whose configuration comes from a table alone. OPSIN takes it as said.
+    fn doubt_assumed(&mut self) {
+        let shop = &self.draft.workshop;
+        let survey = &self.survey;
+        let is_assumed = |atom: &AtomId| {
+            let atom = shop.atom(*atom).configuration;
+            atom.is_some_and(|configuration| configuration.group == StereoGroup::Absolute)
+        };
+        let has_assumed_bond = |atom: &AtomId| {
+            let mut bonds = shop.atom(*atom).bonds().iter();
+            bonds.any(|bond| {
+                survey.open_double_bonds.contains(bond) && shop.bond(*bond).configuration.is_some()
+            })
+        };
+        let assumed = self.draft.assumed.iter().filter(|atom| {
+            shop.holds(**atom)
+                && (survey.open_centres.contains(*atom) && is_assumed(atom)
+                    || has_assumed_bond(atom))
+        });
+        let fragments: BTreeSet<_> = assumed.map(|atom| shop.atom(*atom).fragment()).collect();
+        let groups = fragments
+            .into_iter()
+            .map(|fragment| self.draft.title_of(fragment).to_owned());
+        let doubts: BTreeSet<_> = groups.map(Doubt::ConfigurationAssumed).collect();
+        self.draft.doubts.extend(doubts);
     }
 
     fn not_covered(&self, term: NodeId, how: &str) -> Refusal {
@@ -268,6 +296,13 @@ impl Placing<'_> {
             return Ok(());
         }
         if self.try_sides(term, position, Sides::Word(word), budget)? {
+            // `cis-[(1S)-3-buta-1,3-dienylcyclopentyl] (1R,3R)-...`: the word may also repeat what
+            // `R` and `S` say about a ring.
+            if is_alone && self.has_known_pair_behind(term) {
+                let term = written(self.draft, term);
+                let reason = format!("{term} may be about a double bond or about a ring");
+                self.draft.doubt(reason);
+            }
             return Ok(());
         }
         if is_alone && self.ring_sides(term, word, KnownPairs::Check, budget)? {
@@ -281,6 +316,19 @@ impl Placing<'_> {
             return Ok(());
         }
         Err(self.fits_nothing(term))
+    }
+
+    /// Whether a later word has a ring with two configured atoms that `cis` could compare.
+    fn has_known_pair_behind(&self, term: NodeId) -> bool {
+        let shop = &self.draft.workshop;
+        let mut fragments = reach::in_words_behind(self.draft, term).into_iter();
+        fragments.any(|fragment| {
+            let pair = self.survey.ring_pair_atoms(shop, fragment);
+            pair.is_some_and(|pair| {
+                let mut atoms = pair.iter().map(|atom| shop.atom(*atom));
+                atoms.all(|atom| atom.configuration.is_some())
+            })
+        })
     }
 
     /// Whether `R` or `S` stood in the same part of the name. These terms are used first and leave
