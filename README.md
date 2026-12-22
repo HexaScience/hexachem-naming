@@ -1,5 +1,7 @@
 # hexachem-naming
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/HexaScience/hexachem-naming/badge)](https://scorecard.dev/viewer/?uri=github.com/HexaScience/hexachem-naming)
+
 Reads an English chemical name, such as `2-methylpropane`, and gives its structure. It is a Rust library made for [HexaChem](https://github.com/HexaScience), and it works offline.
 
 **State: in development.** Every stage is written, and all 1,466 names of the corpus give the right structure. The interface can still change. [docs/PLAN.md](docs/PLAN.md) says how the engine works and what it leaves out.
