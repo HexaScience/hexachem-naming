@@ -166,3 +166,15 @@ fn n_and_n_prime_stay_on_their_nitrogens() {
 fn an_even_number_of_hydrogens_goes_before_a_ring_with_selenium() {
     assert_same("3,4-dihydro-2H-selenochromene", "selenochromane");
 }
+
+#[test]
+fn an_ion_of_porphyrin_loses_the_hydrogens_at_the_named_nitrogens() {
+    assert_same("porphyrin-21,24-diide", "porphyrin-21,23-diide");
+}
+
+#[test]
+fn indicated_hydrogens_of_porphyrin_are_the_only_ones_on_nitrogen() {
+    assert_same("22H,24H-porphyrin", "21H,23H-porphyrin");
+    certain("22H,23H-porphyrin");
+}
+

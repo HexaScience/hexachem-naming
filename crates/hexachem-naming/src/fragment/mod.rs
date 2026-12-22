@@ -14,6 +14,7 @@ pub(crate) mod elements;
 pub(crate) mod fragments;
 mod lookup;
 mod merge;
+mod pairing;
 mod paths;
 pub(crate) mod replace;
 pub(crate) mod rings;
