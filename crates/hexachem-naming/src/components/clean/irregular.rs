@@ -36,6 +36,9 @@ pub(super) fn correct_group(
             "\"{name}\" needs an anion behind it"
         )));
     }
+    if name.starts_with("hydro") {
+        refuse_cut_hydro(tree, node)?;
+    }
     if !correct_by_name(tree, node, &name, budget)? {
         if kind == GroupKind::AminoAcid {
             correct_amino_acid(tree, node);
@@ -81,6 +84,7 @@ fn correct_by_name(
         "sel" => refuse_selenium(tree, node)?,
         "hydroseleno" | "hydrotelluro" => refuse_cut_dihydro(tree, node)?,
         "oximino" => take_substituents(tree, node),
+        "quinol" => refuse_hydroquinone(tree, node)?,
         // For another kind of group with this name, the kind decides.
         "keto" | "aldehydo" if is_simple_substituent(tree, node) => open_sugar(tree, node)?,
         "bor" | "antimon" | "arsen" | "phosphor" | "phosphate" | "phosphat" | "silicicacid"
@@ -105,6 +109,33 @@ fn refuse_cut_dihydro(tree: &Tree, node: NodeId) -> Result<(), Refusal> {
         let name = text(tree, node);
         return Err(contradiction(format!(
             "\"hydro\" in \"{name}\" is about the ring behind it"
+        )));
+    }
+    Ok(())
+}
+
+/// `quinolyl` comes from quinoline. The name alone is hydroquinone.
+fn refuse_hydroquinone(tree: &Tree, node: NodeId) -> Result<(), Refusal> {
+    let is_hydroquinone = group(tree, node).is_some_and(|it| it.structure.as_str().contains('O'));
+    let has_suffix = tree
+        .siblings_after(node)
+        .any(|after| is_suffix(tree.part(after)));
+    if is_hydroquinone && has_suffix {
+        return Err(contradiction("quinol with a suffix comes from quinoline"));
+    }
+    Ok(())
+}
+
+/// `dihydromaleate` has both hydrogens of maleic acid. OPSIN also takes it for two ions
+/// `hydromaleate`, which would be `bis(hydromaleate)`.
+fn refuse_cut_hydro(tree: &Tree, node: NodeId) -> Result<(), Refusal> {
+    let name = text(tree, node);
+    let before = tree.previous_sibling(node);
+    let is_counted = before.is_some_and(|before| matches!(text(tree, before), "di" | "tri"));
+    let is_ion = group(tree, node).is_some_and(|it| it.structure.as_str().contains("[O-]"));
+    if is_counted && is_ion {
+        return Err(contradiction(format!(
+            "the number before \"{name}\" counts its hydrogens"
         )));
     }
     Ok(())
