@@ -74,20 +74,20 @@ Who draws the fragment of a metal has to set `Fragment::usual_oxidation` to the 
 
 Differences from OPSIN: `oxa` or `deoxy` prefixes of several kinds without positions are used in the order of the name, where OPSIN follows a hash map. Polymers are refused.
 
-### What the core of package M leaves to others
+### What package M gives to the others
 
-The core is written: equivalent atoms, centres and priorities in `fragment/symmetry`, the text of an isotope term in `tree/isotopes`, and the terms on given fragments in `stereo`. Priorities are not in `stereo`, as first planned, because the missing spaces and unclear names of package G and the hydrogens of package L ask the same questions, and may not use a later module. Isotopes are in `tree` because suffixes and `assembly` both read them.
+The package is written: equivalent atoms, centres and priorities in `fragment/symmetry`, the text of an isotope term in `tree/isotopes`, and the terms on given fragments in `stereo`. Priorities are not in `stereo`, as first planned, because the missing spaces and unclear names of package G and the hydrogens of package L ask the same questions, and may not use a later module. Isotopes are in `tree` because suffixes and `assembly` both read them.
 
 `stereo::survey::Survey` has to be made after all fragments are joined and their double bonds are placed, and before the fragments are merged. A caller then uses the terms, takes away the redundant configurations and asks `stereo::output` for those of the `Molecule`.
 
-Still open in package M, because it needs clean trees (F) or the order of the steps (L):
+`stereo::finish` does this for a whole name. It takes the draft that `assembly::join` leaves and gives the `Molecule`. What it expects from the trees:
 
-- the search for the fragment that a term is about, in its own group, in other groups and in other words, and the order in which the terms are used: with a position, sugars, without a position, for the whole name;
-- the split of `(2R,3S)` into its terms, `rac` and `rel` for a whole compound, and the choice of the group number of `(RS)` and `(R*)`;
-- `D` and `L` of amino acids and sugars, and the prefixes of sugars such as `gluco`;
-- the refusal of `endo`, `exo`, `syn`, `anti` and `r-1,t-2`, and the doubt for a direction of rotation;
-- the isotopes on the atoms of a fragment, which belong to H and L;
-- `stereo::finish`, which joins all this.
+- one `StereoTerm` for each configuration, with its position in `Node.locants`. A term is used, taken out of the tree, or refused. `Written` terms such as `r-1,t-2`, `Bridge` terms and `Axial` terms are refused, because no rule here places them.
+- `Racemic` and `Relative` only where they are about a whole compound. In front of a bracket such as `(2R,3S)`, package F changes the terms inside instead.
+- `D`, `L` and `DL` only where the group has no configuration of its own, as in `L-2-phenylglycine`. Package G uses the others.
+- isotopes on their atoms already. Packages H and L put them there.
+
+All `(RS)` and `rac` of a name share one racemic group, and all `(R*)` and `rel` one relative group. Each `DL` and each `cis` or `trans` on a ring has a group of its own.
 
 Where we differ from OPSIN on purpose:
 
@@ -95,6 +95,9 @@ Where we differ from OPSIN on purpose:
 - An order that changes with the double bonds an aromatic ring is drawn with is refused. OPSIN takes the drawing it has.
 - Isotopes are compared with the atomic weight of the element, so 11C is lower than C. A mass number too near to that weight is refused.
 - With two neighbours outside of a ring at an atom, only these two are compared for `cis` and `trans`. OPSIN compares all four, and fails when both ways around the ring are alike.
+- `rac` or `rel` for a compound with several open centres, or with none, is left out with a doubt. OPSIN says nothing.
+- `D` or `L` that fits more than one centre is refused. OPSIN takes the first one.
+- A direction of rotation such as `(+)` gives a doubt, because the structure does not say it.
 
 ### What package F leaves to others
 
