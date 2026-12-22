@@ -48,9 +48,11 @@ class CheckArchitecture(unittest.TestCase):
                          "naming-corpus": uses("hexachem-naming", "inchi")}
         for name, text in GOOD.items():
             self.write(name, text)
-        order = mock.patch.object(layers, "MODULES", ["first", "second", "third"])
-        order.start()
-        self.addCleanup(order.stop)
+        for name, value in (("MODULES", ["first", "second", "third"]),
+                            ("LIBRARIES", {"inchi", "thiserror"})):
+            rule = mock.patch.object(layers, name, value)
+            rule.start()
+            self.addCleanup(rule.stop)
 
     def write(self, name, text):
         path = self.root / name

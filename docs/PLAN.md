@@ -55,6 +55,8 @@ Package A is written, and its types are in `tree/`, `fragment/`, `draft` and `lo
 - The next group is searched across words, and the one before it only inside its word rule. OPSIN does the same.
 - `Workshop` never labels an atom, places a double bond or writes a hydrogen by itself. These rules are about names, and belong to E, G and L.
 - The right-handed and left-handed terms of an axis, such as `(M)` and `(Ra)`, have a `Part`. `Molecule` cannot hold them, and OPSIN leaves them out of its InChI. `stereo` refuses them.
+- `notation::draw::fragment` makes the atoms in the order of the text, so an `AtomRank` finds them. Some ranks of the tables name an atom that `addGroup` adds, as the 7 of `picolin`: make the added atoms directly after the group, before anything else.
+- A ring number has at most two digits: `%100` is the ring 10 and the ring 0, as in OPSIN. Who writes the text of a large ring system has to use the numbers again or refuse.
 - Not taken along, because the answer has no place for them: polymers, homology groups, bonds with an unclear end, and OPSIN's own numbers for atoms in its output.
 
 ### What the core of package M leaves to others
@@ -102,8 +104,8 @@ Looked up on 2026-12-22.
 | Library | Use | Verdict |
 | --- | --- | --- |
 | `thiserror` 2.0.21, MIT or Apache-2.0 | Error types | Used |
-| `roxmltree` 0.21.3, MIT or Apache-2.0 | Reading the XML tables | Accepted for package B. It is read only, pure Rust, and has one small dependency. Writing one costs 300 lines and brings nothing. |
-| `regex-automata` 0.4.19, MIT or Apache-2.0 | The 25 regular expressions of tokens such as locants | Accepted for package B. All 25 compile (46 ms, 950 KB). The two others only look at the neighbour letter: write them by hand. |
+| `roxmltree` 0.21.3, MIT or Apache-2.0 | Reading the XML tables | Used. It is read only, pure Rust, and has one small dependency. Writing one costs 300 lines and brings nothing. |
+| `regex-automata` 0.4.19, MIT or Apache-2.0 | The 25 regular expressions of tokens such as locants | Used, with automata that work out their states when a text needs them (its feature `hybrid`). All states at once take 235 ms and 5 MB. The tables write `\<` for the sign `<`, and this library reads it as the start of a word, so our code replaces it. The two other expressions only look at the neighbour letter, and are written by hand. |
 | `regex-automata` for the grammar | Step 2 | Rejected. The grammar gives 232,614 states before it is made smaller, takes 325 ms and 5.9 MB, and a full table takes 92 MB. |
 | `inchi` 0.1.4, MIT, first published 2026-06-25 | Comparing structures | Used by the development tool only. Young, and HexaChem already uses it. It holds the InChI library 1.07 of IUPAC, in C. |
 | `petgraph` | Graphs of atoms | Rejected. We need five small questions, and the order of atoms has to be ours. |
@@ -125,9 +127,20 @@ A trial of this idea, outside the repository, gave:
 | Comparison with the automaton that OPSIN ships | the same language: 39,149 pairs of states and 377,151 steps, no difference |
 | Time to work out every state there is | 11.1 s. A name needs very few of them. |
 
-The time for one name was not measured. If it is too long, the way back is a table of about 1 MB written by a tool of ours, with a test that writes it again and compares.
+Package B gave the same comparison again with the code of the library, and these measures. They come from an optimised build on one Windows computer, over the 1,466 names of the corpus. Each name was searched once from its start, as it is written, before package D normalises the text and cuts it into words:
 
-Targets, to measure in package B on the pinned toolchain: loading under 100 ms, less than 30 MB kept in memory, and less than 10 ms for half of the names of the corpus. The states that are kept have a limit, and are thrown away when it is reached. The cache must not make an answer depend on the names read before.
+| Measure | Target | Result |
+| --- | --- | --- |
+| Loading every table | 100 ms | 51 to 65 ms, and 60 to 80 ms the first time |
+| Memory after loading | 30 MB | 5.4 MB, with a peak of 11 MB |
+| Every way to cut one name, nothing known before | 10 ms for half of the names | 1.8 ms for half of them, 12 ms for the slowest |
+| The same when the states are known | | 0.015 ms for half of them, 0.4 ms for the slowest |
+| States kept after the whole corpus | | about 1,000 states, 4 MB |
+| Work that the budget counts | 10,000,000 | 6,000 for half of the names, 177,000 at most |
+
+The states that are kept have a limit of about 6 MB, and are thrown away after the name that goes over it. Two such caches wait for the next names, for two threads. The answer and the price in the budget are the same with a new cache, and a test compares them. A step costs the size of the state that it reaches, so the budget also limits the time and the memory of a hostile name.
+
+OPSIN reads a name a second time from right to left to say where it fails (`ReverseParseRules`). We do not: it needs a second grammar, and only for a message. The farthest place that the search reached gives the message.
 
 Things to keep in the search of step 2: annotation symbols are tried in ascending order, words of the tables are compared in lower case, the token expressions see the original letters, and the farthest accepted place is kept for the message of a refusal. OPSIN gives up above 128 results for one word, and so do we.
 
@@ -183,7 +196,7 @@ What each package delivers, and how it is proved:
 
 - **A.** Types that the others only read or call: a `Part` for every kind of token, the arena operations, the valence table, rings. Proof: unit tests with small molecules, and a full walk of a tree with 10,000 nested brackets on a small stack.
 - **B.** `Vocabulary::load` and a grammar that says which symbols may follow. Proof: every table loads, the counts of tokens equal those of the XML, and a list of accepted and refused token rows taken from OPSIN's tests. Speed and memory as above.
-- **C.** `notation::fragment(text)`. Proof: every SMILES of the tables is read, and its valences are right.
+- **C.** `notation::draw::fragment`, which adds the fragment of a table text to the workshop with its labels. Proof: every SMILES of the tables is read, and its valences are right.
 - **D.** Trees from a text. Proof: OPSIN's tests of the parser and of the word rules, and a tree for every name of the corpus. This is the first number of the project that covers all 1,466 names.
 - **E.** The first milestone, below.
 - **F to M.** The families of the next table turn green.
@@ -226,7 +239,7 @@ A family is a target, not a border: many names need several packages, so a few t
 2. **The big classes do not cut cleanly.** `ComponentProcessor` mixes seven subjects. Answer: the list of its methods before the packages start, and one owner for each.
 3. **Names that OPSIN reads wrong.** We would copy the mistake. Answer: a corrected name goes in our own fixtures with its source, and we tell OPSIN.
 4. **The corpus is small.** 1,466 names do not cover what chemists type. Answer: the comparison with OPSIN, and names from public databases with their licence checked.
-5. **Speed of the grammar.** Not measured for one name. Answer: measured in package B, before anything depends on it.
+5. **Speed of the grammar.** Measured in package B, and far below the target.
 6. **A long name with many meanings.** Work grows quickly. Answer: the budget, and a fuzz target.
 7. **Copied text.** Somebody may paste a table of the IUPAC books. Answer: the rule in [CONTRIBUTING.md](../CONTRIBUTING.md#where-the-chemistry-comes-from), and a reviewer who asks for the source.
 

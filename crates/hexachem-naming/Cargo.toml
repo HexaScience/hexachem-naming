@@ -13,4 +13,8 @@ publish = false
 workspace = true
 
 [dependencies]
+# Finds the end of tokens such as `2,3-`, with automata that work out their states when needed.
+regex-automata = { version = "0.4.19", default-features = false, features = ["hybrid", "syntax"] }
+# Reads the tables in `resources/`.
+roxmltree = { version = "0.21.3", default-features = false }
 thiserror.workspace = true
