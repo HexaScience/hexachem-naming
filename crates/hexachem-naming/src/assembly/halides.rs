@@ -126,6 +126,10 @@ impl Draft {
         let halides = self.draw_all_halides(words, budget)?;
         let is_one = halides.written == Some(1);
         let mut halides = halides.fragments;
+        let charge = results.charge(&self.workshop);
+        if charge > 0 {
+            return self.leave_as_salt(acid, charge, &halides);
+        }
         let sites = results.acid_sites(&self.workshop);
         if let [only] = *halides
             && !is_one
@@ -152,6 +156,27 @@ impl Draft {
             self.workshop.drop_acid_site(site);
             self.workshop.take_place_of(atom, site)?;
             self.workshop.absorb(halide, parent)?;
+        }
+        Ok(())
+    }
+
+    /// `1-methylpyridin-1-ium-3-carboxylic acid iodide`: the iodide goes with the charge that the
+    /// name gives. OPSIN makes the acyl iodide, which would need another anion.
+    fn leave_as_salt(
+        &mut self,
+        acid: NodeId,
+        charge: i32,
+        halides: &[FragmentId],
+    ) -> Result<(), Refusal> {
+        if usize::try_from(charge) != Ok(halides.len()) {
+            let letters = self.letters(acid);
+            let count = halides.len();
+            let reason = format!("{count} anions do not fit the charge {charge} of \"{letters}\"");
+            return Err(refused(reason));
+        }
+        for halide in halides {
+            let atom = self.binding_atom(*halide)?;
+            self.workshop.atom_mut(atom).add_charge(-1, -1);
         }
         Ok(())
     }

@@ -78,6 +78,7 @@ pub(super) fn apply_to_amino_acid(
         group(&draft.tree, acid).is_some_and(|group| group.has(GroupTrait::NaturalIsMirrorImage));
     let group = is_mirrored.is_none().then(|| draft.new_mirror_group());
     for centre in centres {
+        draft.assumed.remove(&centre);
         if let Some(configuration) = &mut draft.workshop.atom_mut(centre).configuration {
             if let Some(group) = group {
                 configuration.group = StereoGroup::Racemic(group);

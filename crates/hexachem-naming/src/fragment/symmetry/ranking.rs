@@ -1,9 +1,9 @@
 //! Which neighbour of an atom comes first: rules 1 and 2 of Cahn, Ingold and Prelog.
 
-use std::cmp::{Ordering, Reverse};
-use std::collections::VecDeque;
+use std::cmp::Ordering;
 
-use super::digraph::{Digraph, Drawing, NodeNumber, Rank, Rule, is_comparable};
+use super::branches::Tree;
+use super::digraph::{Digraph, Drawing, NodeNumber, Rule, is_comparable};
 use super::environments::Environments;
 use super::picture::{Picture, Spot};
 use crate::budget::Budget;
@@ -29,9 +29,6 @@ pub(crate) enum Unranked {
     /// An isotope of about the atomic weight stands against the element as it is found.
     MassNumber,
 }
-
-/// The nodes of one sphere, in sets of equal rank, the highest set first.
-type Sets = Vec<Vec<NodeNumber>>;
 
 /// Sorts neighbours of `centre`, the highest first.
 pub(super) fn rank(
@@ -154,6 +151,8 @@ impl Comparison<'_> {
     }
 
     /// Goes outwards sphere by sphere, and inside a sphere from the highest branch to the lowest.
+    /// `Vec` compares the ranks as the rules do: at the first difference, and else the longer list
+    /// is higher.
     fn compare_by(
         &mut self,
         rule: Rule,
@@ -167,51 +166,15 @@ impl Comparison<'_> {
         if order != Ordering::Equal {
             return Ok(order);
         }
-        let mut waiting = VecDeque::from([(vec![first], vec![second])]);
-        while let Some((first, second)) = waiting.pop_front() {
-            let (first_ranks, first_sets) = self.next_sphere(&first, rule, budget)?;
-            let (second_ranks, second_sets) = self.next_sphere(&second, rule, budget)?;
-            let order = first_ranks.cmp(&second_ranks);
-            if order != Ordering::Equal {
+        let mut trees = [Tree::new(first), Tree::new(second)];
+        loop {
+            let [first, second] = &mut trees;
+            let first = first.next_sphere(&mut self.graph, rule, budget)?;
+            let second = second.next_sphere(&mut self.graph, rule, budget)?;
+            let order = first.cmp(&second);
+            if order != Ordering::Equal || first.is_empty() {
                 return Ok(order);
             }
-            waiting.extend(first_sets.into_iter().zip(second_sets));
         }
-        Ok(Ordering::Equal)
-    }
-
-    /// The ranks of what follows a set of equal nodes, and the same nodes in sets of equal rank.
-    ///
-    /// The ranks are one list for each node of the set, the highest list first. `Vec` compares
-    /// them as the rules do: at the first difference, and else the longer one is higher.
-    /// `compareAtNextLevel` and `formListsWithSamePriority`
-    fn next_sphere(
-        &mut self,
-        set: &[NodeNumber],
-        rule: Rule,
-        budget: &mut Budget,
-    ) -> Result<(Vec<Vec<Rank>>, Sets), Refusal> {
-        let mut lists = Vec::new();
-        for node in set {
-            let next = self.graph.next(*node, budget)?;
-            budget.spend(u64::try_from(next.len() + 1).unwrap_or(u64::MAX))?;
-            let ranked = next
-                .iter()
-                .map(|node| (self.graph.rank(*node, rule), *node));
-            let mut ranked: Vec<_> = ranked.collect();
-            ranked.sort_by_key(|(rank, _)| Reverse(*rank));
-            let ranks: Vec<_> = ranked.iter().map(|(rank, _)| *rank).collect();
-            lists.push((ranks, ranked));
-        }
-        lists.sort_by(|(one, _), (other, _)| other.cmp(one));
-        let mut sets = Vec::new();
-        for equal in lists.chunk_by(|(one, _), (other, _)| one == other) {
-            let nodes = equal.iter().flat_map(|(_, ranked)| ranked);
-            let mut nodes: Vec<_> = nodes.copied().collect();
-            nodes.sort_by_key(|(rank, _)| Reverse(*rank));
-            let same = nodes.chunk_by(|(one, _), (other, _)| one == other);
-            sets.extend(same.map(|set| set.iter().map(|(_, node)| *node).collect()));
-        }
-        Ok((lists.into_iter().map(|(ranks, _)| ranks).collect(), sets))
     }
 }

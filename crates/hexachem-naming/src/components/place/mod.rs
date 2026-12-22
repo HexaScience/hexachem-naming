@@ -25,6 +25,7 @@ pub(super) mod outer_positions;
 mod pair;
 pub(super) mod parts;
 pub(super) mod phenones;
+mod porphyrin;
 pub(super) mod reach;
 pub(super) mod rings;
 pub(super) mod silanes;

@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use super::hantzsch_widman::is_benzo;
+use super::other_numbers;
 use crate::budget::Budget;
 use crate::components::place::parts::{
     children, group, is_group, is_locants, is_suffix, multiplier, positions, refused,
@@ -131,6 +132,7 @@ fn build_one(
         used.extend(outer);
     }
     finish(draft, parent, &used);
+    other_numbers::doubt(draft, parent)?;
     if system.positions == Positions::Assumed {
         let doubt = format!(
             "the fusion of the rings in {}",

@@ -1,9 +1,9 @@
 //! Trivial names that do not mean what their parts say.
 
 use super::parts::{children, group, group_mut, is_group, is_suffix, next_of, refused};
+use super::porphyrin;
 use crate::budget::Budget;
 use crate::draft::{Draft, Sites};
-use crate::fragment::atoms::Conjugation;
 use crate::fragment::fragments::FragmentId;
 use crate::locant::Locant;
 use crate::molecule::Element;
@@ -25,7 +25,7 @@ pub(in crate::components) fn settle(
         budget.spend(1)?;
         let text = draft.tree.node(*node).text.clone();
         match text.as_ref() {
-            "porphyrin" | "porphin" => place_porphyrin_hydrogens(draft, *node)?,
+            "porphyrin" | "porphin" => porphyrin::place_hydrogens(draft, *node)?,
             "xanthate" | "xanthat" | "xanthic acid" | "xanthicacid" => {
                 expect_substituent(&draft.tree, *node, rule)?;
             }
@@ -33,6 +33,7 @@ pub(in crate::components) fn settle(
                 remove_usual_oxygen(draft, *node)?;
             }
             "imidazol" => place_ium(draft, *node)?,
+            "capryl" => doubt_capryloxy(draft, *node),
             _ => {}
         }
         join_at_end(draft, *node)?;
@@ -43,30 +44,6 @@ pub(in crate::components) fn settle(
 fn at(draft: &Draft, fragment: FragmentId, label: &str) -> Option<crate::fragment::atoms::AtomId> {
     let label = Locant::from_normal(label);
     draft.workshop.atom_at(fragment, &label)
-}
-
-/// The two hydrogens are on 21 and 23, unless the name puts one on a nitrogen.
-fn place_porphyrin_hydrogens(draft: &mut Draft, node: NodeId) -> Result<(), Refusal> {
-    let tree = &draft.tree;
-    let nitrogens = ["21", "22", "23", "24"];
-    let is_hydrogen = |part: &Part| matches!(part, Part::IndicatedHydrogen | Part::Hydro(_));
-    let hydrogens = tree
-        .parent(node)
-        .map_or_else(Vec::new, |unit| children(tree, unit, is_hydrogen));
-    let is_placed = |hydrogen: &NodeId| {
-        let at = tree.node(*hydrogen).locants.as_slice();
-        matches!(at, [only] if nitrogens.contains(&only.as_str()))
-    };
-    if hydrogens.iter().any(is_placed) {
-        return Ok(());
-    }
-    let fragment = draft.fragment_of(node)?;
-    for label in ["21", "23"] {
-        let atom = at(draft, fragment, label);
-        let atom = atom.ok_or_else(|| refused("porphyrin has no nitrogen at its place"))?;
-        draft.workshop.atom_mut(atom).conjugation = Conjugation::None;
-    }
-    Ok(())
 }
 
 /// `xanthate` alone is a class of compounds.
@@ -114,6 +91,15 @@ fn place_ium(draft: &mut Draft, node: NodeId) -> Result<(), Refusal> {
         draft.set_sites(suffix, Sites::Usual(atom));
     }
     Ok(())
+}
+
+/// `caprylyloxy` comes from caprylic acid. `capryloxy` is written for that, and also for the oxy
+/// group of capric acid.
+fn doubt_capryloxy(draft: &mut Draft, node: NodeId) {
+    let next = draft.tree.next_sibling(node);
+    if next.is_some_and(|next| draft.tree.node(next).text.as_ref() == "oxy") {
+        draft.doubt("capryloxy is octanoyloxy or decanoyloxy".to_owned());
+    }
 }
 
 /// A chain that can join two groups binds with both ends, so a substituent goes to its end. The

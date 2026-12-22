@@ -6,7 +6,7 @@ use super::acids::{
 };
 use super::glycols::{correct_ethylene, correct_methylene, correct_propylene};
 use super::inorganic::correct_centre;
-use super::look::{contradiction, group, is_multiplier, is_suffix, multiplier, text};
+use super::look::{contradiction, count, group, is_multiplier, is_suffix, multiplier, text};
 use super::ring_names::{correct_chromene, correct_middle_ring, refuse_thiophenol};
 use super::salts::{correct_pair, correct_salt};
 use super::suffixes::need_acid;
@@ -14,7 +14,7 @@ use super::sugars::open_sugar;
 use crate::budget::Budget;
 use crate::reading::Refusal;
 use crate::tree::arena::{Node, NodeId, Tree};
-use crate::tree::groups::{GroupKind, GroupSubkind};
+use crate::tree::groups::{GroupKind, GroupSubkind, GroupTrait};
 use crate::tree::part::Part;
 
 /// `ComponentGenerator.handleGroupIrregularities`
@@ -79,6 +79,8 @@ fn correct_by_name(
         | "sphingosine" | "sphinganin" | "icosasphinganin" | "eicosasphinganin"
         | "phytosphingosin" | "sphingosin" => correct_sphinganine(tree, node),
         "sel" => refuse_selenium(tree, node)?,
+        "hydroseleno" | "hydrotelluro" => refuse_cut_dihydro(tree, node)?,
+        "oximino" => take_substituents(tree, node),
         // For another kind of group with this name, the kind decides.
         "keto" | "aldehydo" if is_simple_substituent(tree, node) => open_sugar(tree, node)?,
         "bor" | "antimon" | "arsen" | "phosphor" | "phosphate" | "phosphat" | "silicicacid"
@@ -87,6 +89,34 @@ fn correct_by_name(
         _ => return Ok(false),
     }
     Ok(true)
+}
+
+/// `dihydroselenochromene` is a dihydro compound of selenochromene. It has no two `hydroseleno`
+/// groups on chromene. OPSIN reads it so.
+fn refuse_cut_dihydro(tree: &Tree, node: NodeId) -> Result<(), Refusal> {
+    let before = tree.previous_sibling(node);
+    let times = before.and_then(|before| count(tree, before));
+    let is_even = times.is_some_and(|times| times.is_multiple_of(2));
+    let next = tree.next_leaf(node).and_then(|next| group(tree, next));
+    let is_oxygen_ring = next.is_some_and(|next| {
+        next.kind == GroupKind::Ring && next.structure.as_str().contains(['o', 'O'])
+    });
+    if is_even && is_oxygen_ring {
+        let name = text(tree, node);
+        return Err(contradiction(format!(
+            "\"hydro\" in \"{name}\" is about the ring behind it"
+        )));
+    }
+    Ok(())
+}
+
+/// `methyloximino` is methoxyimino: the only hydrogen of `oximino` is the one on its oxygen.
+fn take_substituents(tree: &mut Tree, node: NodeId) {
+    if let Some(group) = tree.node_mut(node).part.group_mut()
+        && !group.has(GroupTrait::Joiner)
+    {
+        group.traits.push(GroupTrait::Joiner);
+    }
 }
 
 /// Whether anything follows in the whole name, also in another word group.
