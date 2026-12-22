@@ -29,7 +29,7 @@ impl Workshop {
         loop {
             budget.spend(u64::try_from(left.len()).unwrap_or(u64::MAX))?;
             let partners = |atom: AtomId| {
-                let inside = self.neighbours_inside(atom);
+                let inside = self.neighbours_in_system(atom);
                 inside.filter(|other| left.contains(other))
             };
             // The atom with the fewest partners leaves the fewest choices to try.

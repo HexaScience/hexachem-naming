@@ -32,7 +32,7 @@ pub(crate) fn join(draft: &mut Draft, budget: &mut Budget) -> Result<(), Refusal
     draft.settle_oxidation_numbers(&groups)?;
     let fragments: Vec<_> = draft.workshop.fragments().collect();
     for fragment in &fragments {
-        if let Some(atom) = draft.workshop.place_and_tell(*fragment, budget)? {
+        for atom in draft.workshop.place_and_tell(*fragment, budget)? {
             draft.doubt_atom("the hydrogen", atom);
         }
         draft.doubt_ring_sulfur(*fragment);

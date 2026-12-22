@@ -85,6 +85,7 @@ These names are read in another way, or get a doubt, where OPSIN says nothing:
 - A bracket that another kind of bracket closes, as in `(ethyl]benzene`, is refused. OPSIN reads the name.
 - `l-` or `d-` directly behind a letter is no configuration, because in `2-hydroxyl-malic acid` it is the end of `hydroxyl`. OPSIN writes an L acid. For the same reason `tetral-lactamidyl` is refused, and `tetra-L-lactamidyl` is read.
 - A position before a row of rings with an ending of its own is not about the row, also for `1,1'-bi(cyclohexyl)-4-yl`. OPSIN refuses the wrong reading only without the inner bracket.
+- Each ring of a row keeps its own double bonds and its indicated hydrogen: `2,2'-bipyrrole` has two NH. OPSIN forgets the hydrogen of the second ring. It refuses this name, and puts a double bond between the rings of `3,3'-biindole`, `5,5'-bitetrazole` and `9,9'-bifluorene`.
 - With `Radicals::Accept`, open ends are allowed only when the whole name is one piece. OPSIN returns a bare radical beside a second compound.
 
 ### What package M gives to the others

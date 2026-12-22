@@ -175,3 +175,31 @@ fn a_bracket_that_another_kind_closes_is_refused() {
         assert_refused(name);
     }
 }
+
+/// OPSIN refuses the first names. It puts a double bond between the rings of the others.
+#[test]
+fn each_ring_of_a_row_has_its_own_double_bonds() {
+    for (name, clear) in [
+        ("2,2'-bipyrrole", "2-(1H-pyrrol-2-yl)-1H-pyrrole"),
+        ("2,2'-biindole", "2-(1H-indol-2-yl)-1H-indole"),
+        ("3-methyl-2,2'-biindolyl", "3-methyl-1H,1'H-2,2'-biindole"),
+        (
+            "4,2'-bipyrrole-5-thiol",
+            "3-(1H-pyrrol-2-yl)-1H-pyrrole-2-thiol",
+        ),
+        (
+            "3-methyl-1,2'-bipyrrole",
+            "3-methyl-1-(1H-pyrrol-2-yl)pyrrole",
+        ),
+        ("2,2'-biimidazole", "2-(1H-imidazol-2-yl)-1H-imidazole"),
+        ("4,4'-bipyrazole", "4-(1H-pyrazol-4-yl)-1H-pyrazole"),
+        ("3,3'-biindole", "3,3'-bi(1H-indole)"),
+        ("9,9'-bifluorene", "9-(9H-fluoren-9-yl)-9H-fluorene"),
+        ("2,2'-bi-3H-indole", "2-(3H-indol-2-yl)-3H-indole"),
+        ("2,2'-bipyridine", "2-(pyridin-2-yl)pyridine"),
+    ] {
+        assert_same(name, clear);
+    }
+    assert_ne!(read("9,9'-bifluorene"), read("9,9'-bifluorenylidene"));
+    certain("5,5'-bitetrazole");
+}
