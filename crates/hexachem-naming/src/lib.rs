@@ -40,7 +40,9 @@ mod locant;
 #[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod tree;
 
+#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod grammar;
+#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod vocabulary;
 
 mod text;
