@@ -3,7 +3,7 @@
 use super::grouping::{Grouping, Setting};
 use super::index_names::turn_round;
 use super::phrase::{Phrase, Spaces, split};
-use super::spaces::SplitWord;
+use super::spaces::{SplitWord, match_brackets};
 use super::trees::write;
 use crate::budget::Budget;
 use crate::grammar::Grammar;
@@ -27,6 +27,7 @@ pub(crate) fn interpretations(
     radicals: Radicals,
     budget: &mut Budget,
 ) -> Result<Vec<Tree>, Refusal> {
+    match_brackets(text)?;
     let (name, ratio) = split_ratio(text)?;
     // The cutter gives the budget back at once.
     let (words, spaces) = words_of(name, &mut Cutter::new(vocabulary, grammar, budget)?)?;

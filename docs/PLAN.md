@@ -7,6 +7,7 @@ How the engine was written from OPSIN, what each package left for the others to 
 - All fourteen packages, A to N, are written. All 1,466 names of the corpus give the right structure.
 - `make corpus` prints "x of 1466 equal, y refused, z different". The last number stays zero.
 - Left out: polymers, homology groups, axes such as `(M)` and `(Ra)`, and the CIP rules 3 to 5. Such a name is refused.
+- Salts written with semicolons, as PubChem does, are read by [rules of our own](#salts-with-semicolons). OPSIN has none for them.
 - Next: names from outside the corpus, and the use in HexaChem.
 
 ## What OPSIN does
@@ -81,6 +82,12 @@ These names are read in another way, or get a doubt, where OPSIN says nothing:
 - A cation written with `ium` beside a halide or a sulfonate is a salt, not an acid halide or an ester. An amine with an alcohol gives a doubt, because it forms both.
 - The anhydride of a plain amino acid gives a doubt, because the name is also used for the cyclic dipeptide.
 - A hydrogen of a ring that neither the name nor a nitrogen decides gives a doubt when the ring is joined, and so does one group on the sulfur of a ring without `lambda` or a charge.
+- A mass that no known atom of the element has is refused, as in `(12S)-ethanethiol`, where a configuration was meant. OPSIN only refuses a mass below the atomic number, and reads `(200C)methane`. A rare mass such as 28S or 10N gives a doubt.
+- A bracket that another kind of bracket closes, as in `(ethyl]benzene`, is refused. OPSIN reads the name.
+- `l-` or `d-` directly behind a letter is no configuration, because in `2-hydroxyl-malic acid` it is the end of `hydroxyl`. OPSIN writes an L acid. For the same reason `tetral-lactamidyl` is refused, and `tetra-L-lactamidyl` is read.
+- A position before a row of rings with an ending of its own is not about the row, also for `1,1'-bi(cyclohexyl)-4-yl`. OPSIN refuses the wrong reading only without the inner bracket.
+- Each ring of a row keeps its own double bonds and its indicated hydrogen: `2,2'-bipyrrole` has two NH. OPSIN forgets the hydrogen of the second ring. It refuses this name, and puts a double bond between the rings of `3,3'-biindole`, `5,5'-bitetrazole` and `9,9'-bifluorene`.
+- With `Radicals::Accept`, open ends are allowed only when the whole name is one piece. OPSIN returns a bare radical beside a second compound.
 
 ### What package M gives to the others
 
@@ -106,7 +113,7 @@ Where we differ from OPSIN on purpose:
 - `rac` or `rel` for a compound with several open centres, or with none, is left out with a doubt. OPSIN says nothing.
 - `D` or `L` that fits more than one centre is refused. OPSIN takes the first one.
 - Two branches that are alike so far are read one after the other for the CIP rules, the higher one to its end. OPSIN reads both together, and then puts phenyl before some alkenyl groups.
-- A direction of rotation such as `(+)` gives a doubt, because the structure does not say it. So does `xi`, which calls a configuration unknown.
+- A direction of rotation such as `(+)` gives a doubt, because the structure does not say it. So do `xi` and `EZ`, which call a configuration unknown.
 - `cis` or `trans` beside `R` or `S` is checked against these centres. OPSIN gives it to another ring without configurations. When it does not say which neighbours it compares, it is left out with a doubt; OPSIN refuses the name.
 - `cis` that could be about a double bond, before a word with a ring whose configurations are given, gives a doubt. OPSIN takes the double bond.
 - An amino acid without `D` or `L`, and muconic acid without its double bonds, get the usual configuration and a doubt. OPSIN says nothing.
@@ -147,7 +154,7 @@ Where we differ from OPSIN on purpose:
 - `naphtho[...:4,5-b'c']` may have a prime behind each letter.
 - `2-furfuryl` is furan-2-ylmethyl: the 2 repeats where the ring binds. OPSIN refuses it.
 - In `1-imidazolylmethyl` the 1 is about the ring, because one carbon needs no position. Two parts with a 1, as in `1-azido-1-cyclobutylmethanimine`, are on the carbon. OPSIN calls the first name ambiguous and binds the ring at its first free place.
-- `4-quinolone` has its hydrogen on nitrogen when the ring has a double bond to oxygen, sulfur or nitrogen outside and only one nitrogen fits. An azole has it on nitrogen too. OPSIN puts it on the first carbon that is free. A ring that is odd for another reason, such as `phthaloperine` or `4a-chlorocinnoline`, gets a doubt.
+- `4-quinolone` has its hydrogen on nitrogen when the ring has a double bond to oxygen, sulfur or nitrogen outside and only one nitrogen fits. An azole has it on nitrogen too, unless a group makes its ring odd, as in `2-chlorofurazan`. OPSIN puts it on the first carbon that is free. A ring that is odd for another reason, such as `phthaloperine` or `4a-chlorocinnoline`, gets a doubt.
 - `dibenzofuran` is clear, because all places for its two equal rings give the same system.
 - `113C` is `1-13C`. OPSIN writes an atom of the mass 113.
 - A ring in a phane with a double bond or a hydrogen of its own, such as `cyclohex-2-ena`, is refused, and so is a phane without rings. OPSIN passes over such a part, and the double bond goes into the large ring.
@@ -157,6 +164,7 @@ Where we differ from OPSIN on purpose:
 - `dihydroselenochromene` has two more hydrogens. OPSIN reads two `hydroseleno` groups on a chromene.
 - `1-N'` stays the second nitrogen when the first one has a group. OPSIN counts again.
 - Indicated hydrogens and `ide` of porphyrin say which nitrogens have a hydrogen. `porphyrin-21,24-diide` has the other two on opposite nitrogens.
+- `4-chloro-3-benzothiophene` gives a doubt: the sulfur would be 1 from the other end of its ring, so nobody knows which way the 4 counts. `4-benzofuran` always gives one, because 4 is a number of the benzene ring.
 - `benzo[b][1]benzazepine` and the like give a doubt: by FR-5.4 the nitrogen is 5, but the programs that write this form count in the other direction and call it 11.
 
 ### What the core of package J leaves to others
@@ -283,12 +291,38 @@ Three things of the trees that package D writes:
 It is in the code already, and it is small: `NameReader::new`, `NameReader::read`, `Options`, and the answer.
 
 - `Reading::Certain`, `Reading::Doubtful` with its doubts, `Reading::Refused` with its reason. There is no function that gives a structure and hides a doubt.
-- Doubts are the two warnings of OPSIN, that the name is ambiguous or that a stereo term was left out, and a third one: the name does not say a configuration, and the usual one was taken.
+- Doubts are the two warnings of OPSIN, that the name is ambiguous or that a stereo term was left out, and three of our own. `ConfigurationAssumed`: the name does not say a configuration, and the usual one was taken. `ChargeLeft` and `MetalWithoutBonds` are about salts with semicolons.
+- `Refusal::Mixture` and `Refusal::InPart` are about them too. The second one has the number and the text of the part, and its own reason.
 - `Limits`: 2,048 bytes, 10,000,000 units of work, 4,096 atoms. One budget serves all trees of a name. [The measures](#time-and-limits) behind them are below.
 - The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. `hostile_names_end_on_a_small_stack` reads the texts of `naming-corpus/src/hostile.rs` on threads of 1 MiB.
 - `Molecule::free_valences` lists the open ends that `Radicals::Accept` lets through. OPSIN's tests need them.
 - `Molecule::to_smiles` writes charges, isotopes and configurations. What SMILES cannot say is an error: a racemic or relative centre, a free valence, or a double bond of unknown configuration between two that have one.
 - Before version 1.0 the interface may change with a new minor version.
+
+### Salts with semicolons
+
+`disodium;sulfate` is how PubChem writes a salt. [Decision 0007](decisions/0007-salts-with-semicolons.md) has the rules, and the module `salts` writes them in Rust.
+
+- `salts::split` finds the parts. `; ` with a space keeps the meaning of OPSIN, two compounds side by side, and so does a semicolon in brackets or in a list of positions such as `1,2;4,5-`.
+- `NameReader` reads each part like a name, with one budget. `Tree::surroundings` tells the stages that other parts stand beside it. Only three refusals look at it: a multiplier at the start (`disodium`), a lone `hydrate`, and a lone `ferric`.
+- `salts::rule::is_salt` is the only place that tells a salt from a mixture.
+- `salts::metals` has the charge of a metal whose name gives none, and finds the metals whose bonds are missing.
+- `salts::counted` has the words with two meanings, such as `disulfate`.
+
+Of the names that PubChem gives to 28,000 compounds, 8,265 have semicolons (a name that several of its styles share counts once for each). None was read before.
+
+| Answer | Names | |
+| --- | ---: | ---: |
+| The structure of PubChem, certain | 3,602 | 43.6 % |
+| The same with a doubt | 1,308 | 15.8 % |
+| Refused as a mixture | 2,457 | 29.7 % |
+| Refused for another reason, nearly always one part | 269 | 3.3 % |
+| Another structure, with a doubt | 575 | 7.0 % |
+| Another structure, certain | 54 | 0.7 % |
+
+The last row is 13 compounds. For ten of them, 50 names, PubChem leaves out how often a neutral part is there: `phosphoric acid` beside chloroquine-like amines stands for two. The three others, 4 names, are parts that OPSIN reads in the same way as we do: `arsinylidenearsinyl`, `naphthionyl` and `carbonyl-phosphinate`.
+
+Left out: `hydron`, which no table has (105 names), a mass before a charge as in `lutetium-177(3+)`, and neutral complexes such as `azane;dichloroplatinum`, which the rule calls mixtures.
 
 ### Time and limits
 
@@ -319,7 +353,7 @@ Recommended: MPL-2.0 for our files, and the MIT notice of OPSIN with every copy 
 - **A wrong structure is worse than a refusal.** `make test` fails when one structure of the corpus is different, and `RIGHT_STRUCTURES` in `corpus.rs` goes up with each package.
 - **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it comes after the first milestone (decision 0005). Results would be stored as fixtures, and the tool would stay out of the library.
 - **Every group.** `every_group` in `reader.rs` puts each of the 3,188 groups of the tables into a name. All of them give a structure. The test does not say that it is the right one.
-- **Hostile names.** 70 repeated, nested and large texts, up to the longest text allowed, are read on a small stack. `make fuzz` starts from the names of the corpus and the words of the tables, and looks for a panic, a slow text, and an answer that changes when the name is read again. The first runs, 12 minutes and about 42,000 texts, found no panic. Two million changed names of the corpus, read without the fuzzer, gave none either.
+- **Hostile names.** 72 repeated, nested and large texts, up to the longest text allowed, are read on a small stack. `make fuzz` starts from the names of the corpus and the words of the tables, and looks for a panic, a slow text, and an answer that changes when the name is read again. The first runs, 12 minutes and about 42,000 texts, found no panic. Two million changed names of the corpus, read without the fuzzer, gave none either.
 
 ## Packages
 

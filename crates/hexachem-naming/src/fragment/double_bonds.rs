@@ -11,6 +11,10 @@ use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 
 const AZOLE_SIZE: usize = 5;
+/// The neighbours of a carbon without hydrogen or double bonds.
+const FULL_CARBON: usize = 4;
+/// The least neighbours in rings of a carbon that belongs to two rings.
+const SHARED_CARBON: usize = 3;
 
 impl Workshop {
     pub(crate) fn is_pending(&self, atom: AtomId) -> bool {
@@ -29,16 +33,14 @@ impl Workshop {
         self.place_and_tell(fragment, budget).map(drop)
     }
 
-    /// The same. Gives the atom that got a hydrogen by the choice of OPSIN alone.
+    /// The same. Gives the atoms that got a hydrogen by the choice of OPSIN alone.
     pub(crate) fn place_and_tell(
         &mut self,
         fragment: FragmentId,
         budget: &mut Budget,
-    ) -> Result<Option<AtomId>, Refusal> {
-        let mut chosen = None;
+    ) -> Result<Vec<AtomId>, Refusal> {
         let atoms = self.fragment(fragment).atoms().to_vec();
-        let pass = u64::try_from(atoms.len()).unwrap_or(u64::MAX);
-        budget.spend(pass)?;
+        budget.spend(u64::try_from(atoms.len()).unwrap_or(u64::MAX))?;
         for atom in &atoms {
             self.settle_conjugation(*atom, BondsCounted::All)?;
         }
@@ -47,15 +49,69 @@ impl Workshop {
                 self.atom_mut(*atom).conjugation = Conjugation::None;
             }
         }
-        let hydrogen = self.use_indicated_hydrogens(fragment);
+        let mut chosen = Vec::new();
+        for system in self.systems(fragment, atoms, budget)? {
+            chosen.extend(self.place_in_system(fragment, &system, budget)?);
+        }
+        Ok(chosen)
+    }
+
+    /// The atoms of a fragment, or of each ring when it is a row of rings.
+    fn systems(
+        &self,
+        fragment: FragmentId,
+        atoms: Vec<AtomId>,
+        budget: &mut Budget,
+    ) -> Result<Vec<Vec<AtomId>>, Refusal> {
+        let mut bonds = self.fragment(fragment).bonds().iter();
+        if !bonds.any(|bond| self.bond(*bond).joins_rings) {
+            return Ok(vec![atoms]);
+        }
+        let mut seen = BTreeSet::new();
+        let mut systems = Vec::new();
+        for start in &atoms {
+            if !seen.insert(*start) {
+                continue;
+            }
+            budget.spend(u64::try_from(atoms.len()).unwrap_or(u64::MAX))?;
+            let mut system = BTreeSet::from([*start]);
+            let mut waiting = vec![*start];
+            while let Some(atom) = waiting.pop() {
+                let next = self.neighbours_in_system(atom);
+                waiting.extend(next.filter(|other| system.insert(*other)));
+            }
+            // The choices below follow the order of the atoms in the fragment.
+            systems.push(
+                atoms
+                    .iter()
+                    .copied()
+                    .filter(|atom| system.contains(atom))
+                    .collect(),
+            );
+            seen.extend(system);
+        }
+        Ok(systems)
+    }
+
+    /// The atom that got a hydrogen by the choice of OPSIN alone.
+    fn place_in_system(
+        &mut self,
+        fragment: FragmentId,
+        atoms: &[AtomId],
+        budget: &mut Budget,
+    ) -> Result<Option<AtomId>, Refusal> {
+        let mut chosen = None;
+        let pass = u64::try_from(atoms.len()).unwrap_or(u64::MAX);
+        budget.spend(pass)?;
+        let hydrogen = self.use_indicated_hydrogens(fragment, atoms);
         let count = atoms.iter().filter(|atom| self.is_pending(**atom)).count();
         if count % 2 == 1 {
             let mut odd = hydrogen;
             if odd.is_none() {
-                let nitrogens = self.nitrogens_without_double_bond(&atoms);
+                let nitrogens = self.nitrogens_without_double_bond(atoms);
                 odd = nitrogens.first().copied();
-                if nitrogens.len() != 1 && (odd.is_none() || !self.is_azole(&atoms)) {
-                    odd = odd.or_else(|| self.best_without_double_bond(&atoms));
+                if nitrogens.len() != 1 && (odd.is_none() || !self.is_azole(atoms)) {
+                    odd = odd.or_else(|| self.best_without_double_bond(atoms));
                     chosen = odd;
                 }
             }
@@ -65,10 +121,10 @@ impl Workshop {
         let mut joined = Vec::new();
         while atoms.iter().any(|atom| self.is_pending(*atom)) {
             budget.spend(pass)?;
-            if !self.place_some(&atoms, &mut joined)? {
+            if !self.place_some(atoms, &mut joined)? {
                 // The early choices left an atom alone, as in 22H,24H-porphyrin.
                 self.undo(&joined);
-                let pairs = self.find_pairs(&atoms, budget)?;
+                let pairs = self.find_pairs(atoms, budget)?;
                 let pairs =
                     pairs.ok_or_else(|| broken("the double bonds of a ring find no place"))?;
                 for [atom, partner] in pairs {
@@ -92,14 +148,19 @@ impl Workshop {
 
     /// The neighbours in the fragment that wait for a double bond too.
     fn partners(&self, atom: AtomId) -> Vec<AtomId> {
-        let inside = self.neighbours_inside(atom);
+        let inside = self.neighbours_in_system(atom);
         inside.filter(|other| self.is_pending(*other)).collect()
     }
 
     /// Several atoms with an indicated hydrogen lose their double bond. The only one is returned:
     /// it loses its double bond when the number of atoms is odd, as in pyrrole.
-    fn use_indicated_hydrogens(&mut self, fragment: FragmentId) -> Option<AtomId> {
-        let all = self.fragment(fragment).indicated_hydrogens.clone();
+    fn use_indicated_hydrogens(
+        &mut self,
+        fragment: FragmentId,
+        atoms: &[AtomId],
+    ) -> Option<AtomId> {
+        let mut all = self.fragment(fragment).indicated_hydrogens.clone();
+        all.retain(|atom| atoms.contains(atom));
         let mut waiting = all.clone();
         waiting.retain(|atom| {
             self.holds(*atom) && self.is_pending(*atom) && self.atom(*atom).charge == 0
@@ -161,8 +222,9 @@ impl Workshop {
     /// itself, as phthaloperine, or by a group such as in 4a-chlorocinnoline has no usual place for
     /// the hydrogen.
     fn nitrogens_without_double_bond(&self, atoms: &[AtomId]) -> Vec<AtomId> {
-        let mut ring = atoms.iter();
-        if !self.is_azole(atoms) && !ring.any(|atom| self.has_double_bond_outwards(*atom)) {
+        let has_oxo = atoms.iter().any(|atom| self.has_oxo(*atom));
+        let has_group = atoms.iter().any(|atom| self.is_full_shared_atom(*atom));
+        if !self.is_azole(atoms) && (!has_oxo || has_group) {
             return Vec::new();
         }
         let waiting = atoms.iter().copied().filter(|atom| self.is_pending(*atom));
@@ -177,21 +239,40 @@ impl Workshop {
             .collect()
     }
 
-    /// A single ring of five atoms. Its hydrogen is on nitrogen by custom: azole is 1H-azole, and
-    /// in tetrazole it moves from one nitrogen to the next.
+    /// A single ring of five carbon and nitrogen atoms that is odd by itself. Its hydrogen is on
+    /// nitrogen by custom: azole is 1H-azole, and in tetrazole it moves from one nitrogen to the
+    /// next. In 2-chlorofurazan the chlorine makes the ring odd, and this custom does not help.
     fn is_azole(&self, atoms: &[AtomId]) -> bool {
-        let ring = atoms.iter().filter(|atom| self.atom(**atom).in_ring);
-        ring.count() == AZOLE_SIZE
+        let ring = || atoms.iter().map(|atom| self.atom(*atom));
+        let ring = || ring().filter(|atom| atom.in_ring);
+        ring().count() == AZOLE_SIZE
+            && ring().all(|atom| {
+                let is_usual = atom.element == Element::CARBON || atom.element == Element::NITROGEN;
+                is_usual && atom.conjugation == Conjugation::Pending
+            })
     }
 
-    /// Whether a carbon of a ring has a double bond to an atom beside the ring.
-    fn has_double_bond_outwards(&self, atom: AtomId) -> bool {
+    /// Whether a carbon of two rings carries a group, as in 4a-aminocinnolin-6-one. The group makes
+    /// the ring odd there, and not the oxygen.
+    fn is_full_shared_atom(&self, atom: AtomId) -> bool {
+        let in_rings = self
+            .neighbours(atom)
+            .filter(|other| self.atom(*other).in_ring);
+        self.atom(atom).element == Element::CARBON
+            && self.neighbours(atom).count() == FULL_CARBON
+            && in_rings.count() >= SHARED_CARBON
+    }
+
+    /// Whether a carbon of a ring has an oxo group, or one of its kin with sulfur or nitrogen.
+    fn has_oxo(&self, atom: AtomId) -> bool {
         let data = self.atom(atom);
         let mut bonds = data.bonds().iter().map(|bond| self.bond(*bond));
         data.in_ring
             && data.element == Element::CARBON
             && bonds.any(|bond| {
-                bond.order == BondOrder::Double && !self.atom(bond.other_end(atom)).in_ring
+                let other = self.atom(bond.other_end(atom));
+                let is_oxo = other.element.is_chalcogen() || other.element == Element::NITROGEN;
+                bond.order == BondOrder::Double && is_oxo && !other.in_ring
             })
     }
 
@@ -201,7 +282,7 @@ impl Workshop {
         let mut left: BTreeSet<_> = atoms.collect();
         while !left.is_empty() {
             let partners = |atom: AtomId| {
-                let inside = self.neighbours_inside(atom);
+                let inside = self.neighbours_in_system(atom);
                 inside.filter(|other| left.contains(other))
             };
             let next = left.iter().min_by_key(|atom| partners(**atom).count());

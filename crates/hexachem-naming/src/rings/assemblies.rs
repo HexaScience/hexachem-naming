@@ -32,7 +32,7 @@ pub(crate) fn join_copies(
         } else {
             atom_at(shop, copy, second)?
         };
-        shop.absorb_with_bond(on_copy, on_ring, order)?;
+        join(shop, on_copy, on_ring, order)?;
     }
     add_superscripts(shop, ring, budget)
 }
@@ -49,8 +49,28 @@ pub(crate) fn join_pair(
     let copies = shop.copy_together(&[(ring, 1)], budget)?;
     let copy = copies.atom(atom);
     let copy = copy.ok_or_else(|| broken("a ring was not copied"))?;
-    shop.absorb_with_bond(copy, atom, order)?;
+    join(shop, copy, atom, order)?;
     add_superscripts(shop, ring, budget)
+}
+
+/// Adds a copy to the rings. Each ring keeps its double bonds and its indicated hydrogen, so
+/// `2,2'-bipyrrole` has two rings with NH. OPSIN forgets the hydrogen of the copy and may put a
+/// double bond between the rings.
+fn join(
+    shop: &mut Workshop,
+    on_copy: AtomId,
+    on_ring: AtomId,
+    order: BondOrder,
+) -> Result<(), Refusal> {
+    let copy = shop.atom(on_copy).fragment();
+    let hydrogens = shop.fragment(copy).indicated_hydrogens.clone();
+    let bond = shop.absorb_with_bond(on_copy, on_ring, order)?;
+    shop.bond_mut(bond).joins_rings = true;
+    let ring = shop.atom(on_ring).fragment();
+    shop.fragment_mut(ring)
+        .indicated_hydrogens
+        .extend(hydrogens);
+    Ok(())
 }
 
 /// The pairs of positions for `p-terphenyl` and the like: each ring is joined at 1 to the position

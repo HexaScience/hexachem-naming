@@ -85,6 +85,30 @@ fn split_way(cut: &Cut) -> Vec<Cut> {
     words
 }
 
+/// Refuses `(ethyl]benzene`, which OPSIN reads. A bracket without a partner is for
+/// [`close_brackets`].
+pub(super) fn match_brackets(name: &str) -> Result<(), Refusal> {
+    let mut open = Vec::new();
+    for (at, letter) in name.char_indices() {
+        let partner = match letter {
+            '(' => ')',
+            '[' => ']',
+            '{' => '}',
+            ')' | ']' | '}' => {
+                if open.pop().is_some_and(|partner| partner != letter) {
+                    let start = name.get(..=at).unwrap_or(name);
+                    let reason = format!("the last two brackets of \"{start}\" do not match");
+                    return Err(Refusal::Contradiction(reason));
+                }
+                continue;
+            }
+            _ => continue,
+        };
+        open.push(partner);
+    }
+    Ok(())
+}
+
 /// Removes the spaces inside brackets. Refused when a bracket has no partner.
 /// `WordTools.removeWhiteSpaceIfBracketsAreUnbalanced`
 pub(super) fn close_brackets(name: &str) -> Result<String, Refusal> {
@@ -177,6 +201,22 @@ mod tests {
             assert_eq!(found, expected, "{text}");
             let texts: String = words.iter().map(|word| &*word.text).collect();
             assert_eq!(texts, text);
+        }
+    }
+
+    #[test]
+    fn a_bracket_and_its_partner_are_of_one_kind() {
+        for name in ["(ethyl)benzene", "{[a(b)]c}", "bicyclo[2.2.1]x", "(a", "a)"] {
+            match_brackets(name).unwrap();
+        }
+        for name in [
+            "(ethyl]benzene",
+            "[a(b])",
+            "{a)",
+            "x (1:2]",
+            "bicyclo[2.2.1)x",
+        ] {
+            match_brackets(name).unwrap_err();
         }
     }
 

@@ -302,7 +302,10 @@ fn place_heteroatoms(
     let at = at.to_vec();
     let system = draft.fragment_of(ring)?;
     match move_heteroatoms(&mut draft.workshop, system, &at)? {
-        HeteroatomNumbers::Used => draft.tree.detach(node),
+        HeteroatomNumbers::Used => {
+            other_numbers::doubt_benzo(draft, node, ring)?;
+            draft.tree.detach(node);
+        }
         HeteroatomNumbers::NotMeant => {}
     }
     Ok(())

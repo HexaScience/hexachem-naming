@@ -97,6 +97,10 @@ fn place(
     } else {
         numbered(draft, fragment, isotopes)?
     };
+    if !isotopes.is_usual() {
+        let (mass, symbol) = (isotopes.mass, isotopes.element.symbol());
+        doubt(draft, format!("{mass}{symbol} as the mass of an atom"));
+    }
     for atom in atoms {
         let shop = &mut draft.workshop;
         if is_hydrogen {

@@ -190,6 +190,7 @@ impl Workshop {
         let old = *self.bond(bond);
         let [from, to] = old.ends;
         let copy = self.add_bond(copies.get(from)?, copies.get(to)?, old.order)?;
+        self.bond_mut(copy).joins_rings = old.joins_rings;
         if let Some(DoubleBondSides { path, side }) = old.configuration {
             let [first, start, end, last] = path;
             let path = [
