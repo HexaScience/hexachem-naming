@@ -81,6 +81,11 @@ These names are read in another way, or get a doubt, where OPSIN says nothing:
 - A cation written with `ium` beside a halide or a sulfonate is a salt, not an acid halide or an ester. An amine with an alcohol gives a doubt, because it forms both.
 - The anhydride of a plain amino acid gives a doubt, because the name is also used for the cyclic dipeptide.
 - A hydrogen of a ring that neither the name nor a nitrogen decides gives a doubt when the ring is joined, and so does one group on the sulfur of a ring without `lambda` or a charge.
+- A mass that no known atom of the element has is refused, as in `(12S)-ethanethiol`, where a configuration was meant. OPSIN only refuses a mass below the atomic number, and reads `(200C)methane`. A rare mass such as 28S or 10N gives a doubt.
+- A bracket that another kind of bracket closes, as in `(ethyl]benzene`, is refused. OPSIN reads the name.
+- `l-` or `d-` directly behind a letter is no configuration, because in `2-hydroxyl-malic acid` it is the end of `hydroxyl`. OPSIN writes an L acid. For the same reason `tetral-lactamidyl` is refused, and `tetra-L-lactamidyl` is read.
+- A position before a row of rings with an ending of its own is not about the row, also for `1,1'-bi(cyclohexyl)-4-yl`. OPSIN refuses the wrong reading only without the inner bracket.
+- With `Radicals::Accept`, open ends are allowed only when the whole name is one piece. OPSIN returns a bare radical beside a second compound.
 
 ### What package M gives to the others
 
