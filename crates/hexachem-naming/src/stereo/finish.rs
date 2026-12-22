@@ -391,6 +391,11 @@ impl Placing<'_> {
             };
             let shop = &mut self.draft.workshop;
             if self.survey.set_face(shop, (fragment, position), face)? {
+                if side == FaceSide::Xi {
+                    // The name says that nobody knows, and a structure alone cannot show it.
+                    let term = written(self.draft, term);
+                    self.draft.doubts.push(Doubt::StereoLeftOut(term));
+                }
                 return Ok(());
             }
         }

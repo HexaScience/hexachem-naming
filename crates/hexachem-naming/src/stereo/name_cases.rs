@@ -256,10 +256,6 @@ fn isotopes_and_open_centres_have_the_configurations_of_the_corpus() {
             "(2R,3R)-3-chloro(2-²H1)butan-2-ol",
             &[("2R 3R", "3", "-Cl"), ("", "", "CC(CC)O 2-2H1")],
         ),
-        (
-            "(3xi)-threonine",
-            &[("2xi", "", "C[C@@H](O)[C@H](N)C(=O)O")],
-        ),
     ]);
 }
 
@@ -426,6 +422,16 @@ fn what_is_left_out_is_a_doubt() {
     assert_eq!(left_out("rel", "CCO"), (0, doubt("rel")));
     assert_eq!(left_out("(+)", "CC(O)CC"), (0, doubt("(+)")));
     assert_eq!(left_out("R (+)", "CC(O)CC"), (1, doubt("(+)")));
+}
+
+/// The structure is the one of the corpus, but it cannot say that the centre is unknown.
+#[test]
+fn an_unknown_configuration_is_a_doubt() {
+    let mut threonine = simple(&[("2xi", "", "C[C@@H](O)[C@H](N)C(=O)O")]);
+    let molecule = read(&mut threonine).unwrap();
+    assert!(Published::of("(3xi)-threonine").is(&molecule));
+    let doubt = Doubt::StereoLeftOut("2xi".to_owned());
+    assert_eq!(threonine.draft.doubts, [doubt]);
 }
 
 /// `applyStereochemistryPlusMinus` and `applyStereochemistryRacCis`, on names of the corpus, and

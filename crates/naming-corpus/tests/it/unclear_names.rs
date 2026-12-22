@@ -185,7 +185,7 @@ fn a_hydrogen_that_only_the_program_chose_gives_a_doubt() {
         "3,4-dihydro-2H-selenochromene",
         &[ambiguous("the hydrogen at 4")],
     );
-    for name in ["indene", "chromene", "purino[7,8-a]pyrrole"] {
+    for name in ["indene", "chromene", "azole", "tetrazole"] {
         certain(name);
     }
 }
@@ -265,4 +265,41 @@ fn two_benzo_rings_around_a_large_ring_have_unclear_numbers() {
     let clear = "5H-dibenzo[b,f]azepine";
     assert_doubt("5H-benzo[b][1]benzazepine", clear, &[ambiguous(reason)]);
     certain("6,11-dihydrobenzo[c][1]benzoxepine");
+}
+
+#[test]
+fn a_ring_that_is_odd_by_itself_needs_the_place_of_its_hydrogen() {
+    let doubt = ambiguous("the hydrogen at 12");
+    assert_doubt("phthaloperine", "12H-phthaloperine", &[doubt]);
+    let doubt = ambiguous("the hydrogen at 7");
+    assert_doubt("acrindoline", "7H-acrindoline", &[doubt]);
+    let doubt = ambiguous("the hydrogen at 2");
+    assert_doubt("1,4-thiazine", "2H-1,4-thiazine", &[doubt]);
+}
+
+#[test]
+fn a_group_that_makes_a_ring_odd_does_not_say_where_the_hydrogen_is() {
+    for name in ["4a-chlorocinnoline", "quinoxalin-4-ol", "4H-pyridine"] {
+        let reading = read(name);
+        assert!(matches!(reading, Reading::Doubtful { .. }), "{name}");
+    }
+}
+
+#[test]
+fn a_ring_with_an_oxo_group_and_one_possible_nitrogen_is_certain() {
+    assert_same("quinolin-7-one", "1H-quinolin-7-one");
+    assert_same("pyridin-4-imine", "1H-pyridin-4-imine");
+    let doubt = ambiguous("the hydrogen at 1");
+    assert_doubt("pyrimidin-4-one", "1H-pyrimidin-4-one", &[doubt]);
+}
+
+#[test]
+fn a_configuration_that_the_name_calls_unknown_gives_a_doubt() {
+    let doubt = |term: &str| Doubt::StereoLeftOut(term.to_owned());
+    assert_doubt("(2\u{3be})-butan-2-ol", "butan-2-ol", &[doubt("2xi")]);
+    assert_doubt(
+        "(2R,3\u{3be})-3-methylpentan-2-ol",
+        "(2R)-3-methylpentan-2-ol",
+        &[doubt("3xi")],
+    );
 }

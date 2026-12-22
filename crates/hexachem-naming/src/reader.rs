@@ -173,13 +173,7 @@ mod tests {
         }
     }
 
-    /// The groups that no name of [`FRAMES`] draws.
-    ///
-    /// - `acrindolin`: the name leaves its hydrogen out. The first ring nitrogen would take it, and
-    ///   the double bonds that are left then find no place. `13H-acrindoline` is read.
-    const REFUSED: [&str; 1] = ["acrindolin"];
-
-    /// It shows that no other group of the tables breaks a stage. Whether a structure is the right one is
+    /// It shows that no group of the tables breaks a stage. Whether a structure is the right one is
     /// for the corpus to say.
     #[test]
     fn every_group_of_the_tables_is_drawn() {
@@ -200,6 +194,6 @@ mod tests {
             }
         }
         assert_eq!(count, 3_188);
-        assert_eq!(refused, REFUSED);
+        assert_eq!(refused, [""; 0]);
     }
 }

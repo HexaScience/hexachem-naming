@@ -10,6 +10,8 @@ use crate::budget::Budget;
 use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 
+const AZOLE_SIZE: usize = 5;
+
 impl Workshop {
     pub(crate) fn is_pending(&self, atom: AtomId) -> bool {
         self.atom(atom).conjugation == Conjugation::Pending
@@ -48,10 +50,14 @@ impl Workshop {
         let hydrogen = self.use_indicated_hydrogens(fragment);
         let count = atoms.iter().filter(|atom| self.is_pending(**atom)).count();
         if count % 2 == 1 {
-            let mut odd = hydrogen.or_else(|| self.nitrogen_without_double_bond(&atoms));
+            let mut odd = hydrogen;
             if odd.is_none() {
-                chosen = self.best_without_double_bond(&atoms);
-                odd = chosen;
+                let nitrogens = self.nitrogens_without_double_bond(&atoms);
+                odd = nitrogens.first().copied();
+                if nitrogens.len() != 1 && (odd.is_none() || !self.is_azole(&atoms)) {
+                    odd = odd.or_else(|| self.best_without_double_bond(&atoms));
+                    chosen = odd;
+                }
             }
             let odd = odd.ok_or_else(|| broken("no atom of a ring can take a hydrogen"))?;
             self.atom_mut(odd).conjugation = Conjugation::None;
@@ -150,7 +156,15 @@ impl Workshop {
     /// `4-quinolone` is quinolin-4(1H)-one: the hydrogen that the name leaves out goes to a ring
     /// nitrogen when every other atom keeps its double bond. OPSIN takes the carbon at 3, because
     /// it has one partner only.
-    fn nitrogen_without_double_bond(&self, atoms: &[AtomId]) -> Option<AtomId> {
+    ///
+    /// This is about the oxygen of such a name, and about azoles. Another ring that is odd by
+    /// itself, as phthaloperine, or by a group such as in 4a-chlorocinnoline has no usual place for
+    /// the hydrogen.
+    fn nitrogens_without_double_bond(&self, atoms: &[AtomId]) -> Vec<AtomId> {
+        let mut ring = atoms.iter();
+        if !self.is_azole(atoms) && !ring.any(|atom| self.has_double_bond_outwards(*atom)) {
+            return Vec::new();
+        }
         let waiting = atoms.iter().copied().filter(|atom| self.is_pending(*atom));
         let can_bind = |atom: AtomId| {
             let data = self.atom(atom);
@@ -159,7 +173,26 @@ impl Workshop {
         waiting
             .clone()
             .filter(|atom| can_bind(*atom) && self.neighbours_inside(*atom).count() == 2)
-            .find(|nitrogen| self.can_pair(waiting.clone().filter(|atom| atom != nitrogen)))
+            .filter(|nitrogen| self.can_pair(waiting.clone().filter(|atom| atom != nitrogen)))
+            .collect()
+    }
+
+    /// A single ring of five atoms. Its hydrogen is on nitrogen by custom: azole is 1H-azole, and
+    /// in tetrazole it moves from one nitrogen to the next.
+    fn is_azole(&self, atoms: &[AtomId]) -> bool {
+        let ring = atoms.iter().filter(|atom| self.atom(**atom).in_ring);
+        ring.count() == AZOLE_SIZE
+    }
+
+    /// Whether a carbon of a ring has a double bond to an atom beside the ring.
+    fn has_double_bond_outwards(&self, atom: AtomId) -> bool {
+        let data = self.atom(atom);
+        let mut bonds = data.bonds().iter().map(|bond| self.bond(*bond));
+        data.in_ring
+            && data.element == Element::CARBON
+            && bonds.any(|bond| {
+                bond.order == BondOrder::Double && !self.atom(bond.other_end(atom)).in_ring
+            })
     }
 
     /// Whether these atoms can be joined in pairs. An atom with one partner goes first, so a false
@@ -330,14 +363,14 @@ mod tests {
     #[test]
     fn a_left_out_hydrogen_goes_to_nitrogen_when_the_rest_stays_paired() {
         let mut shop = Workshop::default();
-        let (fragment, atoms) = conjugated(&mut shop, "N1CCCCC1", &[1, 2, 3, 5, 6]);
+        let (fragment, atoms) = conjugated(&mut shop, "N1CCC(=O)CC1", &[1, 2, 3, 6, 7]);
         shop.place_double_bonds(fragment, &mut budget()).unwrap();
-        assert_eq!(doubled(&shop, &atoms, fragment), [[2, 3], [5, 6]]);
+        assert_eq!(doubled(&shop, &atoms, fragment), [[2, 3], [4, 5], [6, 7]]);
         // With the carbonyl group at 3, carbon 2 would be left alone.
         let mut shop = Workshop::default();
-        let (fragment, atoms) = conjugated(&mut shop, "N1CCCCC1", &[1, 2, 4, 5, 6]);
+        let (fragment, atoms) = conjugated(&mut shop, "N1CC(=O)CCC1", &[1, 2, 5, 6, 7]);
         shop.place_double_bonds(fragment, &mut budget()).unwrap();
-        assert_eq!(doubled(&shop, &atoms, fragment), [[1, 6], [4, 5]]);
+        assert_eq!(doubled(&shop, &atoms, fragment), [[1, 7], [3, 4], [5, 6]]);
     }
 
     #[test]

@@ -106,7 +106,7 @@ Where we differ from OPSIN on purpose:
 - `rac` or `rel` for a compound with several open centres, or with none, is left out with a doubt. OPSIN says nothing.
 - `D` or `L` that fits more than one centre is refused. OPSIN takes the first one.
 - Two branches that are alike so far are read one after the other for the CIP rules, the higher one to its end. OPSIN reads both together, and then puts phenyl before some alkenyl groups.
-- A direction of rotation such as `(+)` gives a doubt, because the structure does not say it.
+- A direction of rotation such as `(+)` gives a doubt, because the structure does not say it. So does `xi`, which calls a configuration unknown.
 - `cis` or `trans` beside `R` or `S` is checked against these centres. OPSIN gives it to another ring without configurations. When it does not say which neighbours it compares, it is left out with a doubt; OPSIN refuses the name.
 - `cis` that could be about a double bond, before a word with a ring whose configurations are given, gives a doubt. OPSIN takes the double bond.
 - An amino acid without `D` or `L`, and muconic acid without its double bonds, get the usual configuration and a doubt. OPSIN says nothing.
@@ -147,7 +147,7 @@ Where we differ from OPSIN on purpose:
 - `naphtho[...:4,5-b'c']` may have a prime behind each letter.
 - `2-furfuryl` is furan-2-ylmethyl: the 2 repeats where the ring binds. OPSIN refuses it.
 - In `1-imidazolylmethyl` the 1 is about the ring, because one carbon needs no position. Two parts with a 1, as in `1-azido-1-cyclobutylmethanimine`, are on the carbon. OPSIN calls the first name ambiguous and binds the ring at its first free place.
-- `4-quinolone` has its hydrogen on nitrogen when the other atoms can still pair. OPSIN puts it on the first carbon that is free.
+- `4-quinolone` has its hydrogen on nitrogen when the ring has a double bond to oxygen, sulfur or nitrogen outside and only one nitrogen fits. An azole has it on nitrogen too. OPSIN puts it on the first carbon that is free. A ring that is odd for another reason, such as `phthaloperine` or `4a-chlorocinnoline`, gets a doubt.
 - `dibenzofuran` is clear, because all places for its two equal rings give the same system.
 - `113C` is `1-13C`. OPSIN writes an atom of the mass 113.
 - A ring in a phane with a double bond or a hydrogen of its own, such as `cyclohex-2-ena`, is refused, and so is a phane without rings. OPSIN passes over such a part, and the double bond goes into the large ring.
@@ -318,7 +318,7 @@ Recommended: MPL-2.0 for our files, and the MIT notice of OPSIN with every copy 
 - **Unit tests of OPSIN.** Its Java tests hold many small cases for one step each. The package that writes a step takes the cases of that step along, and names the Java test.
 - **A wrong structure is worse than a refusal.** `make test` fails when one structure of the corpus is different, and `RIGHT_STRUCTURES` in `corpus.rs` goes up with each package.
 - **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it comes after the first milestone (decision 0005). Results would be stored as fixtures, and the tool would stay out of the library.
-- **Every group.** `every_group` in `reader.rs` puts each of the 3,188 groups of the tables into a name. All but `acrindoline` without its hydrogen give a structure. The test does not say that it is the right one.
+- **Every group.** `every_group` in `reader.rs` puts each of the 3,188 groups of the tables into a name. All of them give a structure. The test does not say that it is the right one.
 - **Hostile names.** 70 repeated, nested and large texts, up to the longest text allowed, are read on a small stack. `make fuzz` starts from the names of the corpus and the words of the tables, and looks for a panic, a slow text, and an answer that changes when the name is read again. The first runs, 12 minutes and about 42,000 texts, found no panic. Two million changed names of the corpus, read without the fuzzer, gave none either.
 
 ## Packages
