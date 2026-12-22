@@ -3,7 +3,7 @@
 use crate::budget::Budget;
 use crate::draft::Draft;
 use crate::draft::titles::refused;
-use crate::fragment::atoms::{AtomId, AtomRole, Conjugation};
+use crate::fragment::atoms::{AtomId, AtomMark, AtomRole, Conjugation};
 use crate::fragment::fragments::FragmentId;
 use crate::fragment::valence::BondsCounted;
 use crate::locant::Locant;
@@ -82,7 +82,7 @@ impl Draft {
                 return Err(refused(reason));
             }
             for (atom, _) in able {
-                self.workshop.atom_mut(atom).conjugation = Conjugation::None;
+                self.saturate(atom);
             }
             return Ok(());
         }
@@ -110,8 +110,14 @@ impl Draft {
             }
         }
         for atom in atoms.into_iter().take(count) {
-            self.workshop.atom_mut(atom).conjugation = Conjugation::None;
+            self.saturate(atom);
         }
         Ok(())
+    }
+
+    fn saturate(&mut self, atom: AtomId) {
+        let atom = self.workshop.atom_mut(atom);
+        atom.conjugation = Conjugation::None;
+        atom.marks.push(AtomMark::HydroSomewhere);
     }
 }

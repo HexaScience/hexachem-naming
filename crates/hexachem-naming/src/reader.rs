@@ -20,6 +20,23 @@ pub struct NameReader {
     grammar: Grammar,
 }
 
+/// The first interpretation that gives a structure, when it has a doubt.
+struct Doubtful {
+    reading: Reading,
+    has_open_charge: bool,
+    /// Whether no valence is free.
+    is_closed: bool,
+}
+
+/// Whether an interpretation without a doubt takes the place of an earlier one with a doubt. One
+/// with a free valence does not, and neither does one that has made the ions of a salt neutral:
+/// `mercaptopurine dicyanamide` has no two molecules of cyanamide.
+fn is_better(molecule: &Molecule, first: &Doubtful) -> bool {
+    let has_ions = || molecule.atoms().iter().any(|atom| atom.charge != 0);
+    (molecule.free_valences().is_empty() || !first.is_closed)
+        && (!first.has_open_charge || has_ions())
+}
+
 impl NameReader {
     /// Loads the tables of the crate.
     ///
@@ -123,13 +140,21 @@ impl NameReader {
             tree.surroundings = surroundings;
             let mut draft = Draft::new(tree);
             match self.build(&mut draft, radicals, budget) {
-                Ok(molecule) if draft.doubts.is_empty() => return Ok(Reading::Certain(molecule)),
+                Ok(molecule) if draft.doubts.is_empty() => {
+                    if doubtful
+                        .as_ref()
+                        .is_none_or(|first| is_better(&molecule, first))
+                    {
+                        return Ok(Reading::Certain(molecule));
+                    }
+                }
                 Ok(molecule) => {
                     // The words are clear then, and another interpretation would be worse.
                     let is_assumed =
                         |doubt: &&Doubt| matches!(doubt, Doubt::ConfigurationAssumed(_));
                     let assumed = draft.doubts.iter().filter(is_assumed).count();
-                    let is_clear = assumed + draft.valence_doubts == draft.doubts.len();
+                    let is_clear = assumed + draft.structure_doubts == draft.doubts.len();
+                    let is_closed = molecule.free_valences().is_empty();
                     let reading = Reading::Doubtful {
                         molecule,
                         doubts: draft.doubts,
@@ -137,7 +162,11 @@ impl NameReader {
                     if is_clear {
                         return Ok(reading);
                     }
-                    doubtful.get_or_insert(reading);
+                    doubtful.get_or_insert(Doubtful {
+                        reading,
+                        has_open_charge: draft.has_open_charge,
+                        is_closed,
+                    });
                 }
                 // Another interpretation would spend from the same empty budget.
                 Err(refusal @ Refusal::LimitReached(_)) => return Err(refusal),
@@ -149,7 +178,8 @@ impl NameReader {
         let unknown = || Refusal::Unknown {
             rest: text.to_owned(),
         };
-        doubtful.ok_or_else(|| reason.unwrap_or_else(unknown))
+        let reading = doubtful.map(|first| first.reading);
+        reading.ok_or_else(|| reason.unwrap_or_else(unknown))
     }
 
     fn build(

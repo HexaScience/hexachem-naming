@@ -21,8 +21,14 @@ pub(crate) struct Draft {
     pub(crate) workshop: Workshop,
     /// What was unclear. The reader prefers an interpretation without doubts.
     pub(crate) doubts: Vec<Doubt>,
-    /// How many of the doubts are about a valence. The words are clear then.
-    pub(crate) valence_doubts: usize,
+    /// How many of the doubts are about the structure alone. The words are clear then.
+    pub(crate) structure_doubts: usize,
+    /// Whether one of the doubts is that the ions do not cancel.
+    pub(crate) has_open_charge: bool,
+    /// Benzo rings whose heteroatoms have no position in the name, and no usual one either.
+    pub(crate) open_benzo_rings: BTreeSet<NodeId>,
+    /// Fragments that got a group for which the name gives no position.
+    pub(crate) loosely_joined: BTreeSet<FragmentId>,
     /// Atoms whose configuration a table has and the name does not say, as in `proline`.
     pub(crate) assumed: BTreeSet<AtomId>,
     owned: BTreeMap<NodeId, Owned>,
@@ -54,7 +60,10 @@ impl Draft {
             tree,
             workshop: Workshop::default(),
             doubts: Vec::new(),
-            valence_doubts: 0,
+            structure_doubts: 0,
+            has_open_charge: false,
+            open_benzo_rings: BTreeSet::new(),
+            loosely_joined: BTreeSet::new(),
             assumed: BTreeSet::new(),
             owned: BTreeMap::new(),
             waiting: BTreeMap::new(),

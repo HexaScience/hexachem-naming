@@ -41,6 +41,7 @@ pub(in crate::components) fn build(
     for (ring, bridges) in rings {
         let ring = draft.fragment_of(ring)?;
         number_bridges(&mut draft.workshop, ring, &bridges, budget)?;
+        draft.workshop.find_ring_atoms(ring, budget)?;
     }
     Ok(())
 }

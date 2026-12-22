@@ -7,11 +7,12 @@ use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::FragmentId;
 use crate::fragment::substitution::{Demand, ValenceLimit};
 use crate::fragment::workshop::Workshop;
+use crate::locant::Locant;
 use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 use crate::tree::arena::NodeId;
-use crate::tree::groups::{GroupSubkind, GroupTrait};
-use crate::tree::part::Part;
+use crate::tree::groups::{GroupKind, GroupSubkind, GroupTrait};
+use crate::tree::part::{BracketOrigin, Part};
 
 impl Draft {
     /// Joins a part to the atom at its position.
@@ -41,8 +42,10 @@ impl Draft {
                 "nothing has the position {locant} of \"{title}\""
             )));
         };
+        let locant = locant.clone();
         self.set_joined(group);
         let parent = self.workshop.atom(target).fragment();
+        self.doubt_bracketed_root(unit, &locant, parent);
         let order = self.open_ends(fragment).first().map(|end| end.order);
         let is_single = order == Some(BondOrder::Single);
         // `C-hydroxycarbonimidoyl`
@@ -219,13 +222,65 @@ impl Draft {
                 places = likely;
             }
         }
+        if count == 1 && self.is_bare_amine_of_amino_acid(place, fragment) {
+            let parent = self.title_of(self.workshop.atom(place).fragment());
+            let reason = format!("Connection of {} to {parent}", self.title(group));
+            self.doubt_structure(reason);
+        }
         for (unit, place) in units.iter().zip(places) {
             let group = self.binding_group(*unit)?;
             self.combine_ends(group)?;
+            let parent = self.workshop.atom(place).fragment();
+            self.loosely_joined.insert(parent);
             self.join_to_atom(self.fragment_of(group)?, place, budget)?;
             self.set_joined(group);
         }
         Ok(())
+    }
+
+    /// Whether a group without a position goes to the nitrogen of an amino acid by the rule for acyl
+    /// groups, though it is none. `nitrophenylalanine` is rather one with a nitro group on its ring.
+    /// OPSIN says nothing.
+    fn is_bare_amine_of_amino_acid(&self, place: AtomId, group: FragmentId) -> bool {
+        let shop = &self.workshop;
+        let parent = shop.atom(place).fragment();
+        let is_entry = shop.fragment(parent).entry == Some(place);
+        let amino_acid = self.group_of(parent).and_then(|parent| {
+            let parent = self.tree.part(parent).group()?;
+            (parent.kind == GroupKind::AminoAcid).then_some(())
+        });
+        let end = shop.fragment(group).open_ends.first().map(|end| end.atom);
+        let is_acyl = end.is_some_and(|end| {
+            let mut bonds = shop.atom(end).bonds().iter().map(|bond| shop.bond(*bond));
+            bonds.any(|bond| {
+                let other = shop.atom(bond.other_end(end)).element;
+                bond.order == BondOrder::Double
+                    && other.is_chalcogen()
+                    && shop.atom(end).element != Element::NITROGEN
+            })
+        });
+        is_entry && amino_acid.is_some() && !is_acyl
+    }
+
+    /// Notes that `4-oxo-4-phenyl-(butanamide)` rather means butanamide with both groups at 4. The
+    /// rules take the next part for a position.
+    fn doubt_bracketed_root(&mut self, unit: NodeId, locant: &Locant, parent: FragmentId) {
+        let tree = &self.tree;
+        let last = tree.siblings_after(unit).last();
+        let is_written = |node: &NodeId| *tree.part(*node) == Part::Bracket(BracketOrigin::Written);
+        let root = last
+            .filter(is_written)
+            .and_then(|last| tree.last_group(last));
+        let root = root.filter(|root| {
+            let above = tree.parent(*root).map(|above| tree.part(above));
+            above == Some(&Part::Root)
+        });
+        let Some(root) = root.and_then(|root| self.fragment(root)) else {
+            return;
+        };
+        if root != parent && self.workshop.atom_at(root, locant).is_some() {
+            self.doubt(format!("the group with the position {locant}"));
+        }
     }
 
     /// The atoms after a part that can take it. The groups in brackets come after the others, and

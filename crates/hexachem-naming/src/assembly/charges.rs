@@ -84,6 +84,7 @@ impl Draft {
         };
         if has_metal || !ions.all(is_alcoholate) {
             self.doubt("the charges of the compounds do not cancel".to_owned());
+            self.has_open_charge = true;
         }
     }
 

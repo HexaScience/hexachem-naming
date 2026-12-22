@@ -100,6 +100,10 @@ pub(crate) enum AtomMark {
     Anomeric,
     /// Phosphorus of phosphonate and the like: its table draws more bonds than are usual.
     HigherValence,
+    /// The name puts a hydrogen here, as at 4 and 5 of `4,5-dihydro`.
+    HydroAtPosition,
+    /// A hydrogen came here for a prefix without positions, as in `tetrahydropyran`.
+    HydroSomewhere,
 }
 
 /// The configuration of an atom, with the meaning of [`crate::Centre`].

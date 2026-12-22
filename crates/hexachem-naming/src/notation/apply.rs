@@ -4,6 +4,7 @@ use crate::budget::Budget;
 use crate::draft::Draft;
 use crate::draft::isotopes::Placed;
 use crate::draft::titles::refused;
+use crate::fragment::atoms::AtomMark;
 use crate::locant::Locant;
 use crate::molecule::BondOrder;
 use crate::reading::Refusal;
@@ -36,8 +37,12 @@ impl Draft {
         for node in features.hydrogens.iter().rev() {
             if let Some(locant) = self.only_locant(*node)? {
                 self.hydrogenate_at(group, fragment, &locant)?;
+                let atom = self.atom_at(fragment, &locant)?;
+                if matches!(self.tree.part(*node), Part::Hydro(_)) {
+                    let marks = &mut self.workshop.atom_mut(atom).marks;
+                    marks.push(AtomMark::HydroAtPosition);
+                }
                 if *self.tree.part(*node) == Part::IndicatedHydrogen {
-                    let atom = self.atom_at(fragment, &locant)?;
                     let known = &mut self.workshop.fragment_mut(fragment).indicated_hydrogens;
                     known.push(atom);
                 }

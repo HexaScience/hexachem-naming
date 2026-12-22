@@ -2,9 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use super::atoms::{AtomId, Conjugation};
+use super::atoms::{AtomId, AtomMark, AtomRole, Conjugation, WorkAtom};
 use super::fragments::FragmentId;
-use super::valence::BondsCounted;
+use super::valence::{BondsCounted, pairs};
 use super::workshop::{Workshop, broken};
 use crate::budget::Budget;
 use crate::molecule::{BondOrder, Element};
@@ -15,6 +15,18 @@ pub(super) const FULL_CARBON: usize = 4;
 /// The neighbours of a nitrogen without hydrogen or double bonds.
 const FULL_NITROGEN: usize = 3;
 
+/// What the name leaves open when the double bonds of a ring are placed.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Choices {
+    /// Atoms that got a hydrogen that the name does not decide.
+    pub(crate) hydrogens: Vec<AtomId>,
+    /// Nitrogens that got a hydrogen by custom, as in `pyridin-4-one`.
+    pub(crate) by_custom: Vec<AtomId>,
+    /// Atoms with a double bond in the table that lost it to a second group, as C6 of
+    /// `isoguanosin-6-ol`.
+    pub(crate) crowded: Vec<AtomId>,
+}
+
 impl Workshop {
     pub(crate) fn is_pending(&self, atom: AtomId) -> bool {
         self.atom(atom).conjugation == Conjugation::Pending
@@ -23,40 +35,84 @@ impl Workshop {
     /// Joins the atoms that wait for a double bond in pairs. The choice follows the order of the
     /// atoms, and is the one of OPSIN. `convertSpareValenciesToDoubleBonds`
     ///
-    /// Gives the atoms that got a hydrogen that the name does not decide.
-    ///
     /// Refused when an atom is left without a partner.
     pub(crate) fn place_double_bonds(
         &mut self,
         fragment: FragmentId,
         budget: &mut Budget,
-    ) -> Result<Vec<AtomId>, Refusal> {
+    ) -> Result<Choices, Refusal> {
         let atoms = self.fragment(fragment).atoms().to_vec();
         budget.spend(u64::try_from(atoms.len()).unwrap_or(u64::MAX))?;
+        let mut choices = Choices::default();
         for atom in &atoms {
+            let was_pending = self.is_pending(*atom);
             self.settle_conjugation(*atom, BondsCounted::All)?;
+            if was_pending && self.has_second_group(*atom) {
+                choices.crowded.push(*atom);
+            }
         }
-        let mut chosen = Vec::new();
         for atom in &atoms {
             if self.is_pending(*atom) && self.partners(*atom).is_empty() {
                 self.atom_mut(*atom).conjugation = Conjugation::None;
                 if self.is_left_alone(*atom) {
-                    chosen.push(*atom);
+                    choices.hydrogens.push(*atom);
                 }
             }
         }
-        for system in self.systems(fragment, atoms, budget)? {
-            chosen.extend(self.place_in_system(fragment, &system, budget)?);
+        if self.moved_hydrogens(&atoms) == choices.hydrogens.len()
+            || choices.hydrogens.len() == 1 && self.is_spread_with_hydrogen(&atoms)
+        {
+            choices.hydrogens.clear();
         }
-        Ok(chosen)
+        for system in self.systems(fragment, atoms, budget)? {
+            self.place_in_system(fragment, &system, &mut choices, budget)?;
+        }
+        Ok(choices)
+    }
+
+    /// Whether a carbon has a group from the table of its ring, and another one from the name.
+    fn has_second_group(&self, atom: AtomId) -> bool {
+        let data = self.atom(atom);
+        let is_full = data.element == Element::CARBON
+            && data.in_ring
+            && self.neighbours(atom).count() == FULL_CARBON;
+        let beside = || {
+            let around = self.neighbours(atom).map(|other| self.atom(other));
+            around.filter(|other| !other.in_ring || other.fragment() != data.fragment())
+        };
+        let is_own =
+            |other: &&WorkAtom| other.fragment() == data.fragment() && other.role == AtomRole::Main;
+        is_full && beside().count() == 2 && beside().filter(is_own).count() == 1
+    }
+
+    /// The hydrogens that a name gives to a carbon of two or three rings that a group has filled.
+    /// Lexichem writes `6a,6b,12a-trimethyl-6,6a,7-trihydropicene`: 6a has no hydrogen, and 12b,
+    /// which the double bonds leave alone, has one that the name does not list. The groups at 6b
+    /// and 12a show that a filled carbon needs none in such a name.
+    fn moved_hydrogens(&self, atoms: &[AtomId]) -> usize {
+        let is_listed = |atom: &AtomId| self.atom(*atom).has(AtomMark::HydroAtPosition);
+        let filled = atoms.iter().copied();
+        let filled = filled.filter(|atom| self.is_full_shared_atom(*atom));
+        let (listed, others): (Vec<_>, Vec<_>) = filled.partition(is_listed);
+        if others.is_empty() { 0 } else { listed.len() }
+    }
+
+    /// Whether a prefix without positions gave hydrogens to these atoms. They went to the atoms in
+    /// order, and the atom that is left at the end gets the one that the name need not count, as in
+    /// `octahydro-1H-naphtho[1,8a-c:4,5-b'c']difuran-5(8H)-one`. Another choice among them has its
+    /// doubt from there.
+    fn is_spread_with_hydrogen(&self, atoms: &[AtomId]) -> bool {
+        let mut atoms = atoms.iter().map(|atom| self.atom(*atom));
+        atoms.any(|atom| atom.has(AtomMark::HydroSomewhere))
     }
 
     /// Whether an atom lost its partner to a group, as C2 of `3-methylthiazole`. The hydrogen that
     /// it gets is in no part of the name, and thiazolium may be meant. Beside an oxo group, as in
-    /// barbituric acid, or between two oxygens, as in 1,3-dioxole, there is nothing else to mean.
+    /// barbituric acid, beside another double bond that leaves the ring, or between two oxygens, as
+    /// in 1,3-dioxole, there is nothing else to mean.
     fn is_left_alone(&self, atom: AtomId) -> bool {
-        // The two hydrogens of C3 in `3,4-dihydrochromene` are no such group. The one of
-        // `3H-1,3-oxazole` is, because the ring needs none.
+        // The two hydrogens of C3 in `3,4-dihydrochromene` are no such group, and a group at 3 has
+        // the place of one of them. The one of `3H-1,3-oxazole` is, because the ring needs none.
         let is_filled = |other: AtomId| {
             let data = self.atom(other);
             let full = if data.element == Element::CARBON {
@@ -72,13 +128,15 @@ impl Workshop {
                     .fragment(data.fragment())
                     .indicated_hydrogens
                     .contains(&other);
-            data.in_ring && !data.element.is_chalcogen() && has_group
+            let has_hydro =
+                data.has(AtomMark::HydroAtPosition) || data.has(AtomMark::HydroSomewhere);
+            data.in_ring && !data.element.is_chalcogen() && has_group && !has_hydro
         };
         let mut around = self.neighbours_in_system(atom);
         around.any(is_filled)
-            && !self
-                .neighbours_in_system(atom)
-                .any(|other| self.has_oxo(other))
+            && !self.neighbours_in_system(atom).any(|other| {
+                self.atom(other).element == Element::CARBON && self.has_double_bond_outwards(other)
+            })
     }
 
     /// The atoms of a fragment, or of each ring when it is a row of rings.
@@ -118,14 +176,13 @@ impl Workshop {
         Ok(systems)
     }
 
-    /// The atoms that got a hydrogen that the name does not decide.
     fn place_in_system(
         &mut self,
         fragment: FragmentId,
         atoms: &[AtomId],
+        choices: &mut Choices,
         budget: &mut Budget,
-    ) -> Result<Vec<AtomId>, Refusal> {
-        let mut chosen = Vec::new();
+    ) -> Result<(), Refusal> {
         let pass = u64::try_from(atoms.len()).unwrap_or(u64::MAX);
         budget.spend(pass)?;
         let hydrogen = self.use_indicated_hydrogens(fragment, atoms);
@@ -141,7 +198,9 @@ impl Workshop {
                     if odd.is_none() {
                         odd = self.best_that_leaves_pairs(&part, budget)?;
                     }
-                    chosen.extend(odd);
+                    choices.hydrogens.extend(odd);
+                } else if !self.is_azole(atoms) {
+                    choices.by_custom.extend(odd);
                 }
             }
             let odd = odd.ok_or_else(|| broken("no atom of a ring can take a hydrogen"))?;
@@ -161,7 +220,7 @@ impl Workshop {
                 }
             }
         }
-        Ok(chosen)
+        Ok(())
     }
 
     fn undo(&mut self, joined: &[[AtomId; 2]]) {
@@ -243,11 +302,17 @@ impl Workshop {
             })
     }
 
-    /// Whether an atom of a ring has a double bond to an atom beside the ring.
-    fn has_double_bond_outwards(&self, atom: AtomId) -> bool {
-        let mut bonds = self.atom(atom).bonds().iter().map(|bond| self.bond(*bond));
-        bonds
-            .any(|bond| bond.order == BondOrder::Double && !self.atom(bond.other_end(atom)).in_ring)
+    /// Whether an atom of a ring has a double bond to an atom beside the ring, or the free valence for
+    /// one.
+    fn has_double_bond_outwards(&self, id: AtomId) -> bool {
+        let atom = self.atom(id);
+        let mut bonds = atom.bonds().iter().map(|bond| self.bond(*bond));
+        let is_outside = |other: &WorkAtom| !other.in_ring || other.fragment() != atom.fragment();
+        let has_free = self.open_order(id) == pairs(BondOrder::Double);
+        has_free
+            || bonds.any(|bond| {
+                bond.order == BondOrder::Double && is_outside(self.atom(bond.other_end(id)))
+            })
     }
 
     /// Whether a carbon of a ring has an oxo group, or one of its kin with sulfur or nitrogen.

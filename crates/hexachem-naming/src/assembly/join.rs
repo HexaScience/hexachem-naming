@@ -61,7 +61,7 @@ impl Draft {
     fn doubt_atom(&mut self, what: &str, atom: AtomId) {
         let at = self.workshop.atom(atom).locants().first();
         let at = at.map_or_else(String::new, ToString::to_string);
-        self.doubt(format!("{what} at {at}"));
+        self.doubt_structure(format!("{what} at {at}"));
     }
 
     /// Notes an atom that takes a hydrogen because it has more bonds than is usual, as in
@@ -77,20 +77,31 @@ impl Draft {
             budget.spend(1)?;
             if let Some(element) = self.workshop.raised_with_hydrogen(atom) {
                 self.doubt_atom(&format!("the valence of {element}"), atom);
-                self.valence_doubts += 1;
             }
         }
         Ok(())
     }
 
     /// Places the double bonds of a fragment, with a doubt for each hydrogen that is a choice.
+    ///
+    /// In `2,6-dimethyl-phenylpyridin-4-one` the phenyl group can be at 3 or on the nitrogen, whose
+    /// hydrogen comes by custom only.
     pub(super) fn place_with_doubts(
         &mut self,
         fragment: FragmentId,
         budget: &mut Budget,
     ) -> Result<(), Refusal> {
-        for atom in self.workshop.place_double_bonds(fragment, budget)? {
+        let choices = self.workshop.place_double_bonds(fragment, budget)?;
+        for atom in choices.hydrogens {
             self.doubt_atom("the hydrogen", atom);
+        }
+        for atom in choices.crowded {
+            self.doubt_atom("two groups", atom);
+        }
+        if self.loosely_joined.contains(&fragment) {
+            for atom in choices.by_custom {
+                self.doubt_atom("the hydrogen or a group", atom);
+            }
         }
         Ok(())
     }

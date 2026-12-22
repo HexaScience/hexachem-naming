@@ -112,7 +112,7 @@ impl Workshop {
 
     /// Whether a carbon of two rings carries a group, as in 4a-aminocinnolin-6-one. The group makes
     /// the ring odd there, and not the oxygen.
-    fn is_full_shared_atom(&self, atom: AtomId) -> bool {
+    pub(super) fn is_full_shared_atom(&self, atom: AtomId) -> bool {
         let in_rings = self
             .neighbours(atom)
             .filter(|other| self.atom(*other).in_ring);
