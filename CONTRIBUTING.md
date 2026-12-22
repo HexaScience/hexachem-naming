@@ -36,6 +36,8 @@ Write the code from the source of [OPSIN](https://github.com/dan2097/opsin), the
 | `make tidy` | At any time. It runs the part of `make check` that compiles nothing. The hook of `git push` runs it too. |
 | `make check` | Before every pull request is ready. It checks the structure, links, libraries, spelling, layout, lints, tests and documentation. |
 | `make corpus` | To see how many names of the corpus are equal, refused and different. |
+| `make measure` | When a change may cost time. It gives the time and the work of loading, of the corpus and of hostile names. |
+| `make fuzz` | When a change reads the text in a new way. It tries made-up names for `FUZZ_SECONDS`, 60 by default. The Makefile lists what to install. |
 | `make msrv` | When a `Cargo.toml` file or a library changes. It compiles with the oldest Rust version that the project supports. |
 | `make deny` | When a library changes. It also looks for known security problems, and needs the network. |
 

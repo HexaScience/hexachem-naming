@@ -1,13 +1,13 @@
 # Plan
 
-How the engine will be written from OPSIN, in which order, and by whom at the same time. [ARCHITECTURE.md](../ARCHITECTURE.md) describes the result. The Java file names below are those of OPSIN at commit `408aaece2f84867d3d22fc0bd50ceab2054874ce`, in `opsin-core/src/main/java/uk/ac/cam/ch/wwmm/opsin/`. Numbers of lines never count comments or blank lines. Those of Java are measured, and those of Rust are estimates.
+How the engine was written from OPSIN, what each package left for the others to know, and what is left out. [ARCHITECTURE.md](../ARCHITECTURE.md) describes the result. The Java file names below are those of OPSIN at commit `408aaece2f84867d3d22fc0bd50ceab2054874ce`, in `opsin-core/src/main/java/uk/ac/cam/ch/wwmm/opsin/`. Numbers of lines never count comments or blank lines. Those of Java are measured, and those of Rust are the estimates from before the work.
 
 ## In short
 
-- OPSIN has 29,322 lines of Java. We expect about 25,000 lines of Rust, give or take a fifth, tests apart.
-- Fourteen packages, A to N. A and B come first, then up to five people can work at the same time.
-- The first milestone reads names such as `2-methylpropane` and `propan-2-ol` from end to end.
-- Progress is one line: `make corpus` prints "x of 1466 equal, y refused, z different". The last number stays zero.
+- All fourteen packages, A to N, are written. All 1,466 names of the corpus give the right structure.
+- `make corpus` prints "x of 1466 equal, y refused, z different". The last number stays zero.
+- Left out: polymers, homology groups, axes such as `(M)` and `(Ra)`, and the CIP rules 3 to 5. Such a name is refused.
+- Next: names from outside the corpus, and the use in HexaChem.
 
 ## What OPSIN does
 
@@ -23,7 +23,7 @@ How the engine will be written from OPSIN, in which order, and by whom at the sa
 | 8. Place the configurations | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules` | `stereo`, `fragment/symmetry` |
 | 9. Take the first tree without a warning, else the first with one, else the first failure | `NameToStructure` | `reader` |
 
-OPSIN's writers of SMILES, CML and InChI are not needed: the caller receives a `Molecule`.
+OPSIN's writers of CML and InChI are not needed: the caller receives a `Molecule`. HexaChem reads structures as SMILES, so `Molecule::to_smiles` writes one, after the OpenSMILES specification and not after OPSIN.
 
 ## Types instead of XML
 
@@ -108,7 +108,7 @@ Where we differ from OPSIN on purpose:
 - `r-1,t-2,c-4-`: the term stays, and its positions follow as `Locants`;
 - `alpha` and `beta` in front of a sugar are `Locants`. With a number, as in `3beta`, or in a bracket they are a `StereoTerm::Face`.
 
-The rings of `cyclo`, von Baeyer and spiro names are texts on the tree here, and the steps after it use these. `rings/` has the same three steps on fragments, from before this package, and nothing calls them.
+The rings of `cyclo`, von Baeyer and spiro names are texts on the tree here, and the steps after it use these.
 
 The test `components/clean/corpus.rs` cleans every tree of the 1,466 names. Each name keeps at least one. It does not say that the one that is left is right.
 
@@ -138,7 +138,7 @@ Where we differ from OPSIN on purpose:
 
 ### What the core of package J leaves to others
 
-The core is written in `rings/`, before package E, because it needs only fragments: fused systems and their numbers, benzo rings, Hantzsch-Widman rings, von Baeyer and spiro descriptors, rings that share an atom, bridges, rows of equal rings, phanes, and the texts of hydrocarbon families. Each function takes fragments that are already drawn, and the pieces of the name as text or as positions.
+The core is written in `rings/`, before package E, because it needs only fragments: fused systems and their numbers, benzo rings, Hantzsch-Widman rings, rings that share an atom, bridges, rows of equal rings, phanes, and the texts of hydrocarbon families. Each function takes fragments that are already drawn, and the pieces of the name as text or as positions.
 
 Three answers need a decision of the caller:
 
@@ -146,7 +146,7 @@ Three answers need a decision of the caller:
 - `Positions::Assumed`: the name left out where the rings or the heteroatoms are, and more than one place is possible. `benzofuran` is such a case and is clear by convention, `thienopyridine` is not.
 - the unclear labels of a phane, such as `12` for both an atom of the large ring and an atom in the ring at 1. The name is ambiguous when it uses one of them.
 
-The part that walks through the tree is in `components/ring_systems`, by package G. The skeleton of a phane is a text that package F makes from its multiplier, and `components/ring_systems/phanes.rs` puts the rings into it. One thing is open: `rings/`'s own steps for `cyclo`, von Baeyer and spiro descriptors, which nothing calls because package F writes these rings as texts.
+The part that walks through the tree is in `components/ring_systems`, by package G. The skeleton of a phane is a text that package F makes from its multiplier, and `components/ring_systems/phanes.rs` puts the rings into it. Package F writes the rings of `cyclo`, von Baeyer and spiro descriptors as texts.
 
 Where we differ from OPSIN on purpose:
 
@@ -157,6 +157,7 @@ Where we differ from OPSIN on purpose:
 - `bifuro[2,3-b]pyridine` is read: OPSIN splits the bracket at its comma. Letters of sides that are not in a row, a bond that two components make twice, and two equally long ways between two positions are refused.
 - Two bridges with the same highest bridgehead, and the bridges after them, have no numbers. OPSIN keeps the order of the name.
 - A lambda valence without a position in a name such as `thiazole` is refused. OPSIN forgets it.
+- A fusion that gives an atom more than six bonds is refused at once. A name can ask for hundreds of rings at the same two atoms, and numbering them took a second.
 
 ### What the sugars leave to others
 
@@ -188,7 +189,7 @@ The table of OPSIN gives the ring of `neuraminyl` wrong numbers: carbon 3 has no
 | Which atoms are equivalent, where a centre can be | 530 | `fragment/symmetry` |
 | Priorities of the CIP rules 1 and 2 | 330 | `fragment/symmetry` |
 
-We do not need aromaticity, a canonical SMILES, a SMILES writer or coordinates. Aromatic rings are alternating bonds, placed at the end. `FragmentTools` (993 lines) looks like a kernel, but most of it is about names: positions, hydrogens that a name mentions, and where the double bonds go.
+We do not need aromaticity, a canonical SMILES or coordinates. Aromatic rings are alternating bonds, placed at the end. `FragmentTools` (993 lines) looks like a kernel, but most of it is about names: positions, hydrogens that a name mentions, and where the double bonds go.
 
 **CIP rules 3 to 5.** OPSIN has rules 1 and 2 only. A name whose R or S depends on a later rule, such as an `r` or `s` centre, is refused with that reason. Adding them is a separate piece of work of about 1,500 lines, from the published papers of the IUPAC working party. It is not needed for the corpus.
 
@@ -260,10 +261,27 @@ It is in the code already, and it is small: `NameReader::new`, `NameReader::read
 
 - `Reading::Certain`, `Reading::Doubtful` with its doubts, `Reading::Refused` with its reason. There is no function that gives a structure and hides a doubt.
 - Doubts are the two warnings of OPSIN: the name is ambiguous, or a stereo term was left out.
-- `Limits`: 2,048 bytes, 10,000,000 units of work, 4,096 atoms. One budget serves all trees of a name.
-- The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. The walk of `tree` does that, and package N tests it with a thread of 1 MB.
+- `Limits`: 2,048 bytes, 10,000,000 units of work, 4,096 atoms. One budget serves all trees of a name. [The measures](#time-and-limits) behind them are below.
+- The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. `hostile_names_end_on_a_small_stack` reads the texts of `naming-corpus/src/hostile.rs` on threads of 1 MiB.
 - `Molecule::free_valences` lists the open ends that `Radicals::Accept` lets through. OPSIN's tests need them.
+- `Molecule::to_smiles` writes charges, isotopes and configurations. What SMILES cannot say is an error: a racemic or relative centre, a free valence, or a double bond of unknown configuration between two that have one.
 - Before version 1.0 the interface may change with a new minor version.
+
+### Time and limits
+
+`make measure` gives these numbers. They come from an optimised build on one Windows computer with other builds running, so the times are upper bounds. The work does not depend on the computer.
+
+| Measure | Half of the names | 99 of 100 | The most |
+| --- | ---: | ---: | ---: |
+| Loading the tables | 88 ms | | 143 ms |
+| A name of the corpus, nothing known before | 0.12 ms | 1.6 ms | 4.1 ms |
+| The same when the states of the grammar are known | 0.11 ms | 0.86 ms | 1.8 ms |
+| Work | 9,238 | 113,197 | 599,201 |
+| Atoms, with those that are thrown away | 15 | 94 | 211 |
+
+The default limits stay at 17 times the work and 19 times the atoms of the largest name. A lower limit on the work would refuse real names first: a peptide of 1,705 atoms needs 8,768,852 units and is read in about 0.3 s. The slowest hostile text ends in about 0.6 s. The whole measure, with every hostile text, stayed under 40 MB of memory. A program that wants shorter waits gives lower `Limits`.
+
+More than half of the loading goes into reading the 25 expressions of `regexTokens.xml`. Written out they are 110 KB, because a macro such as the one for a position is copied into each place that uses it. Reading each macro once, or making an automaton only when a name needs it, would save most of that. It is not done: the target of 100 ms is met on a quiet computer, a program loads once, and an automaton made later would report a wrong table only then.
 
 ## Licence
 
@@ -273,11 +291,12 @@ Recommended: MPL-2.0 for our files, and the MIT notice of OPSIN with every copy 
 
 - **Corpus.** The 32 families of OPSIN, 1,466 names, are in `crates/naming-corpus/fixtures/`. They are compared as OPSIN does it: InChI with fixed hydrogens, then the layers up to the isotopes. An InChI without its fixed hydrogens cannot tell some tautomers apart, so an equal answer is not a full proof.
 - **The comparison itself is tested.** 1,409 of the expected structures go from InChI to `Molecule` and back without a change. The 57 others hold deuterium or tritium, which the `inchi` crate does not always give back. One molecule drawn by hand covers that case.
-- **Lists.** 77 texts must be refused, and that test runs now. 39 names must give the doubt "ambiguous" and 65 must not: package N turns these on. The 26 chalcogen acids belong to package I, which proves 25 of them on the parts of the name. `RIGHT_ACIDS` in `chalcogen_acids.rs` counts the whole names, and goes up with the packages that read them.
+- **Lists.** 77 texts must be refused, and that test runs now. 39 unclear names must never give a certain structure, and 65 clear ones must. The 26 chalcogen acids are compared atom by atom.
 - **Unit tests of OPSIN.** Its Java tests hold many small cases for one step each. The package that writes a step takes the cases of that step along, and names the Java test.
 - **A wrong structure is worse than a refusal.** `make test` fails when one structure of the corpus is different, and `RIGHT_STRUCTURES` in `corpus.rs` goes up with each package.
 - **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it comes after the first milestone (decision 0005). Results would be stored as fixtures, and the tool would stay out of the library.
-- **Hostile names.** Package N adds a fuzz target. It needs a nightly compiler and a workspace of its own, so it is not in the Makefile yet.
+- **Every group.** `every_group` in `reader.rs` puts each of the 3,188 groups of the tables into a name. All of them give a structure. The test does not say that it is the right one.
+- **Hostile names.** 70 repeated, nested and large texts, up to the longest text allowed, are read on a small stack. `make fuzz` starts from the names of the corpus and the words of the tables, and looks for a panic, a slow text, and an answer that changes when the name is read again.
 
 ## Packages
 
@@ -334,13 +353,13 @@ What each package delivers, and how it is proved:
 - **D.** Trees from a text. Proof: OPSIN's tests of the parser and of the word rules, and a tree for every name of the corpus. This is the first number of the project that covers all 1,466 names.
 - **E.** The first milestone, below.
 - **F to M.** The families of the next table turn green.
-- **N.** The lists of ambiguous and clear names, the fuzz target, the limits measured again, the interface read by HexaChem.
+- **N.** The lists of ambiguous and clear names, the fuzz target, the limits measured again, the interface as HexaChem needs it.
 
 ### First milestone: a thin slice
 
-One person writes E through all the stages, for unbranched alkanes, simple substituents, positions, multipliers, and the suffixes `-ol`, `-one`, `-al`, `-amine` and `-oic acid`. Everything else is refused as "not written yet" with its stage.
+One person writes E through all the stages, for unbranched alkanes, simple substituents, positions, multipliers, and the suffixes `-ol`, `-one`, `-al`, `-amine` and `-oic acid`. Everything else was refused as "not written yet" at that time.
 
-It is done when a new file `fixtures/names/firstSlice.txt` of about 60 names is all equal, with a source for each structure, and no name of the corpus is different. Examples: `methane`, `2-methylpropane`, `2,2-dimethylbutane`, `propan-2-ol`, `pentan-2-one`, `butane-1,4-diamine`, `2-chloroethanoic acid`.
+It was done when a new file `fixtures/names/firstSlice.txt` of about 60 names was all equal, with a source for each structure, and no name of the corpus was different. Examples: `methane`, `2-methylpropane`, `2,2-dimethylbutane`, `propan-2-ol`, `pentan-2-one`, `butane-1,4-diamine`, `2-chloroethanoic acid`.
 
 It shows whether the shared types are right, so A's types may still change here. After it they change only by agreement of everybody.
 
@@ -374,7 +393,7 @@ A family is a target, not a border: many names need several packages, so a few t
 3. **Names that OPSIN reads wrong.** We would copy the mistake. Answer: a corrected name goes in our own fixtures with its source, and we tell OPSIN.
 4. **The corpus is small.** 1,466 names do not cover what chemists type. Answer: the comparison with OPSIN, and names from public databases with their licence checked.
 5. **Speed of the grammar.** Measured in package B, and far below the target.
-6. **A long name with many meanings.** Work grows quickly. Answer: the budget, and a fuzz target.
+6. **A long name with many meanings.** Work grows quickly. Answer: the budget, the hostile names, and a fuzz target.
 7. **Copied text.** Somebody may paste a table of the IUPAC books. Answer: the rule in [CONTRIBUTING.md](../CONTRIBUTING.md#where-the-chemistry-comes-from), and a reviewer who asks for the source.
 
 ## Questions for the owner
