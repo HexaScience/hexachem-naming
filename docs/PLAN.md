@@ -81,6 +81,36 @@ Where we differ from OPSIN on purpose:
 - Isotopes are compared with the atomic weight of the element, so 11C is lower than C. A mass number too near to that weight is refused.
 - With two neighbours outside of a ring at an atom, only these two are compared for `cis` and `trans`. OPSIN compares all four, and fails when both ways around the ring are alike.
 
+### What the core of package J leaves to others
+
+The core is written in `rings/`, before package E, because it needs only fragments: fused systems and their numbers, benzo rings, Hantzsch-Widman rings, von Baeyer and spiro descriptors, rings that share an atom, bridges, rows of equal rings, phanes, and the texts of hydrocarbon families. Each function takes fragments that are already drawn, and the pieces of the name as text or as positions.
+
+Three answers need a decision of the caller:
+
+- `Numbering::Unsure`: the rings are joined, but no rule here gives certain numbers. The system has no labels, so a position in it is refused by itself. The structure alone is right.
+- `Positions::Assumed`: the name left out where the rings or the heteroatoms are, and more than one place is possible. `benzofuran` is such a case and is clear by convention, `thienopyridine` is not.
+- the unclear labels of a phane, such as `12` for both an atom of the large ring and an atom in the ring at 1. The name is ambiguous when it uses one of them.
+
+Still open in package J, because it needs clean trees (F), the order of the steps (G) or the tables (B):
+
+- which groups of a name form one ring system, and the removal of their brackets, numbers and multipliers from the tree;
+- what the parts beside a ring say about its double bonds: the `ene` after a cycloalkane or a partly saturated Hantzsch-Widman ring in a fusion name, the added hydrogens in `spiro[isoquinoline-2(1H),2'-...]`, and the delta convention;
+- when the numbers in front of `benzo` are for something else, as in `4-benzofuran-2-yl`;
+- the look at the suffix for names such as `thiol` and `seleninic` (`NameRule`), and the charge of `dithiazolium`;
+- the choice of an atom when the name gives no position in a spiro name, a bridge or a row of rings;
+- features of a component that must be used before it is copied, and the check that no component of a ring is left alone;
+- the skeleton of a phane from its multiplier, and the bridges that are written as an alkane, such as `methano`.
+
+Where we differ from OPSIN on purpose:
+
+- All rings are turned the same way once. OPSIN turns them again for each ring where a drawing begins, and can then walk around some drawings the wrong way.
+- OPSIN draws some bonds of a ring with ten or more atoms on the opposite side. Both ways are tried here, and different numbers are `Unsure`.
+- Numberings that are equally good have to be the same by symmetry. OPSIN takes the first one. It also labels several atoms inside a system in the order of the text; here only a single one has a label.
+- Rings are searched with one more step (`fragment/rings`), because the order of the atoms could give a ring of 18 atoms in benzo[a]coronene.
+- `bifuro[2,3-b]pyridine` is read: OPSIN splits the bracket at its comma. Letters of sides that are not in a row, a bond that two components make twice, and two equally long ways between two positions are refused.
+- Two bridges with the same highest bridgehead, and the bridges after them, have no numbers. OPSIN keeps the order of the name.
+- A lambda valence without a position in a name such as `thiazole` is refused. OPSIN forgets it.
+
 ## The kernel
 
 "Kernel" means the questions about atoms and bonds that are not about names. OPSIN carries its own, and it is small: about 3,000 lines. We need nothing more.
