@@ -1,6 +1,6 @@
 //! Names that give no structure, and why.
 
-use hexachem_naming::{Limit, Limits, NameReader, Options, Reading, Refusal, Stage};
+use hexachem_naming::{Limit, Limits, NameReader, Options, Reading, Refusal};
 
 fn refusal(name: &str, options: &Options) -> Refusal {
     match NameReader::new().unwrap().read(name, options) {
@@ -39,16 +39,6 @@ fn a_name_over_a_limit_is_refused() {
         ..Options::default()
     };
     assert_eq!(refusal("ethane", &work), Refusal::LimitReached(Limit::Work));
-}
-
-#[test]
-fn a_stage_that_is_not_written_says_so() {
-    let refused = refusal("1,4(1,4)-dibenzenacyclohexaphane", &Options::default());
-    assert_eq!(refused, Refusal::NotBuilt(Stage::Components));
-    assert_eq!(
-        refused.to_string(),
-        "the reading of components of this library is not written yet"
-    );
 }
 
 /// `ParserTest.testParseThrowsWhenNameIsUninterpretable` and

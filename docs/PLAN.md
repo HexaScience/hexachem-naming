@@ -133,6 +133,8 @@ Where we differ from OPSIN on purpose:
 - Refused: a row of three or more rings without positions, a polymer unit with four or more open ends, and positions in front of a group that the tables do not allow there. OPSIN chooses atoms, or passes over the positions.
 - A fusion or a Hantzsch-Widman name without the positions of its heteroatoms is unclear when more than one place is possible, as in `thienopyridine`. OPSIN says nothing for the fusion.
 - `naphtho[...:4,5-b'c']` may have a prime behind each letter.
+- A ring in a phane with a double bond or a hydrogen of its own, such as `cyclohex-2-ena`, is refused, and so is a phane without rings. OPSIN passes over such a part, and the double bond goes into the large ring.
+- Only a number between the places of a ring and the ring counts the rings. OPSIN also takes one in front of the places.
 
 ### What the core of package J leaves to others
 
@@ -144,7 +146,7 @@ Three answers need a decision of the caller:
 - `Positions::Assumed`: the name left out where the rings or the heteroatoms are, and more than one place is possible. `benzofuran` is such a case and is clear by convention, `thienopyridine` is not.
 - the unclear labels of a phane, such as `12` for both an atom of the large ring and an atom in the ring at 1. The name is ambiguous when it uses one of them.
 
-The part that walks through the tree is in `components/ring_systems`, by package G. Two things are open: the skeleton of a phane from its multiplier, which `components/pending.rs` refuses, and `rings/`'s own steps for `cyclo`, von Baeyer and spiro descriptors, which nothing calls because package F writes these rings as texts.
+The part that walks through the tree is in `components/ring_systems`, by package G. The skeleton of a phane is a text that package F makes from its multiplier, and `components/ring_systems/phanes.rs` puts the rings into it. One thing is open: `rings/`'s own steps for `cyclo`, von Baeyer and spiro descriptors, which nothing calls because package F writes these rings as texts.
 
 Where we differ from OPSIN on purpose:
 
@@ -302,7 +304,7 @@ The sum for Rust is about 24,650. `ComponentProcessor` has 4,903 lines and is sh
 
 ### Who takes each method of `ComponentProcessor`
 
-The methods in the order of the Java file. G calls the methods of the others from the list of steps in `components/steps.rs`. A step whose module is not written goes through `components/pending.rs` and is refused.
+The methods in the order of the Java file. G calls the methods of the others from the list of steps in `components/steps.rs`. All of them are written.
 
 | Package | Methods |
 | --- | --- |
