@@ -134,6 +134,12 @@ fn a_ring_on_a_shared_carbon_leaves_one_structure() {
 fn an_oxido_group_on_carbon_leaves_the_ring_as_it_is() {
     let one = inchi_of(&certain("1,5-dioxidoimidazole")).unwrap();
     assert!(one.contains("/h1-2"), "{one}");
+    // Every atom of this ring has its group, and nothing is left for a hydrogen.
+    let full = certain("1,2,3-trioxidoimidazole-4,5-dithione");
+    assert!(
+        full.atoms().iter().all(|atom| atom.hydrogens == 0),
+        "{full:?}"
+    );
 }
 
 #[test]

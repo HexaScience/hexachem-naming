@@ -138,9 +138,17 @@ fn is_of_other_word(
 }
 
 /// `2-furfuryl` is furan-2-ylmethyl. The open end is on the atom outside of the ring, and the 2
-/// only repeats where that atom is bound. OPSIN refuses the name.
+/// only repeats where that atom is bound. OPSIN refuses the name. Phthaloyl binds at two atoms, so
+/// the 1 of `1-phthaloyl` is a place on the next group.
 fn repeats_joint(draft: &Draft, main: NodeId, at: &[Locant]) -> bool {
-    let next = draft.tree.next_sibling(main);
+    let tree = &draft.tree;
+    let suffixes = tree
+        .siblings_after(main)
+        .filter(|id| is_suffix(tree.part(*id)));
+    if suffixes.count() != 1 {
+        return false;
+    }
+    let next = tree.next_sibling(main);
     let ([only], Some(fragment), Some(Sites::Fixed(sites))) = (
         at,
         draft.fragment(main),
