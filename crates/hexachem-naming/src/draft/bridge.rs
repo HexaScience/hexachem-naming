@@ -59,7 +59,11 @@ impl Draft {
     }
 
     /// The best atom beside the first end: the next one of the group, or the one before the last.
-    fn place_beside(&mut self, first: AtomId, budget: &mut Budget) -> Result<AtomId, Refusal> {
+    pub(crate) fn place_beside(
+        &mut self,
+        first: AtomId,
+        budget: &mut Budget,
+    ) -> Result<AtomId, Refusal> {
         let parent = self.workshop.atom(first).fragment();
         let atoms = self.workshop.fragment(parent).atoms();
         let index = atoms.iter().position(|atom| *atom == first).unwrap_or(0);

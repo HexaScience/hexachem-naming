@@ -37,6 +37,13 @@ pub(crate) fn clean(
     for holder in &holders {
         read_terms(tree, *holder, budget)?;
     }
+    // `1-oxide`: the rules for words use these positions.
+    let is_function = |id: &NodeId| *tree.part(*id) == Part::FunctionalTerm;
+    let functions: Vec<_> = tree.descendants(Tree::root()).filter(is_function).collect();
+    for function in functions {
+        pay(budget, tree.children(function).len())?;
+        read_locants(tree, function)?;
+    }
     // Before the hydrocarbons, which make groups that need no correction.
     let groups: Vec<_> = tree.groups(Tree::root()).collect();
     let brackets = nest(tree, &holders, budget)?;

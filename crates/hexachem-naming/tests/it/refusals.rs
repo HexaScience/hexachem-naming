@@ -43,7 +43,7 @@ fn a_name_over_a_limit_is_refused() {
 
 #[test]
 fn a_stage_that_is_not_written_says_so() {
-    let refused = refusal("ethane", &Options::default());
+    let refused = refusal("1,4(1,4)-dibenzenacyclohexaphane", &Options::default());
     assert_eq!(refused, Refusal::NotBuilt(Stage::Components));
     assert_eq!(
         refused.to_string(),

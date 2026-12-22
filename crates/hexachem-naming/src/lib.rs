@@ -3,8 +3,8 @@
 //! The rules come from OPSIN, the name reader written in Java by Daniel Lowe and others (see
 //! `NOTICE`). This crate is written again in Rust from that source.
 //!
-//! **State: skeleton.** The types and the order of the stages are here, and every name is refused
-//! with [`Refusal::NotBuilt`]. `docs/PLAN.md` says what comes next.
+//! **State: in development.** Names of cyclophanes are refused with [`Refusal::NotBuilt`].
+//! `docs/PLAN.md` says what comes next.
 //!
 //! A wrong structure is worse than a refusal, so a [`Reading`] has three outcomes and the caller
 //! has to look at them:
@@ -31,10 +31,6 @@ mod reading;
 mod options;
 
 mod budget;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
-)]
 mod draft;
 #[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod fragment;
@@ -55,22 +51,10 @@ mod words;
 mod components;
 #[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod notation;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
-)]
 mod replacement;
 #[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod rings;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
-)]
 mod suffixes;
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
-)]
 mod sugars;
 
 mod assembly;

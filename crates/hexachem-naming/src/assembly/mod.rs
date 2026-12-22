@@ -8,7 +8,6 @@ mod anhydride;
 mod bonds;
 mod carbonyl;
 mod charges;
-mod double_bonds;
 mod ester;
 #[cfg(test)]
 mod feature_cases;
