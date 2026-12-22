@@ -21,6 +21,7 @@ pub(crate) mod rings;
 mod samples;
 pub(crate) mod substitution;
 pub(crate) mod symmetry;
+pub(crate) mod turns;
 mod unsaturation;
 pub(crate) mod valence;
 pub(crate) mod valence_table;

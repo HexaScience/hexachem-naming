@@ -1,9 +1,9 @@
 //! `alpha`, `beta` and `xi` at an atom of a natural product.
 
 use super::survey::{Survey, describe, is_hydrogen, is_inside};
-use super::turns::turn_in_order;
 use crate::fragment::atoms::{AtomId, Configuration, Place};
 use crate::fragment::fragments::FragmentId;
+use crate::fragment::turns::turn_in_order;
 use crate::fragment::workshop::Workshop;
 use crate::locant::Locant;
 use crate::molecule::{Element, StereoGroup, Turn};

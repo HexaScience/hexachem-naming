@@ -19,6 +19,7 @@ Ba = "Ba" # Barium.
 Nd = "Nd" # Neodymium.
 ane = "ane" # The end of `ethane`, as a token.
 ine = "ine" # The end of `amine` and of ring names.
+thre = "thre" # The stem of `threose` in the tables.
 Bracketting = "Bracketting" # In the name of a file of OPSIN.
 
 [default.extend-identifiers]

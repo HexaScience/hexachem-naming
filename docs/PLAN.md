@@ -81,6 +81,24 @@ Where we differ from OPSIN on purpose:
 - Isotopes are compared with the atomic weight of the element, so 11C is lower than C. A mass number too near to that weight is refused.
 - With two neighbours outside of a ring at an atom, only these two are compared for `cis` and `trans`. OPSIN compares all four, and fails when both ways around the ring are alike.
 
+### What the sugars leave to others
+
+Package K is written. Its four entries are `sugars::series::apply` for `D` and `L`, `sugars::stems::settle` for the chain, the ring and alpha or beta, `sugars::linkages::apply` for `(1->4)`, and `sugars::prefixes::apply` for `gluco` and the like.
+
+- The first three are called by package G at the places of `applyDLPrefixes`, `processCarbohydrates` and `processBiochemicalLinkageDescriptors`. The last one is called by `stereo`, after the terms with a position and before those without one, with the centres that no term was used for.
+- Package F gives alpha and beta before a sugar as `Part::Locants` with the labels `alpha` and `beta`, as OPSIN does, and not as `StereoTerm::Face`.
+- `deoxy`, `anhydro` and `dehydro` are applied in `StructureBuildingMethods`, so package L writes them. An atom that loses its hydroxy group keeps its configuration with `Place::DeoxyHydrogen`.
+- `-onic`, `-osonic` and `-uronic acid`, `-itol` and the lactones are suffix rules of package H. The sugars only give `-uronic`, `-itol`, `-yl` and `-oside` their position. `-ulose` in front of a ring, `-osulose`, `-odialdose` and `-aric acid` are finished here, and their suffix is taken out of the tree.
+
+Where we differ from OPSIN on purpose:
+
+- Refused: a ring at a carbon without a carbonyl group, where OPSIN oxidises the carbon; several ketones without positions, where OPSIN takes 2 and 3; alpha or beta when the prefixes behind it are of both series or there is none; alpha or beta of a ring that is counted from the other end, such as `6,2-pyranose`.
+- A glycosyl group binds with the carbon that the ring made anomeric, also when the name gives the ends of the ring. OPSIN takes the usual carbon.
+- `alpha-DL-` puts the anomeric carbon in the racemic group of the other centres.
+- `alpha-neuraminyl` can be read.
+
+The table of OPSIN gives the ring of `neuraminyl` wrong numbers: carbon 3 has none, carbon 4 is called 3 and its oxygen 4. We keep the table as it is, so a position 3 or 4 of `neuraminyl` must be refused or the table corrected before package L uses it.
+
 ## The kernel
 
 "Kernel" means the questions about atoms and bonds that are not about names. OPSIN carries its own, and it is small: about 3,000 lines. We need nothing more.
