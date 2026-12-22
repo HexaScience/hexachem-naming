@@ -17,7 +17,7 @@ The hook scans the outgoing commits and their metadata (ref names, commit messag
 ## Rules of the repository
 
 - Keep keys, tokens, certificates and passwords out of Git, issues, pull requests and prompts. Keep private logs, data and personal paths out too: the repository is public.
-- CI has read permissions. Actions are pinned to a commit. The workflows use the runners of GitHub and never a machine of the team, because they may run code from outside ([decision 0004](docs/decisions/0004-maintainers-and-approved-ci.md)).
+- CI has read permissions, except the job that removes the label `ci:approved` and the weekly security grade ([decision 0006](docs/decisions/0006-openssf-scorecard.md)). Actions are pinned to a commit. The workflows use the runners of GitHub and never a machine of the team, because they may run code from outside ([decision 0004](docs/decisions/0004-maintainers-and-approved-ci.md)).
 - Two people review changes to the hook, the workflows and the security rules.
 
 ## Rules of the library
