@@ -7,7 +7,7 @@ use super::atoms::{AtomId, AtomRole};
 use super::fragments::FragmentId;
 use super::workshop::{Workshop, broken};
 use crate::locant::{ElementBeside, Locant};
-use crate::molecule::Element;
+use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 use crate::tree::groups::AtomRank;
 
@@ -207,7 +207,6 @@ impl Workshop {
 
     /// The neighbours in the fragment that are not numbered, the preferred ones first: the lower
     /// order of the bond, then the higher order of the open ends, then more hydrogen.
-    /// `FragmentTools.SortAtomsForElementSymbols`
     fn side_atoms(&self, atom: AtomId, seen: &BTreeSet<AtomId>) -> Vec<AtomId> {
         let numbered = |id: AtomId| {
             let data = self.atom(id);
@@ -223,12 +222,18 @@ impl Workshop {
                 found.push((bond.order, other));
             }
         }
+        self.sort_by_preference(&mut found);
+        found.into_iter().map(|(_, other)| other).collect()
+    }
+
+    /// Sorts atoms, each with the order of the bond that leads to it, in the order in which they
+    /// get the labels `N`, `N'` and so on. `FragmentTools.SortAtomsForElementSymbols`
+    pub(super) fn sort_by_preference(&self, found: &mut [(BondOrder, AtomId)]) {
         found.sort_by_key(|(order, other)| {
             let open = Reverse(self.open_order(*other));
             let hydrogens = Reverse(self.substitutable_hydrogens(*other));
             (super::valence::pairs(*order), open, hydrogens)
         });
-        found.into_iter().map(|(_, other)| other).collect()
     }
 
     fn starts_hydrazone(&self, atom: AtomId, next: &[AtomId]) -> bool {
@@ -245,7 +250,6 @@ mod tests {
     use super::super::fragments::EndOrigin;
     use super::super::samples::locant;
     use super::*;
-    use crate::molecule::BondOrder;
 
     /// `FragmentTest.testGetIDFromLocant` and `testGetAtomByLocant`
     #[test]
