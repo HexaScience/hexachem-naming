@@ -240,7 +240,7 @@ impl Workshop {
     }
 
     /// Takes an atom out of its set. One atom alone is no longer a set.
-    pub(super) fn leave_alike(&mut self, atom: AtomId) {
+    pub(crate) fn leave_alike(&mut self, atom: AtomId) {
         let Some(number) = self.atom_mut(atom).alike.take() else {
             return;
         };

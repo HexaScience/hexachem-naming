@@ -33,6 +33,8 @@ pub(crate) struct Fragment {
     pub(crate) entry: Option<AtomId>,
     /// The atoms that a name such as `1H-indole` gives a hydrogen.
     pub(crate) indicated_hydrogens: Vec<AtomId>,
+    /// The highest common oxidation state of the element, for a group such as `iron`.
+    pub(crate) usual_oxidation: Option<u8>,
     pub(super) atoms: Vec<AtomId>,
     /// The bonds between two atoms of the fragment.
     pub(super) bonds: Vec<BondId>,
@@ -93,6 +95,7 @@ impl Fragment {
             acid_sites: Vec::new(),
             entry: None,
             indicated_hydrogens: Vec::new(),
+            usual_oxidation: None,
             atoms: Vec::new(),
             bonds: Vec::new(),
             links: Vec::new(),

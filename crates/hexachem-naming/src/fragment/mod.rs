@@ -4,8 +4,11 @@
 //! fragment changes one field. Numbers are never used twice. The order in which atoms, bonds and
 //! open ends are added is part of the result: the rules take "the first atom that can bind".
 
+pub(crate) mod ambiguity;
 pub(crate) mod atoms;
+pub(crate) mod characteristic;
 pub(crate) mod copy;
+mod double_bonds;
 pub(crate) mod elements;
 pub(crate) mod fragments;
 mod lookup;
@@ -15,6 +18,7 @@ pub(crate) mod replace;
 pub(crate) mod rings;
 #[cfg(test)]
 mod samples;
+pub(crate) mod substitution;
 pub(crate) mod symmetry;
 pub(crate) mod valence;
 pub(crate) mod valence_table;

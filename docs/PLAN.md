@@ -182,7 +182,7 @@ A package owns its files, and nobody else changes them while it is in progress. 
 | E | First slice | `components/mod.rs`, `components/{groups,chains}`, `suffixes/mod.rs`, `assembly/mod.rs`, `assembly/{bonds,finish}`, first `stereo` | the parts of the big classes that simple names use | | 1,500 | C, D |
 | F | Clean trees | `components/clean/` | `ComponentGenerator` | 2,860 | 2,300 | E |
 | G | Positions and brackets | `components/place/` | `ComponentProcessor` (brackets, locants, multipliers, amino acids, missing spaces), `FragmentTools`, `WordRulesOmittedSpaceCorrector`, `AmbiguityChecker` | 4,400 | 3,300 | E |
-| H | Suffixes | `suffixes/` | `SuffixApplier`, `SuffixRules` | 760 | 800 | E |
+| H | Suffixes | `suffixes/`, `fragment/{ambiguity,characteristic,substitution}` with G | `SuffixApplier`, `SuffixRules` | 760 | 800 | E |
 | I | Replacement | `replacement` | `FunctionalReplacement` | 940 | 900 | H |
 | J | Rings | `rings` | `FusedRingBuilder`, `FusedRingNumberer`, `PhaneAmplifier`, and the bridged, spiro and Hantzsch-Widman parts of `ComponentProcessor` | 3,500 | 2,900 | E |
 | K | Sugars | `sugars` | the carbohydrate part of `ComponentProcessor` | 800 | 800 | G |
