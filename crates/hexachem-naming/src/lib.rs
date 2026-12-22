@@ -55,6 +55,10 @@ mod notation;
 mod replacement;
 mod rings;
 mod suffixes;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
+)]
 mod sugars;
 
 mod assembly;

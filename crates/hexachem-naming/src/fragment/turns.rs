@@ -3,7 +3,7 @@
 use crate::fragment::atoms::{Configuration, Place};
 use crate::molecule::Turn;
 
-pub(super) const fn opposite(turn: Turn) -> Turn {
+pub(crate) const fn opposite(turn: Turn) -> Turn {
     match turn {
         Turn::Clockwise => Turn::Anticlockwise,
         Turn::Anticlockwise => Turn::Clockwise,
@@ -12,7 +12,7 @@ pub(super) const fn opposite(turn: Turn) -> Turn {
 
 /// The turn that a configuration has when its neighbours stand in this order. `None` when they
 /// are not the same four. `StereochemistryHandler.checkEquivalencyOfAtomsRefs4AndParity`
-pub(super) fn turn_in_order(configuration: &Configuration, wanted: [Place; 4]) -> Option<Turn> {
+pub(crate) fn turn_in_order(configuration: &Configuration, wanted: [Place; 4]) -> Option<Turn> {
     let mut places = configuration.neighbours;
     let mut turn = configuration.turn;
     for (slot, place) in wanted.iter().enumerate() {
@@ -31,7 +31,7 @@ pub(super) fn turn_in_order(configuration: &Configuration, wanted: [Place; 4]) -
 }
 
 /// Four neighbours, with the lone pair of an atom that has only three. `None` for any other number.
-pub(super) fn with_lone_pair(neighbours: &[Place]) -> Option<[Place; 4]> {
+pub(crate) fn with_lone_pair(neighbours: &[Place]) -> Option<[Place; 4]> {
     match *neighbours {
         [a, b, c, d] => Some([a, b, c, d]),
         [a, b, c] => Some([Place::LonePair, a, b, c]),
