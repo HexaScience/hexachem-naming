@@ -57,9 +57,6 @@ pub enum Refusal {
     /// The name may be right, and this library has no rule for a part of it.
     #[error("this library has no rule for this yet: {0}")]
     NotCovered(String),
-    /// The stage that this name needs is not written yet.
-    #[error("the {0} of this library is not written yet")]
-    NotBuilt(Stage),
 }
 
 /// A name whose parts do not fit together, with the reason.
@@ -79,23 +76,6 @@ pub enum Limit {
     /// The size of the structure.
     #[error("number of atoms")]
     Atoms,
-}
-
-/// The stages of reading, in order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
-pub enum Stage {
-    /// Cutting the text into words and tokens.
-    #[error("splitting into tokens")]
-    Words,
-    /// Turning the tokens into fragments.
-    #[error("reading of components")]
-    Components,
-    /// Joining the fragments.
-    #[error("assembly of fragments")]
-    Assembly,
-    /// Placing the configurations.
-    #[error("reading of stereochemistry")]
-    Stereo,
 }
 
 /// Why the tables inside the crate cannot be used. A test loads them, so a released version does

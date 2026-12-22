@@ -61,4 +61,4 @@ pub use molecule::{
 };
 pub use options::{Limits, Options, Radicals};
 pub use reader::NameReader;
-pub use reading::{Doubt, Limit, LoadError, Reading, Refusal, Stage};
+pub use reading::{Doubt, Limit, LoadError, Reading, Refusal};

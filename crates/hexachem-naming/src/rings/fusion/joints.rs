@@ -7,6 +7,10 @@ use crate::fragment::atoms::{AtomId, BondId};
 use crate::fragment::workshop::Workshop;
 use crate::reading::Refusal;
 
+/// More bonds than an atom of any ring system has. A name can fuse hundreds of rings at the same
+/// two atoms, and to number them all takes long.
+const MOST_BONDS: usize = 6;
+
 /// The atoms that were replaced by an atom of another ring.
 #[derive(Debug, Default)]
 pub(super) struct Joints(BTreeMap<AtomId, AtomId>);
@@ -67,6 +71,9 @@ impl Joints {
             }
             carry_conjugation(shop, old, new);
             shop.take_place_of(new, old)?;
+            if shop.atom(new).bonds().len() > MOST_BONDS {
+                return Err(broken("a fusion joins too many rings at one atom"));
+            }
             self.0.insert(old, new);
         }
         Ok(())
