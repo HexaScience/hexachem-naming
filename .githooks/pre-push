@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# Git supplies one local/remote object pair per line. Never print that input:
+# ref names and other Git metadata can themselves be secrets.
+# The hook scans outgoing commits with Gitleaks and blocks credential files
+# (decision 0003). The quick checks of `make tidy` come after it (decision 0003).
+set -o pipefail
+export LC_ALL=C GIT_NO_REPLACE_OBJECTS=1 GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0
+
+block() {
+    printf 'pre-push: %s\n' "$1" >&2
+    exit 1
+}
+
+command -v gitleaks >/dev/null 2>&1 || block 'Gitleaks is required.'
+git_directory=$(git rev-parse --absolute-git-dir 2>/dev/null) || block 'Cannot locate Git objects.'
+is_shallow=$(git rev-parse --is-shallow-repository 2>/dev/null) || block 'Cannot inspect Git history.'
+object_format=$(git rev-parse --show-object-format 2>/dev/null) || block 'Cannot read the Git object format.'
+case "$object_format" in
+    sha1) oid_length=40 ;;
+    sha256) oid_length=64 ;;
+    *) block 'Unsupported Git object format.' ;;
+esac
+valid_oid() {
+    [[ ${#1} -eq $oid_length && "$1" =~ ^[0-9a-f]+$ ]]
+}
+
+umask 077
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/hexachem-naming-pre-push.XXXXXXXX" 2>/dev/null) || block 'Cannot create a private temporary directory.'
+cleanup() {
+    rm -f -- "$scratch/scan/rules.toml" "$scratch/scan/empty.ignore"
+    rmdir -- "$scratch/scan" "$scratch"
+}
+trap 'cleanup >/dev/null 2>&1' EXIT
+trap 'exit 1' HUP INT TERM
+mkdir -- "$scratch/scan" 2>/dev/null || block 'Cannot initialize the temporary directories.'
+printf '[extend]\nuseDefault = true\n' >"$scratch/scan/rules.toml" || block 'Cannot set the scanner rules.'
+: >"$scratch/scan/empty.ignore" || block 'Cannot initialize the scanner ignore file.'
+
+scan() (
+    # Gitleaks also reads .gitleaksignore in the scan source. Use a clean source
+    # directory and point Git at the original objects, with no checkout.
+    cd -- "$scratch/scan" || exit 1
+    unset GIT_WORK_TREE
+    export GIT_DIR="$git_directory"
+    mode=$1
+    shift
+    gitleaks "$mode" --config=rules.toml --gitleaks-ignore-path=empty.ignore \
+        --ignore-gitleaks-allow --redact=100 --no-banner --no-color \
+        --exit-code=23 --timeout=180 --max-decode-depth=2 "$@"
+) >/dev/null 2>&1
+
+scan_status() {
+    case "$1" in
+        0) ;;
+        23) block 'Gitleaks detected a potential secret. Inspect the outgoing changes locally.' ;;
+        *) block 'Gitleaks could not complete the scan.' ;;
+    esac
+}
+
+sensitive_commits=0
+tips=()
+while IFS=' ' read -r local_ref local_oid remote_ref remote_oid extra || [[ -n "$local_ref" ]]; do
+    remote_oid=${remote_oid%$'\r'}
+    if [[ -z "$local_ref" || -z "$remote_ref" || -n "$extra" ]] || ! valid_oid "$local_oid" || ! valid_oid "$remote_oid"; then
+        block 'Malformed reference update from Git.'
+    fi
+    if [[ "$local_oid" =~ ^0+$ ]]; then
+        continue
+    fi
+    [[ "$is_shallow" == false ]] || block 'Complete Git history is required for outgoing updates.'
+    tip=$(git rev-parse --verify "$local_oid^{commit}" 2>/dev/null) || block 'Cannot verify that the outgoing object resolves to a commit.'
+    valid_oid "$tip" || block 'Invalid commit from Git.'
+    tips+=("$tip")
+
+    range=$tip
+    if [[ ! "$remote_oid" =~ ^0+$ ]] && git cat-file -e "$remote_oid^{commit}" 2>/dev/null; then
+        base=$(git rev-parse --verify "$remote_oid^{commit}" 2>/dev/null) || block 'Cannot resolve the previous destination commit.'
+        valid_oid "$base" || block 'Invalid previous commit from Git.'
+        range="$base..$tip"
+    fi
+
+    # The scanner relies on log patches. Verify that all objects are readable,
+    # and include root and merge changes, with no external diff drivers.
+    git rev-list --objects --missing=error "$range" -- >/dev/null 2>&1 || block 'Cannot read all outgoing Git objects.'
+    scan git --log-opts="--full-history --root --diff-merges=first-parent --no-ext-diff --no-textconv --no-renames --no-notes --no-color --format=medium --text $range --" . </dev/null
+    scan_status "$?"
+
+    # Scan metadata locally too. No raw ref, commit message or tag annotation
+    # goes to the console.
+    { printf '%s\n' "$remote_ref"; git log --no-notes --format=raw --no-patch "$range" --; } 2>/dev/null | scan stdin
+    scan_status "$?"
+    object=$local_oid
+    while [[ "$object" != "$tip" ]]; do
+        git cat-file tag "$object" 2>/dev/null | scan stdin
+        scan_status "$?"
+        object=$(git cat-file tag "$object" 2>/dev/null | sed -n '1s/^object //p') || block 'Cannot inspect a tag annotation.'
+        valid_oid "$object" || block 'Invalid tag target from Git.'
+    done
+
+    count=$(git log --format=tformat:x --no-patch --full-history --root \
+        --diff-merges=first-parent --no-renames --diff-filter=AMT "$range" -- \
+        ':(glob,icase)**/.env' ':(glob,icase)**/.env.*' ':(glob,icase,exclude)**/.env.example' \
+        ':(glob,icase)**/.aws/credentials' ':(glob,icase)**/.ssh/id_*' \
+        ':(glob,icase,exclude)**/.ssh/*.pub' ':(glob,icase)**/*.p12' ':(glob,icase)**/*.pfx' \
+        ':(glob,icase)**/*.pem' ':(glob,icase)**/*.key' ':(glob,icase)**/*.jks' ':(glob,icase)**/*.keystore' \
+        ':(glob,icase)**/credentials.json' ':(glob,icase)**/secrets.local.*' \
+        2>/dev/null | awk 'END { print NR }') || block 'Cannot classify sensitive paths.'
+    [[ "$count" =~ ^[0-9]+$ ]] || block 'Invalid sensitive path count.'
+    sensitive_commits=$((sensitive_commits + count))
+done
+
+[[ "$sensitive_commits" -eq 0 ]] || block 'The push touches credential storage paths.'
+
+printf 'pre-push: Gitleaks found no secret and no credential file.\n' >&2
+
+# `make tidy` reads the files on disk. Its answer is about the push only when the commit that is
+# checked out is pushed and no file differs from it. Otherwise say that it did not run.
+skip() {
+    printf 'pre-push: quick checks not run: %s\n' "$1" >&2
+    exit 0
+}
+
+[[ ${#tips[@]} -gt 0 ]] || exit 0
+head=$(git rev-parse --verify --quiet 'HEAD^{commit}') || skip 'no commit is checked out.'
+others=0
+for tip in "${tips[@]}"; do
+    [[ "$tip" == "$head" ]] || others=$((others + 1))
+done
+[[ $others -lt ${#tips[@]} ]] || skip 'the pushed commit is not the one checked out here.'
+changes=$(git status --porcelain --untracked-files=normal 2>/dev/null) && [[ -z "$changes" ]] ||
+    skip 'some files here are not in the pushed commit.'
+top=$(git rev-parse --show-toplevel 2>/dev/null) || skip 'no files are checked out.'
+
+# A hook inherits GIT_DIR and other variables, which would send the Git commands of the checks to
+# this repository from any folder.
+(
+    unset LC_ALL $(git rev-parse --local-env-vars)
+    umask 022
+    cd -- "$top" && make --no-print-directory tidy
+) </dev/null >&2 || block 'make tidy refused the push. Fix what it says above, commit, then push again.'
+[[ $others -eq 0 ]] || printf 'pre-push: quick checks not run on %s other pushed ref(s).\n' "$others" >&2

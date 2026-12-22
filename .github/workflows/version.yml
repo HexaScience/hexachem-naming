@@ -1,0 +1,34 @@
+name: Version
+
+# The only workflow that starts by itself on a push, and only for a version tag (decision 0004).
+# It runs every check on the tagged commit. It publishes nothing.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+  secrets:
+    uses: ./.github/workflows/secrets.yml
+
+  every-workflow:
+    name: The version is checked
+    if: always()
+    needs: [checks, secrets]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Refuse a workflow that failed, was cancelled or was skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS"
+          exit 1

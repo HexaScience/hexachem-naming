@@ -1,0 +1,12 @@
+# Code owners. The maintainers are listed for people in MAINTAINERS.md (decision 0004).
+#
+# The `*` line is the machine-readable list of maintainers. scripts/ci_gate.py reads only this
+# line to know who may approve a CI run. To add a maintainer, append their GitHub account to it and
+# to MAINTAINERS.md. Accounts need write access; teams and email addresses are refused.
+* @electrosenpai @MatthieuMention @Neorty @BridgEnzo
+
+# GitHub configuration, workflows and assistant skills: one owner (decision 0004).
+# On GitHub the last matching pattern wins, so these lines override the `*` line above.
+/.github/ @electrosenpai
+/.agents/ @electrosenpai
+/.claude/ @electrosenpai

@@ -1,0 +1,4 @@
+# A warning stops every cargo command, in every crate of this repository.
+# While you work on something unfinished: CARGO_BUILD_WARNINGS=warn cargo test -p hexachem-naming
+[build]
+warnings = "deny"

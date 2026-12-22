@@ -1,0 +1,23 @@
+# Spelling of the English text and of the names in the code. `make typos` runs it.
+# When it refuses a right word, add the word to its group below, in alphabetical order.
+
+[files]
+extend-exclude = [
+    # Taken from OPSIN as they are: chemical names, pieces of names and InChI texts.
+    "crates/hexachem-naming/resources/",
+    "crates/naming-corpus/fixtures/",
+]
+
+[default]
+extend-ignore-re = [
+    '\]\([^)\s]*\)', # The target of a Markdown link.
+]
+
+# Chemistry and names in the code
+[default.extend-words]
+Ba = "Ba" # Barium.
+Nd = "Nd" # Neodymium.
+Bracketting = "Bracketting" # In the name of a file of OPSIN.
+
+[default.extend-identifiers]
+BridgEnzo = "BridgEnzo" # A GitHub account.

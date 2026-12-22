@@ -1,0 +1,6 @@
+# Stable options only: `cargo fmt` runs with the toolchain of rust-toolchain.toml.
+style_edition = "2024"
+max_width = 100
+newline_style = "Unix" # .gitattributes checks the files out with LF.
+use_field_init_shorthand = true
+use_try_shorthand = true

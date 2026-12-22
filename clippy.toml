@@ -1,0 +1,54 @@
+# Clippy settings of the whole workspace.
+# Clippy reads the nearest clippy.toml only, so one inside a crate replaces this file: it must
+# repeat every line, and scripts/check_architecture.py checks that. A value equal to the default
+# is written so that an upgrade of Clippy cannot move it.
+
+avoid-breaking-exported-api = false # Before 1.0 any signature may be fixed.
+
+# A test stops at the first surprise. These switches cover #[test] functions and #[cfg(test)]
+# modules; a file under tests/ starts with `#![allow(..., reason = "...")]` for its helpers.
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-print-in-tests = true
+allow-unwrap-in-tests = true
+
+# Sizes
+excessive-nesting-threshold = 8 # Blocks inside blocks.
+max-fn-params-bools = 1         # draw(true, false) cannot be read: use an enum.
+max-include-file-size = 1000000
+max-struct-bools = 2
+stack-size-threshold = 512000
+too-many-arguments-threshold = 7
+too-many-lines-threshold = 100
+trivial-copy-size-limit = 16    # Two 64-bit registers.
+
+# Names that are not code. ".." keeps the list that comes with Clippy.
+doc-valid-idents = ["..", "HexaChem", "InChI", "OPSIN"]
+
+# Calls that product code may not make. Each reason says what goes wrong and what to write.
+# A justified use carries #[expect(clippy::disallowed_methods, reason = "...")] on the statement.
+# This lint has no switch for tests, so test code allows it at the top of the crate.
+# Every entry has a canary in crates/naming-corpus/tests/it/forbidden_calls.rs, and
+# scripts/check_architecture.py compares both lists: Clippy skips an entry whose function is gone.
+disallowed-methods = [
+    # Files
+    { path = "std::fs::read", reason = "no size limit, so a huge file fills the memory: open the file and read through take(limit)" },
+    { path = "std::fs::read_to_string", reason = "no size limit, so a huge file fills the memory: open the file and read through take(limit)" },
+    { path = "std::fs::write", reason = "a crash during the write destroys the old file: write a new file, then rename it" },
+    { path = "std::env::temp_dir", reason = "another program can take or guess the name: use a folder under target/" },
+    # Threads and queues
+    { path = "std::thread::spawn", reason = "panics when the system refuses a thread, and the thread has no name: use std::thread::Builder" },
+    { path = "std::thread::sleep", reason = "hides a race: wait for the event itself" },
+    { path = "std::sync::mpsc::channel", reason = "the queue grows without limit: use sync_channel with a size" },
+    { path = "std::sync::mpsc::Receiver::recv", reason = "waits forever when no answer comes: use recv_timeout" },
+    # Programs and network: each one is a security decision, explained at the call and in the pull request
+    { path = "std::process::Command::new", reason = "starts a program: use a library, or explain why no other way works" },
+    { path = "std::net::TcpListener::bind", reason = "this project does not use the network" },
+    { path = "std::net::TcpStream::connect", reason = "this project does not use the network" },
+    { path = "std::net::TcpStream::connect_timeout", reason = "this project does not use the network" },
+    { path = "std::net::UdpSocket::bind", reason = "this project does not use the network" },
+    # Durations
+    { path = "std::time::Duration::from_secs_f32", reason = "panics on a negative or infinite number: use try_from_secs_f32" },
+    { path = "std::time::Duration::from_secs_f64", reason = "panics on a negative or infinite number: use try_from_secs_f64" },
+]

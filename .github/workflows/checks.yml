@@ -1,0 +1,126 @@
+name: Checks
+
+# Nothing here runs on an ordinary push (decision 0004). The jobs start for a version tag, by hand
+# from the Actions page, or on a pull request when a maintainer adds the `ci:approved` label.
+on:
+  pull_request:
+    types: [labeled]
+  # version.yml calls this file for a version tag and waits for its result.
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Each label gets its own group, so a skipped run for another label cancels no approved run.
+concurrency:
+  # A called workflow sees the name of its caller, so each file adds a name of its own.
+  group: checks-${{ github.workflow }}-${{ github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  gate:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'ci:approved'
+    uses: ./.github/workflows/ci-gate.yml
+
+  check:
+    name: Check (${{ matrix.os }})
+    needs: gate
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust version set in rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Install GNU Make on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command make -ErrorAction SilentlyContinue)) {
+            choco install make --yes --no-progress
+          }
+      - name: Check the workspace
+        run: make check
+
+  scripts:
+    name: Every test of the scripts
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust version set in rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Run every script test
+        run: make script-tests-all
+
+  msrv:
+    name: Oldest supported Rust
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust version set in rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Compile with the declared rust-version
+        run: make msrv
+
+  # Licences, RustSec advisories, sources and duplicates, checked against deny.toml.
+  deny:
+    name: Dependencies
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust version set in rust-toolchain.toml
+        run: rustup toolchain install
+      - name: Install cargo-deny 0.20.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/cargo-deny"
+          mkdir -p "$directory"
+          archive="$directory/cargo-deny.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 \
+            'https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/cargo-deny-0.20.2-x86_64-unknown-linux-musl.tar.gz' \
+            --output "$archive"
+          printf '%s  %s\n' '9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f' "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$directory" --strip-components=1 \
+            cargo-deny-0.20.2-x86_64-unknown-linux-musl/cargo-deny
+          echo "$directory" >> "$GITHUB_PATH"
+      - name: Check the dependencies
+        run: make deny
+
+  # A called workflow succeeds even when one of its jobs was skipped, so a version needs this
+  # job. scripts/test-ci-gate.py checks that it names every other job.
+  every-job:
+    name: Every check passed
+    if: always() && github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [gate, check, scripts, msrv, deny]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Refuse a job that failed, was cancelled or was skipped
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS"
+          exit 1

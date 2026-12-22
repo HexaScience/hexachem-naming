@@ -1,0 +1,61 @@
+# Dependency policy (decision 0003). `make check` applies everything but the advisories, which need
+# the network; `make deny` applies all of it.
+# Reference: https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+all-features = true
+# The systems that HexaChem ships for.
+targets = [
+    "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+]
+
+[advisories]
+yanked = "deny"
+# "all" also reports the crates that only another crate uses. "workspace" hides them.
+unmaintained = "all"
+unsound = "all"
+unused-ignored-advisory = "deny"
+ignore = []
+
+[licenses]
+# Adding a licence needs a decision. GPL, LGPL and AGPL stay off the list. A licence that no crate
+# uses fails the check, so the list holds only what is needed.
+allow = ["MIT", "Apache-2.0", "MPL-2.0", "Unicode-3.0"]
+unused-allowed-license = "deny"
+confidence-threshold = 0.93
+
+[bans]
+wildcards = "deny"
+allow-wildcard-paths = true
+multiple-versions = "deny"
+# `wrappers` names the only crates that may use a library directly.
+deny = [
+    # The published library stays pure Rust: only the development tool calls the C library.
+    { crate = "inchi", wrappers = ["naming-corpus"], reason = "the C library is for the development tool only" },
+    { crate = "inchi-sys", wrappers = ["inchi"], reason = "the C library is for the development tool only" },
+    { crate = "libloading", reason = "native add-ons are forbidden" },
+    { crate = "openssl-sys", reason = "this project does not use the network" },
+    { crate = "reqwest", reason = "this project does not use the network" },
+    { crate = "ureq", reason = "this project does not use the network" },
+]
+
+# A library named in two manifests takes its version from the root Cargo.toml.
+[bans.workspace-dependencies]
+duplicates = "deny"
+include-path-dependencies = false
+unused = "deny"
+
+[bans.build]
+# No prebuilt program inside a crate that runs code during the build.
+executables = "deny"
+# A crate that wants to run code on our machines while compiling must be on this list.
+allow-build-scripts = ["inchi-sys", "proc-macro2", "quote", "thiserror"]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
