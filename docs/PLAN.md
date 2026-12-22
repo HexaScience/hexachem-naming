@@ -309,7 +309,7 @@ It is in the code already, and it is small: `NameReader::new`, `NameReader::read
 - `salts::metals` has the charge of a metal whose name gives none, and finds the metals whose bonds are missing.
 - `salts::counted` has the words with two meanings, such as `disulfate`.
 
-Of the names that PubChem gives to 28,000 compounds, 8,265 have semicolons (a name that several of its styles share counts once for each). None was read before.
+Of the names that PubChem gives to the 22,555 compounds of our sample, 8,265 have semicolons (a name that several of its styles share counts once for each). None was read before.
 
 | Answer | Names | |
 | --- | ---: | ---: |
@@ -320,7 +320,7 @@ Of the names that PubChem gives to 28,000 compounds, 8,265 have semicolons (a na
 | Another structure, with a doubt | 575 | 7.0 % |
 | Another structure, certain | 54 | 0.7 % |
 
-The last row is 13 compounds. For ten of them, 50 names, PubChem leaves out how often a neutral part is there: `phosphoric acid` beside chloroquine-like amines stands for two. The three others, 4 names, are parts that OPSIN reads in the same way as we do: `arsinylidenearsinyl`, `naphthionyl` and `carbonyl-phosphinate`.
+The last row is 13 compounds. For ten of them, 50 names, PubChem leaves out how often a neutral part is there: `phosphoric acid` beside the amine of compound 6135 stands for two. The three others, 4 names, are parts that OPSIN reads in the same way as we do: `arsinylidenearsinyl`, `naphthionyl` and `carbonyl-phosphinate`.
 
 Left out: `hydron`, which no table has (105 names), a mass before a charge as in `lutetium-177(3+)`, and neutral complexes such as `azane;dichloroplatinum`, which the rule calls mixtures.
 
