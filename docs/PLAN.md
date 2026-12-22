@@ -1,0 +1,207 @@
+# Plan
+
+How the engine will be written from OPSIN, in which order, and by whom at the same time. [ARCHITECTURE.md](../ARCHITECTURE.md) describes the result. The Java file names below are those of OPSIN at commit `408aaece2f84867d3d22fc0bd50ceab2054874ce`, in `opsin-core/src/main/java/uk/ac/cam/ch/wwmm/opsin/`. Numbers of lines never count comments or blank lines. Those of Java are measured, and those of Rust are estimates.
+
+## In short
+
+- OPSIN has 29,322 lines of Java. We expect about 25,000 lines of Rust, give or take a fifth, tests apart.
+- Fourteen packages, A to N. A and B come first, then up to five people can work at the same time.
+- The first milestone reads names such as `2-methylpropane` and `propan-2-ol` from end to end.
+- Progress is one line: `make corpus` prints "x of 1466 equal, y refused, z different". The last number stays zero.
+
+## What OPSIN does
+
+| Step | Java | Ours |
+| --- | --- | --- |
+| 1. Normalise the text: Greek letters, primes, dashes, index names of CAS | `PreProcessor`, `CASTools` | `text` |
+| 2. Cut each word into tokens. Depth first, with a grammar that says which token may follow. Keep every result that reaches the end. | `Parser`, `ParseRules`, `Tokeniser` | `grammar`, `tokens` |
+| 3. Group words by word rules, and make one tree for each way to read them | `WordRules` | `words` |
+| 4. Sort the trees: those with a real compound first, then those with fewer empty and fewer total parts. The sort keeps the order of equals. | `Parser` (`SortParses`) | `words` |
+| 5. Clean each tree: ring descriptors, stereo terms, suffixes, brackets | `ComponentGenerator` | `components`, `rings`, `stereo` |
+| 6. Give each group its fragment, then apply prefixes, rings, suffixes, implied brackets, positions | `ComponentProcessor` and its helpers | `components`, `notation`, `rings`, `suffixes`, `replacement`, `sugars` |
+| 7. Join the fragments by word rule, place double bonds, check valences | `StructureBuilder`, `StructureBuildingMethods` | `assembly` |
+| 8. Place the configurations | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules` | `stereo` |
+| 9. Take the first tree without a warning, else the first with one, else the first failure | `NameToStructure` | `reader` |
+
+OPSIN's writers of SMILES, CML and InChI are not needed: the caller receives a `Molecule`.
+
+## Types instead of XML
+
+OPSIN keeps the name as an XML tree, and its steps read and write texts in attributes. We keep the tree and replace the texts:
+
+- `Tree` is a list of nodes named by number. `Part` is an enum: what a node is, with its data. A misspelled attribute becomes a compile error.
+- `Workshop` holds every atom and bond, named by number. Moving an atom to another fragment changes one field, and nothing needs shared ownership.
+- `Vocabulary` turns every text of the tables into a type while loading. A wrong table is a `LoadError`, which a test finds.
+- A failure is a `Refusal` with its reason. OPSIN throws exceptions and catches some of them to try something else. Where it does, our function returns a value that names the case.
+- `Molecule` is checked once and has no way to change.
+
+### Where the types are free, and where the order is not
+
+We are free in how the tables load, how the grammar runs, how the tree and the fragments are stored, how rings are found, and in every function that only answers a question.
+
+The order of the steps is part of the rules in these places. Copy it, and say so in a comment with the name of the Java method:
+
+1. `ComponentGenerator.processParse`: the list of steps on a fresh tree.
+2. `ComponentProcessor.processParse`: words from right to left, then the list of steps. Implied brackets come before the positions of suffixes and multipliers, and the correction of missing spaces comes last.
+3. `StructureBuilder.buildFragment`: children before parents, the special word rules, oxidation numbers, double bonds, valences, salts, hydrogens, configurations, radicals.
+4. The order of tokens in step 2 of the table above, and the stable sort in step 4.
+5. The order of atoms, open ends and substitutable positions in a fragment. "The first atom that can bind" is a rule. Use lists, never a hash map that somebody walks through.
+
+## The kernel
+
+"Kernel" means the questions about atoms and bonds that are not about names. OPSIN carries its own, and it is small: about 3,000 lines. We need nothing more.
+
+| Need | Java lines | Ours |
+| --- | ---: | --- |
+| Atoms, bonds, fragments, and moving between them | 1,320 | `fragment` |
+| Valence of each element, substitutable hydrogens | 590 | `fragment` |
+| Smallest rings, atoms in a ring | 210 | `fragment` |
+| Which atoms are equivalent, where a centre can be | 530 | `stereo` |
+| Priorities of the CIP rules 1 and 2 | 330 | `stereo` |
+
+We do not need aromaticity, a canonical SMILES, a SMILES writer or coordinates. Aromatic rings are alternating bonds, placed at the end. `FragmentTools` (993 lines) looks like a kernel, but most of it is about names: positions, hydrogens that a name mentions, and where the double bonds go.
+
+**CIP rules 3 to 5.** OPSIN has rules 1 and 2 only. A name whose R or S depends on a later rule, such as an `r` or `s` centre, is refused with that reason. Adding them is a separate piece of work of about 1,500 lines, from the published papers of the IUPAC working party. It is not needed for the corpus.
+
+### Libraries
+
+Looked up on 2026-12-22.
+
+| Library | Use | Verdict |
+| --- | --- | --- |
+| `thiserror` 2.0.21, MIT or Apache-2.0 | Error types | Used |
+| `roxmltree` 0.21.3, MIT or Apache-2.0 | Reading the XML tables | Proposed for package B. It is read only, pure Rust, and has one small dependency. Writing one costs 300 lines and brings nothing. |
+| `regex-automata` 0.4.19, MIT or Apache-2.0 | The 25 regular expressions of tokens such as locants | Proposed for package B. All 25 compile (46 ms, 950 KB). The two others only look at the neighbour letter: write them by hand. |
+| `regex-automata` for the grammar | Step 2 | Rejected. The grammar gives 232,614 states before it is made smaller, takes 325 ms and 5.9 MB, and a full table takes 92 MB. |
+| `inchi` 0.1.4, MIT, first published 2026-06-25 | Comparing structures | Used by the development tool only. Young, and HexaChem already uses it. It holds the InChI library 1.07 of IUPAC, in C. |
+| `petgraph` | Graphs of atoms | Rejected. We need five small questions, and the order of atoms has to be ours. |
+
+A SMILES library is not used for the tables. Their texts use additions of OPSIN and the order of the atoms matters, so package C writes a small reader.
+
+## Tables and grammar
+
+`resources/` holds the 48 XML and DTD files of OPSIN, 536 KB. They are compiled into the library as text. We leave out the serialised automata of OPSIN (27 MB unpacked): nobody can review them.
+
+**The grammar is built from `regexes.xml` by our own code, at start.** Each of its 340 named rules becomes a small network once, and a rule that uses another one calls it, as a function does. No rule calls itself, so the depth is fixed. The states that a name needs are worked out while it is read, and kept for the next name.
+
+A trial of this idea, outside the repository, gave:
+
+| Measure | Result |
+| --- | --- |
+| Size of the network | 340 rules, 1,989 nodes |
+| Time to build it | 1.4 ms, optimised build |
+| Comparison with the automaton that OPSIN ships | the same language: 39,149 pairs of states and 377,151 steps, no difference |
+| Time to work out every state there is | 11.1 s. A name needs very few of them. |
+
+The time for one name was not measured. If it is too long, the way back is a table of about 1 MB written by a tool of ours, with a test that writes it again and compares.
+
+Targets, to measure in package B on the pinned toolchain: loading under 100 ms, less than 30 MB kept in memory, and less than 10 ms for half of the names of the corpus. The states that are kept have a limit, and are thrown away when it is reached. The cache must not make an answer depend on the names read before.
+
+Things to keep in the search of step 2: annotation symbols are tried in ascending order, words of the tables are compared in lower case, the token expressions see the original letters, and the farthest accepted place is kept for the message of a refusal. OPSIN gives up above 128 results for one word, and so do we.
+
+## The public interface
+
+It is in the code already, and it is small: `NameReader::new`, `NameReader::read`, `Options`, and the answer.
+
+- `Reading::Certain`, `Reading::Doubtful` with its doubts, `Reading::Refused` with its reason. There is no function that gives a structure and hides a doubt.
+- Doubts are the two warnings of OPSIN: the name is ambiguous, or a stereo term was left out.
+- `Limits`: 2,048 bytes, 10,000,000 units of work, 4,096 atoms. One budget serves all trees of a name.
+- The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. Package A gives the walk, and package N tests it with a thread of 1 MB.
+- `Molecule` has no free valences yet. Package A adds them for `Radicals::Accept`, which OPSIN's tests need.
+- Before version 1.0 the interface may change with a new minor version.
+
+## Licence
+
+Recommended: MPL-2.0 for our files, and the MIT notice of OPSIN with every copy ([decision 0002](decisions/0002-licence.md), proposed). Writing again while reading the code is still a derived work: attribute it. The text is in [NOTICE](../NOTICE).
+
+## Tests
+
+- **Corpus.** The 32 families of OPSIN, 1,466 names, are in `crates/naming-corpus/fixtures/`. They are compared as OPSIN does it: InChI with fixed hydrogens, then the layers up to the isotopes. An InChI without its fixed hydrogens cannot tell some tautomers apart, so an equal answer is not a full proof.
+- **The comparison itself is tested.** 1,409 of the expected structures go from InChI to `Molecule` and back without a change. The 57 others hold deuterium or tritium, which the `inchi` crate does not always give back. One molecule drawn by hand covers that case.
+- **Lists.** 77 texts must be refused, and that test runs now. 39 names must give the doubt "ambiguous" and 65 must not: package N turns these on. The 26 chalcogen acids belong to package I.
+- **Unit tests of OPSIN.** Its Java tests hold many small cases for one step each. The package that writes a step takes the cases of that step along, and names the Java test.
+- **A wrong structure is worse than a refusal.** `make test` fails when one structure of the corpus is different, and `RIGHT_STRUCTURES` in `corpus.rs` goes up with each package.
+- **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it waits for the owner (question 4). Results would be stored as fixtures, and the tool would stay out of the library.
+- **Hostile names.** Package N adds a fuzz target. It needs a nightly compiler and a workspace of its own, so it is not in the Makefile yet.
+
+## Packages
+
+A package owns its files, and nobody else changes them while it is in progress. Three files are shared: `lib.rs`, `reader.rs` and `scripts/structure/layers.py`. The person who merges changes those. A module that is one file today becomes a folder when its package starts.
+
+| | Package | Owns (in `crates/hexachem-naming/src/`) | Main Java sources | Java | Rust | Needs |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| A | Shared types | `molecule/`, `locant`, `tree`, `fragment`, `draft`, `budget` | `Fragment`, `Atom`, `FragmentManager`, `ValencyChecker`, `AtomProperties`, `SSSRFinder`, `CycleDetector`, `OpsinTools` | 2,630 | 2,000 | |
+| B | Tables and grammar | `vocabulary`, `grammar` | `ResourceManager`, `ResourceGetter`, `OpsinRadixTrie`, `AutomatonInitialiser` | 900 | 1,400 | types of A |
+| C | SMILES of the tables | `notation` | `SMILESFragmentBuilder` | 800 | 750 | A |
+| D | Text, tokens, words | `text`, `tokens`, `words` | `PreProcessor`, `CASTools`, `Parser`, `ParseRules`, `Tokeniser`, `WordRules`, `ReverseParseRules` | 1,930 | 1,900 | B |
+| E | First slice | `components/mod.rs`, `components/{groups,chains}`, `suffixes/mod.rs`, `assembly/mod.rs`, `assembly/{bonds,finish}`, first `stereo` | the parts of the big classes that simple names use | | 1,500 | C, D |
+| F | Clean trees | `components/clean/` | `ComponentGenerator` | 2,860 | 2,300 | E |
+| G | Positions and brackets | `components/place/` | `ComponentProcessor` (brackets, locants, multipliers, amino acids, missing spaces), `FragmentTools`, `WordRulesOmittedSpaceCorrector`, `AmbiguityChecker` | 4,400 | 3,300 | E |
+| H | Suffixes | `suffixes/` | `SuffixApplier`, `SuffixRules` | 760 | 800 | E |
+| I | Replacement | `replacement` | `FunctionalReplacement` | 940 | 900 | H |
+| J | Rings | `rings` | `FusedRingBuilder`, `FusedRingNumberer`, `PhaneAmplifier`, and the bridged, spiro and Hantzsch-Widman parts of `ComponentProcessor` | 3,500 | 2,900 | E |
+| K | Sugars | `sugars` | the carbohydrate part of `ComponentProcessor` | 800 | 800 | G |
+| L | Joining and word rules | `assembly/` | `StructureBuilder`, `StructureBuildingMethods` | 4,370 | 3,700 | E |
+| M | Configurations | `stereo` | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules`, `IsotopeSpecificationParser` | 2,000 | 1,700 | E |
+| N | Finish | `reader`, tests, fuzz target | `NameToStructure`, and what is left of the corpus | | 700 | all |
+
+The sum for Rust is about 24,650. `ComponentProcessor` has 4,903 lines and is shared by F, G, J and K. Before F, G, J and K start, the person who did E writes the list of its methods with the package of each, so that none is forgotten.
+
+What each package delivers, and how it is proved:
+
+- **A.** Types that the others only read or call: a `Part` for every kind of token, the arena operations, the valence table, rings. Proof: unit tests with small molecules, and a full walk of a tree with 10,000 nested brackets on a small stack.
+- **B.** `Vocabulary::load` and a grammar that says which symbols may follow. Proof: every table loads, the counts of tokens equal those of the XML, and a list of accepted and refused token rows taken from OPSIN's tests. Speed and memory as above.
+- **C.** `notation::fragment(text)`. Proof: every SMILES of the tables is read, and its valences are right.
+- **D.** Trees from a text. Proof: OPSIN's tests of the parser and of the word rules, and a tree for every name of the corpus. This is the first number of the project that covers all 1,466 names.
+- **E.** The first milestone, below.
+- **F to M.** The families of the next table turn green.
+- **N.** The lists of ambiguous and clear names, the fuzz target, the limits measured again, the interface read by HexaChem.
+
+### First milestone: a thin slice
+
+One person writes E through all the stages, for unbranched alkanes, simple substituents, positions, multipliers, and the suffixes `-ol`, `-one`, `-al`, `-amine` and `-oic acid`. Everything else is refused as "not written yet" with its stage.
+
+It is done when a new file `fixtures/names/firstSlice.txt` of about 60 names is all equal, with a source for each structure, and no name of the corpus is different. Examples: `methane`, `2-methylpropane`, `2,2-dimethylbutane`, `propan-2-ol`, `pentan-2-one`, `butane-1,4-diamine`, `2-chloroethanoic acid`.
+
+It shows whether the shared types are right, so A's types may still change here. After it they change only by agreement of everybody.
+
+### Order
+
+1. A, then B. C can start when the types of A are merged.
+2. D, while C ends.
+3. E, alone.
+4. F, G, H, J and L or M at the same time: five people, five folders.
+5. I after H, K after G, and the one of L and M that is left.
+6. N.
+
+### Families of the corpus, in the order they should turn green
+
+| When | Families | Names |
+| --- | --- | ---: |
+| F, G, H, L | implicitBracketting, detachablePrefixes, lettercasing, superfluousSpaces, omittedSpaces, indirectLocants, multiplicativeNomenclature, conjunctiveNomenclature, additiveNomenclature, epoxyLike, alcoholEsters, functionalClasses, acetals, cyclicSuffixes, greekLactones | 318 |
+| L | ions, chargeBalancing, radicals, inorganics, organometallics | 78 |
+| I | functionalReplacement | 90 |
+| J | hwRings, fusedRings, spiro, phanes, flavonoids | 489 |
+| M | stereochemistry, aminoAcids, isotopes, fragranceNames | 172 |
+| K | carbohydrates | 216 |
+| N | miscellany | 103 |
+
+A family is a target, not a border: many names need several packages, so a few turn green later than their row.
+
+## Risks
+
+1. **The order of steps hides rules.** A step may work only because an earlier one left something behind. Answer: keep OPSIN's order first, and change it only with the corpus green.
+2. **The big classes do not cut cleanly.** `ComponentProcessor` mixes seven subjects. Answer: the list of its methods before the packages start, and one owner for each.
+3. **Names that OPSIN reads wrong.** We would copy the mistake. Answer: a corrected name goes in our own fixtures with its source, and we tell OPSIN.
+4. **The corpus is small.** 1,466 names do not cover what chemists type. Answer: question 4, and names from public databases with their licence checked.
+5. **Speed of the grammar.** Not measured for one name. Answer: measured in package B, before anything depends on it.
+6. **A long name with many meanings.** Work grows quickly. Answer: the budget, and a fuzz target.
+7. **Copied text.** Somebody may paste a table of the IUPAC books. Answer: the rule in [CONTRIBUTING.md](../CONTRIBUTING.md#where-the-chemistry-comes-from), and a reviewer who asks for the source.
+
+## Questions for the owner
+
+1. **Licence.** MPL-2.0 as proposed, or MIT so that OPSIN can take code back? It is easy to change today and hard after the first outside contribution.
+2. **Two libraries.** Are `roxmltree` and `regex-automata` accepted in the library? The advice is yes: they save about 2,000 lines that are not chemistry.
+3. **Doubtful names in HexaChem.** Should the program show the structure with its doubt, or refuse it? The library gives both. The advice is to show it with the doubt.
+4. **Running OPSIN for comparison.** May one developer's computer have a Java machine or a container, to compare thousands of names? The advice is yes, after the first milestone.
+5. **CIP rules 3 to 5.** Refuse these names in version 1, as proposed, or write the rules first? The advice is to refuse.
