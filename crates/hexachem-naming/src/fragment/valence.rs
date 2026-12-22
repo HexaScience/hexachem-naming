@@ -147,12 +147,31 @@ impl Workshop {
     /// `Fragment.checkValencies`
     pub(crate) fn check_valences(&self, fragment: FragmentId) -> Result<(), Refusal> {
         for id in &self.fragment(fragment).atoms {
+            self.check_lambda(*id)?;
             let sum = self.bond_sum(*id) + self.open_order(*id);
             if self.valence_limit(*id).is_some_and(|limit| sum > limit) {
                 let element = self.atom(*id).element.known();
                 let symbol = element.map_or("an atom", |element| element.symbol());
                 return Err(broken(format!("{symbol} cannot have {sum} bonds")));
             }
+        }
+        Ok(())
+    }
+
+    /// Refuses more bonds than carbon and nitrogen ever have, as in `2lambda6-propane`. Nitrogen with
+    /// five bonds is a way to draw nitro groups and N-oxides. The other elements are left to the
+    /// table of groups, which has oxygen and fluorine with more bonds too.
+    fn check_lambda(&self, id: AtomId) -> Result<(), Refusal> {
+        const LIMITS: [(Element, u8); 2] = [(Element::CARBON, 4), (Element::NITROGEN, 5)];
+        let atom = self.atom(id);
+        let limit = LIMITS.iter().find(|(element, _)| atom.element == *element);
+        if let (Valence::Exactly(valence), Some((element, limit))) = (atom.valence, limit)
+            && valence > *limit
+        {
+            let symbol = element.symbol();
+            return Err(broken(format!(
+                "{symbol} cannot have the valence {valence}"
+            )));
         }
         Ok(())
     }
