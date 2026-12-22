@@ -116,11 +116,26 @@ Package B gave the same comparison again with the code of the library, and these
 | States kept after the whole corpus | | about 1,000 states, 4 MB |
 | Work that the budget counts | 10,000,000 | 6,000 for half of the names, 177,000 at most |
 
+Package D measured the whole way from a text to its sorted trees, over the same names, with the spelling brought to one form and the name cut into words. Other builds ran on the computer at the same time and loading took about twice as long as above, so the times are upper bounds. The work does not depend on the computer:
+
+| Measure | Result |
+| --- | --- |
+| Trees of one name, nothing known before | 4.3 ms for half of them, 106 ms for the slowest |
+| The same when the states are known | 0.03 ms for half of them, 9.5 ms for the slowest |
+| Work that the budget counts | 8,700 for half of the names, 589,000 at most |
+| Names of the corpus with a tree | all 1,466 |
+
 The states that are kept have a limit of about 6 MB, and are thrown away after the name that goes over it. Two such caches wait for the next names, for two threads. The answer and the price in the budget are the same with a new cache, and a test compares them. A step costs the size of the state that it reaches, so the budget also limits the time and the memory of a hostile name.
 
 OPSIN reads a name a second time from right to left to say where it fails (`ReverseParseRules`). We do not: it needs a second grammar, and only for a message. The farthest place that the search reached gives the message.
 
-Things to keep in the search of step 2: annotation symbols are tried in ascending order, words of the tables are compared in lower case, the token expressions see the original letters, and the farthest accepted place is kept for the message of a refusal. OPSIN gives up above 128 results for one word, and so do we.
+Things to keep in the search of step 2: annotation symbols are tried in ascending order, words of the tables are compared in lower case, the token expressions see the original letters, and the farthest accepted place is kept for the message of a refusal. OPSIN gives up when a word has 129 results and gets another one, or when the words of a name can be combined in more than 128 ways, and so do we.
+
+Three things of the trees that package D writes:
+
+- The nodes `Substituent`, `Root` and `FunctionalTerm` have no letters of their own. The letters are in the tokens that they hold, and in the word.
+- A functional term that becomes a group is a `SimpleGroup`. OPSIN keeps the old type for a term that joins a substituent, as in `acetone 4-phenylsemicarbazone`, and no rule asks for it.
+- When the only word is a substituent and the caller refuses radicals, the reason is `Refusal::Radical`.
 
 ## The public interface
 
