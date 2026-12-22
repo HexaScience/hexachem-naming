@@ -258,3 +258,11 @@ fn the_anhydride_of_an_amino_acid_gives_a_doubt() {
     assert_doubt("glycine anhydride", clear, &[ambiguous(reason)]);
     certain("N-acetylglycine anhydride");
 }
+
+#[test]
+fn two_benzo_rings_around_a_large_ring_have_unclear_numbers() {
+    let reason = "the direction of the numbers of benzo[b]benzazepin";
+    let clear = "5H-dibenzo[b,f]azepine";
+    assert_doubt("5H-benzo[b][1]benzazepine", clear, &[ambiguous(reason)]);
+    certain("6,11-dihydrobenzo[c][1]benzoxepine");
+}
