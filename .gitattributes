@@ -1,0 +1,3 @@
+# LF on every system: rustfmt.toml asks for it, and the files taken from OPSIN are compared with
+# their origin.
+* text=auto eol=lf

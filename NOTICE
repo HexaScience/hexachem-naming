@@ -1,0 +1,23 @@
+hexachem-naming
+Copyright 2026 The hexachem-naming contributors
+
+This project is distributed under the Mozilla Public License 2.0 (file LICENSE).
+
+It is a derived work of OPSIN, the Open Parser for Systematic IUPAC Nomenclature
+  https://github.com/dan2097/opsin
+  Copyright 2017 Daniel Lowe
+  written by Daniel Lowe and the OPSIN contributors
+  distributed under the MIT licence (file LICENSE-OPSIN)
+
+What comes from OPSIN, at commit 408aaece2f84867d3d22fc0bd50ceab2054874ce:
+
+- Copied without a change except for line endings, and still under the MIT licence:
+    crates/hexachem-naming/resources/       word lists, grammar and rules
+    crates/naming-corpus/fixtures/names/    names and their expected structures
+    crates/naming-corpus/fixtures/lists/    names that are ambiguous, clear or without a meaning
+- Written again in Rust after reading the Java source: the engine in
+  crates/hexachem-naming/src/. The order of the steps and the rules are those of OPSIN. Keep this
+  notice and LICENSE-OPSIN with every copy of the library, in source or in compiled form.
+
+The development tool naming-corpus also uses the InChI library of IUPAC, through the crate inchi.
+It is not part of the hexachem-naming library.

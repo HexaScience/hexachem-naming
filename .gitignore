@@ -1,0 +1,15 @@
+/target/
+/target-*/
+/.tmp/
+.env
+.env.*
+!.env.example
+**/__pycache__/
+*.p12
+*.pfx
+*.pem
+*.key
+*.keystore
+*.jks
+credentials.json
+secrets.local.*
