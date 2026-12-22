@@ -5,7 +5,7 @@ use crate::draft::Draft;
 use crate::grammar::Grammar;
 use crate::molecule::Molecule;
 use crate::options::{Options, Radicals};
-use crate::reading::{LoadError, Reading, Refusal};
+use crate::reading::{Doubt, LoadError, Reading, Refusal};
 use crate::vocabulary::Vocabulary;
 use crate::{assembly, components, stereo, text, words};
 
@@ -57,10 +57,18 @@ impl NameReader {
             match self.build(&mut draft, options.radicals, &mut budget) {
                 Ok(molecule) if draft.doubts.is_empty() => return Ok(Reading::Certain(molecule)),
                 Ok(molecule) => {
-                    doubtful.get_or_insert(Reading::Doubtful {
+                    // The words are clear then, and another interpretation would be worse.
+                    let mut doubts = draft.doubts.iter();
+                    let is_clear =
+                        doubts.all(|doubt| matches!(doubt, Doubt::ConfigurationAssumed(_)));
+                    let reading = Reading::Doubtful {
                         molecule,
                         doubts: draft.doubts,
-                    });
+                    };
+                    if is_clear {
+                        return Ok(reading);
+                    }
+                    doubtful.get_or_insert(reading);
                 }
                 // Another interpretation would spend from the same empty budget.
                 Err(refusal @ Refusal::LimitReached(_)) => return Err(refusal),
@@ -165,13 +173,7 @@ mod tests {
         }
     }
 
-    /// The groups that no name of [`FRAMES`] draws.
-    ///
-    /// - `acrindolin`: the name leaves its hydrogen out. The first ring nitrogen would take it, and
-    ///   the double bonds that are left then find no place. `13H-acrindoline` is read.
-    const REFUSED: [&str; 1] = ["acrindolin"];
-
-    /// It shows that no other group of the tables breaks a stage. Whether a structure is the right one is
+    /// It shows that no group of the tables breaks a stage. Whether a structure is the right one is
     /// for the corpus to say.
     #[test]
     fn every_group_of_the_tables_is_drawn() {
@@ -192,6 +194,6 @@ mod tests {
             }
         }
         assert_eq!(count, 3_188);
-        assert_eq!(refused, REFUSED);
+        assert_eq!(refused, [""; 0]);
     }
 }

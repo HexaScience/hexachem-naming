@@ -5,6 +5,9 @@ use super::words::children_are;
 use crate::budget::Budget;
 use crate::draft::Draft;
 use crate::draft::titles::refused;
+use crate::fragment::atoms::{AtomId, Valence};
+use crate::fragment::fragments::FragmentId;
+use crate::molecule::Element;
 use crate::reading::Refusal;
 use crate::tree::arena::{NodeId, Tree};
 use crate::tree::part::Part;
@@ -29,7 +32,10 @@ pub(crate) fn join(draft: &mut Draft, budget: &mut Budget) -> Result<(), Refusal
     draft.settle_oxidation_numbers(&groups)?;
     let fragments: Vec<_> = draft.workshop.fragments().collect();
     for fragment in &fragments {
-        draft.workshop.place_double_bonds(*fragment, budget)?;
+        if let Some(atom) = draft.workshop.place_and_tell(*fragment, budget)? {
+            draft.doubt_atom("the hydrogen", atom);
+        }
+        draft.doubt_ring_sulfur(*fragment);
     }
     for fragment in fragments {
         draft.workshop.check_valences(fragment)?;
@@ -54,6 +60,34 @@ fn rules_from_inside(tree: &Tree) -> Vec<NodeId> {
 }
 
 impl Draft {
+    /// Notes a choice about one atom of a ring.
+    fn doubt_atom(&mut self, what: &str, atom: AtomId) {
+        let at = self.workshop.atom(atom).locants().first();
+        let at = at.map_or_else(String::new, ToString::to_string);
+        self.doubt(format!("{what} at {at}"));
+    }
+
+    /// Notes a sulfur of a ring with one group on it and no charge. The sulfur of thiophene has no
+    /// hydrogen that a group could replace, so the position is rather one of other numbers, or a
+    /// charge is missing. Two groups as in `1,1-dihydroxy` can only mean a higher valence.
+    fn doubt_ring_sulfur(&mut self, fragment: FragmentId) {
+        let shop = &self.workshop;
+        let elements = [Element::SULFUR, Element::SELENIUM, Element::TELLURIUM];
+        let is_odd = |atom: &AtomId| {
+            let data = shop.atom(*atom);
+            elements.iter().any(|element| data.element == *element)
+                && data.charge == 0
+                && data.valence == Valence::Usual
+                && shop.neighbours_inside(*atom).count() == 2
+                && shop.neighbours(*atom).count() == 3
+                && shop.bond_sum(*atom) == 3
+        };
+        let atoms = shop.fragment(fragment).atoms().iter().copied();
+        for atom in atoms.filter(is_odd).collect::<Vec<_>>() {
+            self.doubt_atom("the group on the sulfur", atom);
+        }
+    }
+
     /// `StructureBuilder.processWordRule`
     fn join_words(&mut self, node: NodeId, budget: &mut Budget) -> Result<(), Refusal> {
         let Part::Words(words) = self.tree.part(node) else {
@@ -122,6 +156,8 @@ impl Draft {
         if charge != 0 {
             self.balance_charge(charge, ratio == Ratio::Written, budget)?;
         }
-        self.double_for_fractions(&fractions, budget)
+        self.double_for_fractions(&fractions, budget)?;
+        self.doubt_charges();
+        Ok(())
     }
 }

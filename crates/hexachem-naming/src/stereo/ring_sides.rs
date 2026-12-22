@@ -143,6 +143,15 @@ impl Survey {
         ))))
     }
 
+    /// The only two atoms in the rings of a fragment that `cis` can compare.
+    pub(super) fn ring_pair_atoms(
+        &self,
+        shop: &Workshop,
+        fragment: FragmentId,
+    ) -> Option<[AtomId; 2]> {
+        self.ring_pair(shop, fragment).map(|pair| pair.atoms)
+    }
+
     fn ring_pair(&self, shop: &Workshop, fragment: FragmentId) -> Option<Pair> {
         let mut plain = Vec::new();
         let mut crowded = Vec::new();

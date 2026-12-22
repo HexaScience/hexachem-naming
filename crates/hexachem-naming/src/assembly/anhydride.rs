@@ -10,7 +10,7 @@ use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 use crate::tree::arena::NodeId;
 use crate::tree::functions::FunctionalGroup;
-use crate::tree::groups::Labels;
+use crate::tree::groups::{GroupKind, Labels};
 use crate::tree::part::Part;
 
 impl Draft {
@@ -54,6 +54,11 @@ impl Draft {
             }
             1 | 2 if count != 1 || !places.is_empty() => Err(unclear()),
             1 => {
+                if self.has_free_amine(first) {
+                    let letters = self.letters(first);
+                    let reason = format!("{letters} anhydride is often the cyclic dipeptide");
+                    self.doubt(reason);
+                }
                 let copy = self.copy(first, 0, budget)?;
                 self.tree.put_after(first, copy)?;
                 self.join_acids(&link, [&acid, &Results::new(self, copy)], budget)
@@ -61,6 +66,25 @@ impl Draft {
             2 => self.join_acids(&link, [&acid, &acid], budget),
             _ => self.join_at_places(&link, &places, sites, count, budget),
         }
+    }
+
+    /// Whether a word is an amino acid alone, whose nitrogen could form amides.
+    fn has_free_amine(&self, word: NodeId) -> bool {
+        let shop = &self.workshop;
+        let is_plain = self.tree.groups(word).count() == 1;
+        let group = self.tree.main_group(word).filter(|_| is_plain);
+        let group = group.filter(|group| {
+            let data = self.tree.part(*group).group();
+            data.is_some_and(|data| data.kind == GroupKind::AminoAcid)
+        });
+        let fragment = group.and_then(|group| self.fragment(group));
+        fragment.is_some_and(|fragment| {
+            let mut atoms = shop.fragment(fragment).atoms().iter();
+            atoms.any(|atom| {
+                shop.atom(*atom).element == Element::NITROGEN
+                    && shop.substitutable_hydrogens(*atom) > 0
+            })
+        })
     }
 
     /// Makes rings between the acid sites that the name pairs, as in `1,2:3,4-dianhydride`.

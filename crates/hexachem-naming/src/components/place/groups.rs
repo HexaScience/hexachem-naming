@@ -39,6 +39,10 @@ pub(in crate::components) fn draw_group(
         let site = at_rank(shop, fragment, *rank)?;
         shop.fragment_mut(fragment).acid_sites.push(site);
     }
+    if has_usual_configuration(data.kind, &draft.tree.node(node).text) {
+        let atoms = draft.workshop.fragment(fragment).atoms();
+        draft.assumed.extend(atoms);
+    }
     greek::label(draft, node, fragment, vocabulary, budget)?;
 
     let shop = &mut draft.workshop;
@@ -53,6 +57,12 @@ pub(in crate::components) fn draw_group(
         }
     }
     Ok(())
+}
+
+/// Whether a table holds the most usual form of a compound with several. `Proline` stands for the
+/// L form and for all of them, and muconic acid has three forms with names of their own.
+fn has_usual_configuration(kind: GroupKind, text: &str) -> bool {
+    kind == GroupKind::AminoAcid || text == "mucon"
 }
 
 /// The atom at a place that a table names.
