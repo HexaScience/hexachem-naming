@@ -207,6 +207,15 @@ impl System<'_> {
         let level = std::mem::take(&mut self.level);
         let components = self.copies(prefix)?;
         self.level = level;
+        let positions = self.positions;
+        let has_one_place = joints.is_empty()
+            && prefix.count == 2
+            && components
+                .iter()
+                .all(|one| one.is_uniform(self.shop, &self.joints))
+            && self
+                .target()?
+                .has_one_place_for_two(self.shop, &self.joints, self.budget)?;
         let mut joints = joints.into_iter();
         let mut last = None;
         for (rank, mut component) in components.into_iter().enumerate() {
@@ -218,6 +227,9 @@ impl System<'_> {
                 self.fuse_sides(&component, &[], &target, None)?;
             }
             last = Some(component);
+        }
+        if has_one_place {
+            self.positions = positions;
         }
         self.level += 1;
         self.scope.retain(|level, _| *level < self.level);
