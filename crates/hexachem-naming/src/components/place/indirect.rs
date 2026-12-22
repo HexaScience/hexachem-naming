@@ -272,9 +272,14 @@ fn move_suffix(
 }
 
 /// The same for the ring of a spiro name, where every place is in the ring. False when there are
-/// not enough parts that need one.
-pub(in crate::components) fn give_to_features(tree: &mut Tree, node: NodeId) -> bool {
-    let features = features_behind(tree, node);
+/// not enough parts that need one. `parts` are those of the ring.
+pub(in crate::components) fn give_to_features(
+    tree: &mut Tree,
+    node: NodeId,
+    parts: &[NodeId],
+) -> bool {
+    let mut features = features_behind(tree, node);
+    features.retain(|feature| parts.contains(feature));
     let at = positions(tree, node).unwrap_or_default().to_vec();
     if at.is_empty() || features.len() < at.len() {
         return false;

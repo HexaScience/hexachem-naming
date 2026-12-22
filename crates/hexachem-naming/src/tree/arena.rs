@@ -178,6 +178,31 @@ impl Tree {
         Ok(())
     }
 
+    /// Puts a new node in the place of a row of siblings, which it holds from then on. One step
+    /// for the whole row: to move them one by one takes a search through all siblings for each.
+    pub(crate) fn wrap(
+        &mut self,
+        [first, last]: [NodeId; 2],
+        node: Node,
+    ) -> Result<NodeId, Refusal> {
+        let parent = self.parent(first).ok_or_else(misplaced)?;
+        let place = |id| self.children(parent).iter().position(|child| *child == id);
+        let (start, end) = place(first).zip(place(last)).ok_or_else(misplaced)?;
+        if start > end {
+            return Err(misplaced());
+        }
+        let holder = self.add(node);
+        let children = &mut self.place_mut(parent).children;
+        let row: Vec<_> = children.splice(start..=end, [holder]).collect();
+        for child in &row {
+            self.place_mut(*child).parent = Some(holder);
+        }
+        let place = self.place_mut(holder);
+        place.parent = Some(parent);
+        place.children = row;
+        Ok(holder)
+    }
+
     /// Takes a node with all it holds out of the tree. It can be put back later.
     pub(crate) fn detach(&mut self, node: NodeId) {
         if let Some(parent) = self.place_mut(node).parent.take() {
@@ -307,6 +332,22 @@ mod tests {
         tree.replace(ids[0], ids[1]).unwrap();
         assert_eq!(texts(&tree, Tree::root()), ["b", "c"]);
         assert_eq!(tree.parent(ids[0]), None);
+    }
+
+    #[test]
+    fn a_row_of_siblings_gets_a_part_around_it() {
+        let (mut tree, ids) = row(&["a", "b", "c", "d"]);
+        let holder = tree.wrap([ids[1], ids[2]], hyphen("holder")).unwrap();
+        assert_eq!(texts(&tree, Tree::root()), ["a", "holder", "d"]);
+        assert_eq!(texts(&tree, holder), ["b", "c"]);
+        assert_eq!(tree.parent(holder), Some(Tree::root()));
+        assert_eq!(tree.parent(ids[2]), Some(holder));
+        // The wrong order, two parents, and the whole name.
+        let refused = Err(misplaced());
+        assert_eq!(tree.wrap([ids[3], ids[0]], hyphen("")), refused);
+        assert_eq!(tree.wrap([ids[0], ids[1]], hyphen("")), refused);
+        assert_eq!(tree.wrap([Tree::root(), Tree::root()], hyphen("")), refused);
+        assert_eq!(texts(&tree, Tree::root()), ["a", "holder", "d"]);
     }
 
     #[test]

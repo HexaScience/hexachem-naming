@@ -3,6 +3,7 @@
 //! The order matters: many steps look at what an earlier one has moved or labelled. The comment
 //! of a step in its own module names the method of `ComponentProcessor`.
 
+use super::clean::clean;
 use super::pending;
 use super::place::parts::{children, is_suffix, is_unit, refused};
 use super::place::{
@@ -25,21 +26,13 @@ use crate::tree::word_rules::{WordKind, WordRule};
 use crate::vocabulary::Vocabulary;
 
 /// Gives each group of the tree its fragment, with suffixes, rings and positions.
+/// `ComponentGenerator.processParse`, then `ComponentProcessor.processParse`
 pub(crate) fn resolve(
     draft: &mut Draft,
     vocabulary: &Vocabulary,
     budget: &mut Budget,
 ) -> Result<(), Refusal> {
-    pending::clean(draft, vocabulary, budget)?;
-    process(draft, vocabulary, budget)
-}
-
-/// The part of [`resolve`] behind the cleaning of the tree. `ComponentProcessor.processParse`
-pub(super) fn process(
-    draft: &mut Draft,
-    vocabulary: &Vocabulary,
-    budget: &mut Budget,
-) -> Result<(), Refusal> {
+    clean(&mut draft.tree, vocabulary, budget)?;
     let tree = &draft.tree;
     let inside = tree.descendants(Tree::root());
     let words: Vec<_> = inside

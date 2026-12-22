@@ -44,7 +44,7 @@ pub(super) fn settle_component(
         .filter(|id| positions(&draft.tree, **id).is_some())
         .last();
     if let Some(at) = last.copied() {
-        give_to_features(&mut draft.tree, at);
+        give_to_features(&mut draft.tree, at, parts);
     }
     use_suffixes(draft, parts, vocabulary, budget)?;
     use_features(draft, parts, budget)

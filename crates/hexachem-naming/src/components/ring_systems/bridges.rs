@@ -6,8 +6,10 @@ use crate::components::place::parts::{
     children, is_group, multiplier, next_of, positions, refused,
 };
 use crate::draft::Draft;
-use crate::fragment::fragments::FragmentKind;
+use crate::fragment::atoms::AtomId;
+use crate::fragment::fragments::{FragmentId, FragmentKind};
 use crate::locant::Locant;
+use crate::molecule::BondOrder;
 use crate::notation::draw;
 use crate::reading::Refusal;
 use crate::rings::bridges::{Bridge, add_bridge, bridgeheads, number_bridges};
@@ -53,21 +55,42 @@ fn add(
         return Ok(Vec::new());
     };
     let structure = structure.clone();
-    let Some(pairs) = take_positions(draft, node)? else {
-        // OPSIN takes any two atoms, and says that the name is ambiguous.
-        return Err(refused("a bridge over a ring has no positions"));
-    };
     let ring = draft.fragment_of(ring)?;
+    let heads = if let Some(pairs) = take_positions(draft, node)? {
+        let pairs = pairs.iter();
+        pairs
+            .map(|pair| bridgeheads(&draft.workshop, ring, pair))
+            .collect::<Result<Vec<_>, _>>()?
+    } else {
+        vec![choose_bridgeheads(draft, ring, budget)?]
+    };
     let kind = FragmentKind::Other;
     let mut bridges = Vec::new();
-    for pair in pairs {
+    for ends in heads {
         let shop = &mut draft.workshop;
         let bridge = draw::fragment(shop, kind, &structure, &Labels::None, budget)?;
-        let ends = bridgeheads(shop, ring, &pair)?;
         bridges.push(add_bridge(shop, bridge, ends)?);
     }
     draft.tree.detach(node);
     Ok(bridges)
+}
+
+/// Two atoms side by side, for a bridge without positions as in `epoxybenzene`.
+fn choose_bridgeheads(
+    draft: &mut Draft,
+    ring: FragmentId,
+    budget: &mut Budget,
+) -> Result<[AtomId; 2], Refusal> {
+    let atoms = draft
+        .workshop
+        .atoms_for_one(ring, BondOrder::Single, budget)?;
+    let first = atoms.first().copied();
+    let first = first.ok_or_else(|| refused("a ring has no place for its bridge"))?;
+    if draft.workshop.is_ambiguous(&atoms, 1, budget)? {
+        let title = draft.title_of(ring);
+        draft.doubt(format!("the place of the bridge on {title}"));
+    }
+    Ok([first, draft.place_beside(first, budget)?])
 }
 
 /// The two positions of each bridge. `None` when the name does not give them.

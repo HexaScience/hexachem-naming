@@ -189,23 +189,24 @@ fn join_neighbours(
     let (Some(before), Some(after)) = (before, after) else {
         return Err(refused("a spiro name needs a ring on each side"));
     };
+    let is_spiro = |id: &NodeId| matches!(tree.part(*id), Part::PolySpiro(_));
+    let behind = tree.siblings_after(node).take_while(|id| !is_spiro(id));
+    let behind: Vec<_> = behind.collect();
+    if place == 1 {
+        // A later term finds this side settled.
+        let mut front: Vec<_> = tree.siblings_before(node).collect();
+        front.reverse();
+        settle_component(draft, &front, vocabulary, budget)?;
+    }
+    let ring = draft.fragment_of(after)?;
+    prime_ring(&mut draft.workshop, ring, place);
+    // The position in `cyclohexanespiro-3'-cyclohexene` is that of the double bond.
+    settle_component(draft, &behind, vocabulary, budget)?;
+    let tree = &draft.tree;
     let at_front = tree.previous_sibling(node);
     let at_front = at_front.filter(|id| positions(tree, *id).is_some());
     let at_back = tree.next_sibling(node);
     let at_back = at_back.filter(|id| positions(tree, *id).is_some());
-    let is_spiro = |id: &NodeId| matches!(tree.part(*id), Part::PolySpiro(_));
-    // The ring before was settled with the term before it.
-    let front = tree
-        .siblings_before(node)
-        .filter(|_| place == 1)
-        .chain(tree.siblings_after(node).take_while(|id| !is_spiro(id)));
-    let beside: Vec<_> = front
-        .filter(|id| Some(*id) != at_front && Some(*id) != at_back)
-        .collect();
-    settle_component(draft, &beside, vocabulary, budget)?;
-
-    let ring = draft.fragment_of(after)?;
-    prime_ring(&mut draft.workshop, ring, place);
     let old = draft.fragment_of(before)?;
     let old = shared_atom(draft, old, at_front, before, budget)?;
     let new = shared_atom(draft, ring, at_back, after, budget)?;

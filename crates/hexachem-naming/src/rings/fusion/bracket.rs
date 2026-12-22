@@ -65,10 +65,16 @@ impl Joint {
             numbers(digits)?
         };
         let base = letters.trim_end_matches('\'');
+        let primes = letters.len() - base.len();
+        // `b'c'` is the same as `bc'`.
+        let mark = letters.get(base.len()..).unwrap_or_default();
+        let plain = base.replace('\'', "");
+        let marked: String = plain.chars().map(|side| format!("{side}{mark}")).collect();
+        let base = if marked == letters { &plain } else { base };
         Ok(Self::Sides {
             numbers,
             sides: sides(base)?,
-            primes: letters.len() - base.len(),
+            primes,
         })
     }
 }

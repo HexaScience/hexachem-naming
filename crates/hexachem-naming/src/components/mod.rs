@@ -5,6 +5,7 @@
 //! Which groups make one ring system is found in [`ring_systems`].
 //! [`pending`] holds the calls to the steps that other modules do.
 
+mod clean;
 mod pending;
 mod place;
 mod ring_systems;

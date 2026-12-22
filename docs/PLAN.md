@@ -96,6 +96,29 @@ Where we differ from OPSIN on purpose:
 - Isotopes are compared with the atomic weight of the element, so 11C is lower than C. A mass number too near to that weight is refused.
 - With two neighbours outside of a ring at an atom, only these two are compared for `cis` and `trans`. OPSIN compares all four, and fails when both ways around the ring are alike.
 
+### What package F leaves to others
+
+`components::clean::clean` does all steps of `ComponentGenerator.processParse` on a `Tree`, in the order of OPSIN. No atom is made: rings of chains get a structure as a text, which `notation` draws later. These parts stay as the name writes them, as in OPSIN:
+
+- the terms of fused rings, spiro components, phanes, sugar linkages and isotopes: `WrittenFusion`, `WrittenSpiroLocants`, `WrittenPhaneLocants`, `WrittenLinkage`, `WrittenIsotopes`, and the sets of positions in `WrittenLocantSets`, whose text then has each position in its normal form;
+- a multiplied infix with two meanings, as in `ethanedithioic`. The multiplier and the infix stay in the tree, and the suffix holds the infix once. The number of suffixes that the group can take decides, so package H does;
+- `r-1,t-2,c-4-`: the term stays, and its positions follow as `Locants`;
+- `alpha` and `beta` in front of a sugar are `Locants`. With a number, as in `3beta`, or in a bracket they are a `StereoTerm::Face`.
+
+The rings of `cyclo`, von Baeyer and spiro names are texts on the tree here. `rings/` has the same three steps on fragments, from before this package. Only one of the two is needed: whoever joins the steps takes the texts, or removes the three steps from `steps.rs`.
+
+The test `components/clean/corpus.rs` cleans every tree of the 1,466 names. Each name keeps at least one. It does not say that the one that is left is right.
+
+`rac-` or `rel-` in front of a bracket changes the certainty of the terms in it. Alone, or as `(+/-)`, they are a term for the whole compound. The number of the group of centres is still open. `EZ`, `E*` and `EorZ` are `StereoTerm::OpenDoubleBond`.
+
+Where we differ from OPSIN on purpose:
+
+- A ring number is used again once its ring is closed, and a system with more than 99 open rings is refused. OPSIN writes `%100`, which means ring 10 and ring 0.
+- `cyclo`, bicycles and spiro systems need a chain without branches, and a spiro system needs equal atoms. OPSIN counts side chains into the ring, and writes carbon for every atom of a spiro system.
+- Brackets wait in a list, so their depth takes no stack. A bracket that opens in one word and closes in another is refused.
+- An element that Hantzsch-Widman names do not know is refused in a chain of two elements in turn. OPSIN fails there with an error of its own.
+- `3a-N`, primes behind a capital letter and superscripts with other elements than nitrogen have one normal form.
+
 ### What the core of package J leaves to others
 
 The core is written in `rings/`, before package E, because it needs only fragments: fused systems and their numbers, benzo rings, Hantzsch-Widman rings, von Baeyer and spiro descriptors, rings that share an atom, bridges, rows of equal rings, phanes, and the texts of hydrocarbon families. Each function takes fragments that are already drawn, and the pieces of the name as text or as positions.
