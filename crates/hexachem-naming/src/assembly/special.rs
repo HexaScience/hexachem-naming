@@ -96,10 +96,30 @@ impl Draft {
         if is_metal || becomes_oxo || is_nitrogen && used == 4 && is_exact {
             self.workshop.atom_mut(oxido).neutralise();
             self.workshop.bond_mut(bond).order = BondOrder::Double;
+        } else if used == 3 && self.is_amide_ion(other) {
+            self.workshop.atom_mut(other).conjugation = Conjugation::None;
         } else if is_nitrogen && (used == 3 && is_pending || used == 4) {
             // `N-oxidopyridine`
             self.workshop.atom_mut(other).add_charge(1, 1);
         }
+    }
+
+    /// `4-oxido-1-oxoquinoxalin-1-ium`: the name gives the charge at 1, and the other atoms of the
+    /// ring can pair without the nitrogen at 4. OPSIN adds a charge and a hydrogen.
+    fn is_amide_ion(&self, nitrogen: AtomId) -> bool {
+        let shop = &self.workshop;
+        let fragment = shop.atom(nitrogen).fragment();
+        let atoms = shop.fragment(fragment).atoms().iter().copied();
+        let has_charge = atoms.clone().any(|atom| {
+            let data = shop.atom(atom);
+            atom != nitrogen && data.element == Element::NITROGEN && data.charge > 0
+        });
+        let has_double = |atom: AtomId| {
+            let mut bonds = shop.atom(atom).bonds().iter();
+            bonds.any(|bond| shop.bond(*bond).order == BondOrder::Double)
+        };
+        let waiting = atoms.filter(|atom| shop.is_pending(*atom) && !has_double(*atom));
+        shop.is_pending(nitrogen) && has_charge && waiting.count() % 2 == 1
     }
 
     /// The sulfur of an amino acid with three bonds, as in S-adenosylmethionine.

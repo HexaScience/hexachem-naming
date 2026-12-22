@@ -201,3 +201,12 @@ fn one_group_on_the_sulfur_of_a_ring_gives_a_doubt() {
     certain("1,1-dimethylthiane");
     certain("1-methylthian-1-ium");
 }
+
+#[test]
+fn oxido_beside_a_written_charge_makes_no_second_one() {
+    assert_same(
+        "4-oxido-1-oxoquinoxalin-1-ium",
+        "4-oxidanidyl-1-oxoquinoxalin-1-ium",
+    );
+    assert_same("1-oxidopyridine", "1-oxidopyridin-1-ium");
+}
