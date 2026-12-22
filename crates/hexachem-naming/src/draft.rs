@@ -2,7 +2,7 @@
 
 use crate::fragment::Workshop;
 use crate::reading::Doubt;
-use crate::tree::Tree;
+use crate::tree::arena::Tree;
 
 /// The tree of a name and the fragments that it has given so far.
 ///

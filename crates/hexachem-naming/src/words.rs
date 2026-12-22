@@ -2,7 +2,7 @@
 
 use crate::budget::Budget;
 use crate::reading::{Refusal, Stage};
-use crate::tree::Tree;
+use crate::tree::arena::Tree;
 use crate::vocabulary::Vocabulary;
 
 /// Every way to understand the text, the most likely one first. The list is never empty.
