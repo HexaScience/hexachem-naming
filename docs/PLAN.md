@@ -55,6 +55,8 @@ Package A is written, and its types are in `tree/`, `fragment/`, `draft` and `lo
 - The next group is searched across words, and the one before it only inside its word rule. OPSIN does the same.
 - `Workshop` never labels an atom, places a double bond or writes a hydrogen by itself. These rules are about names, and belong to E, G and L.
 - The right-handed and left-handed terms of an axis, such as `(M)` and `(Ra)`, have a `Part`. `Molecule` cannot hold them, and OPSIN leaves them out of its InChI. Package M has to refuse them or give a doubt.
+- `notation::draw::fragment` makes the atoms in the order of the text, so an `AtomRank` finds them. Some ranks of the tables name an atom that `addGroup` adds, as the 7 of `picolin`: make the added atoms directly after the group, before anything else.
+- A ring number has at most two digits: `%100` is the ring 10 and the ring 0, as in OPSIN. Who writes the text of a large ring system has to use the numbers again or refuse.
 - Not taken along, because the answer has no place for them: polymers, homology groups, bonds with an unclear end, and OPSIN's own numbers for atoms in its output.
 
 ## The kernel
@@ -161,7 +163,7 @@ What each package delivers, and how it is proved:
 
 - **A.** Types that the others only read or call: a `Part` for every kind of token, the arena operations, the valence table, rings. Proof: unit tests with small molecules, and a full walk of a tree with 10,000 nested brackets on a small stack.
 - **B.** `Vocabulary::load` and a grammar that says which symbols may follow. Proof: every table loads, the counts of tokens equal those of the XML, and a list of accepted and refused token rows taken from OPSIN's tests. Speed and memory as above.
-- **C.** `notation::fragment(text)`. Proof: every SMILES of the tables is read, and its valences are right.
+- **C.** `notation::draw::fragment`, which adds the fragment of a table text to the workshop with its labels. Proof: every SMILES of the tables is read, and its valences are right.
 - **D.** Trees from a text. Proof: OPSIN's tests of the parser and of the word rules, and a tree for every name of the corpus. This is the first number of the project that covers all 1,466 names.
 - **E.** The first milestone, below.
 - **F to M.** The families of the next table turn green.
