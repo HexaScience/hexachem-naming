@@ -69,8 +69,13 @@ impl Joint {
         // `b'c'` is the same as `bc'`.
         let mark = letters.get(base.len()..).unwrap_or_default();
         let plain = base.replace('\'', "");
-        let marked: String = plain.chars().map(|side| format!("{side}{mark}")).collect();
-        let base = if marked == letters { &plain } else { base };
+        let sides_with_marks = letters.split_inclusive(mark);
+        let is_marked_each = !mark.is_empty()
+            && sides_with_marks.clone().count() == plain.len()
+            && sides_with_marks
+                .zip(plain.chars())
+                .all(|(one, side)| one.strip_prefix(side) == Some(mark));
+        let base = if is_marked_each { &plain } else { base };
         Ok(Self::Sides {
             numbers,
             sides: sides(base)?,
@@ -136,6 +141,9 @@ mod tests {
             Ok(by_sides(&["1", "2", "3"], 3, 2, 0))
         );
         assert_eq!(Joint::read("e"), Ok(by_sides(&[], 4, 1, 0)));
+        for text in ["4,5-bc'", "4,5-b'c'"] {
+            assert_eq!(Joint::read(text), Ok(by_sides(&["4", "5"], 1, 2, 1)));
+        }
         let numbers_only = Joint::Sides {
             numbers: locants(&["4", "5"]),
             sides: None,
