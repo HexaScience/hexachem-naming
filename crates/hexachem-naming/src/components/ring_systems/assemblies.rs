@@ -43,6 +43,7 @@ fn build_one(
     let ring_node = ring_node.ok_or_else(|| refused("a row of rings has no ring"))?;
     let joints = take_joints(&mut draft.tree, node, count)?;
     let parts = take_component(draft, node, ring_node, joints.is_empty(), count);
+    refuse_root_with_end(&draft.tree, node, &parts)?;
     use_suffixes(draft, &parts, vocabulary, budget)?;
     let ring = draft.fragment_of(ring_node)?;
     // The open end of `bicyclohexanylidene` says how the rings are joined, and also where when no
@@ -169,6 +170,26 @@ fn take_component(
         parts.push(part);
     }
     parts
+}
+
+/// The main part of a name has no ending such as `-yl`, except one that joins the rings. So the
+/// bracket of `4-(2,2'-bithiophen-5-yl)butanoic acid` is around a substituent.
+///
+/// The end of `determineElementsToResolveIntoRingAssembly`. OPSIN does not look at a ring in a
+/// bracket of its own, as in `bi(cyclohexyl)`.
+fn refuse_root_with_end(tree: &Tree, node: NodeId, parts: &[NodeId]) -> Result<(), Refusal> {
+    let unit = tree.parent(node);
+    let is_root = unit.is_some_and(|unit| *tree.part(unit) == Part::Root);
+    let mut others = tree.siblings_after(node).filter(|id| !parts.contains(id));
+    let has_end = others.any(|id| {
+        let suffix = tree.part(id).suffix();
+        suffix.is_some_and(|suffix| suffix.kind == SuffixKind::Inline)
+    });
+    if is_root && has_end {
+        let reason = "a row of rings with an ending such as -yl is no main part";
+        return Err(refused(reason));
+    }
+    Ok(())
 }
 
 /// The bracket around `[2,2'-bipyridin]`.
