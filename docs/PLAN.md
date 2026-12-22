@@ -74,6 +74,14 @@ Who draws the fragment of a metal has to set `Fragment::usual_oxidation` to the 
 
 Differences from OPSIN: `oxa` or `deoxy` prefixes of several kinds without positions are used in the order of the name, where OPSIN follows a hash map. Polymers are refused.
 
+These names are read in another way, or get a doubt, where OPSIN says nothing:
+
+- `oxido` on a nitrogen of a ring makes no second charge when the name gives one at another nitrogen and the rest of the ring can pair.
+- Ions that do not cancel, or a metal beside a whole acid, give a doubt. `trizinc diphosphate` is two phosphates, because that fits the metal.
+- A cation written with `ium` beside a halide or a sulfonate is a salt, not an acid halide or an ester. An amine with an alcohol gives a doubt, because it forms both.
+- The anhydride of a plain amino acid gives a doubt, because the name is also used for the cyclic dipeptide.
+- A hydrogen of a ring that neither the name nor a nitrogen decides gives a doubt when the ring is joined, and so does one group on the sulfur of a ring without `lambda` or a charge.
+
 ### What package M gives to the others
 
 The package is written: equivalent atoms, centres and priorities in `fragment/symmetry`, the text of an isotope term in `tree/isotopes`, and the terms on given fragments in `stereo`. Priorities are not in `stereo`, as first planned, because the missing spaces and unclear names of package G and the hydrogens of package L ask the same questions, and may not use a later module. Isotopes are in `tree` because suffixes and `assembly` both read them.
@@ -100,6 +108,8 @@ Where we differ from OPSIN on purpose:
 - Two branches that are alike so far are read one after the other for the CIP rules, the higher one to its end. OPSIN reads both together, and then puts phenyl before some alkenyl groups.
 - A direction of rotation such as `(+)` gives a doubt, because the structure does not say it.
 - `cis` or `trans` beside `R` or `S` is checked against these centres. OPSIN gives it to another ring without configurations. When it does not say which neighbours it compares, it is left out with a doubt; OPSIN refuses the name.
+- `cis` that could be about a double bond, before a word with a ring whose configurations are given, gives a doubt. OPSIN takes the double bond.
+- An amino acid without `D` or `L`, and muconic acid without its double bonds, get the usual configuration and a doubt. OPSIN says nothing.
 
 ### What package F leaves to others
 
@@ -142,6 +152,12 @@ Where we differ from OPSIN on purpose:
 - `113C` is `1-13C`. OPSIN writes an atom of the mass 113.
 - A ring in a phane with a double bond or a hydrogen of its own, such as `cyclohex-2-ena`, is refused, and so is a phane without rings. OPSIN passes over such a part, and the double bond goes into the large ring.
 - Only a number between the places of a ring and the ring counts the rings. OPSIN also takes one in front of the places.
+- A part before `oximino` is on its oxygen, and a position before `sulfanilyl` is where it binds. OPSIN puts both on another atom.
+- `capryloxy` gives a doubt, because the name is used for the acids with 8 and with 10 carbon atoms.
+- `dihydroselenochromene` has two more hydrogens. OPSIN reads two `hydroseleno` groups on a chromene.
+- `1-N'` stays the second nitrogen when the first one has a group. OPSIN counts again.
+- Indicated hydrogens and `ide` of porphyrin say which nitrogens have a hydrogen. `porphyrin-21,24-diide` has the other two on opposite nitrogens.
+- `benzo[b][1]benzazepine` and the like give a doubt: by FR-5.4 the nitrogen is 5, but the programs that write this form count in the other direction and call it 11.
 
 ### What the core of package J leaves to others
 
@@ -266,7 +282,7 @@ Three things of the trees that package D writes:
 It is in the code already, and it is small: `NameReader::new`, `NameReader::read`, `Options`, and the answer.
 
 - `Reading::Certain`, `Reading::Doubtful` with its doubts, `Reading::Refused` with its reason. There is no function that gives a structure and hides a doubt.
-- Doubts are the two warnings of OPSIN: the name is ambiguous, or a stereo term was left out.
+- Doubts are the two warnings of OPSIN, that the name is ambiguous or that a stereo term was left out, and a third one: the name does not say a configuration, and the usual one was taken.
 - `Limits`: 2,048 bytes, 10,000,000 units of work, 4,096 atoms. One budget serves all trees of a name.
 - The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. The walk of `tree` does that, and package N tests it with a thread of 1 MB.
 - `Molecule::free_valences` lists the open ends that `Radicals::Accept` lets through. OPSIN's tests need them.
