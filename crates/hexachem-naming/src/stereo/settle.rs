@@ -1,10 +1,10 @@
 //! Brings the configurations of the tables up to date with the atoms that were joined since.
 
-use super::turns::with_lone_pair;
 use crate::budget::Budget;
 use crate::fragment::atoms::{AtomId, Place};
 use crate::fragment::symmetry::ranking::Ranking;
 use crate::fragment::symmetry::surroundings::Surroundings;
+use crate::fragment::turns::with_lone_pair;
 use crate::fragment::workshop::Workshop;
 use crate::reading::Refusal;
 

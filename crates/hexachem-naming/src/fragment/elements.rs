@@ -119,6 +119,18 @@ pub(crate) fn electronegativity(element: Element) -> Option<u16> {
     Some(row.1)
 }
 
+/// Whether two elements share electrons, and do not form a salt or a metal.
+/// `FragmentTools.isCovalent`
+pub(crate) fn is_covalent(one: Element, other: Element) -> bool {
+    let both = electronegativity(one).zip(electronegativity(other));
+    both.is_some_and(|(one, other)| {
+        // Half of the sum is at least 1.6, and the difference less than 1.76 times this half
+        // minus 3.03. In hundredths there is nothing to round.
+        let sum = u32::from(one) + u32::from(other);
+        sum >= 320 && 100 * u32::from(one.abs_diff(other)) + 30_300 < 88 * sum
+    })
+}
+
 /// The place of an element in ring names: 0 for fluorine, which is named first, and more for each
 /// one after it. `None` for carbon and the metals. `getHwpriority`, which counts the other way.
 pub(crate) fn ring_priority(element: Element) -> Option<usize> {
@@ -147,5 +159,23 @@ mod tests {
         assert_eq!(ring_priority(Element::CARBON), None);
         assert_eq!(electronegativity(oxygen), Some(344));
         assert_eq!(electronegativity(Element::from_symbol("Og").unwrap()), None);
+    }
+
+    #[test]
+    fn a_metal_and_a_halogen_form_a_salt() {
+        let pairs = [
+            ("C", "Cl", true),
+            ("Ag", "O", true),
+            ("Hg", "Cl", true),
+            ("Na", "Cl", false),
+            ("Al", "Cl", false),
+            ("Na", "Mg", false),
+            ("He", "Cl", false),
+        ];
+        for (one, other, expected) in pairs {
+            let element = |symbol| Element::from_symbol(symbol).unwrap();
+            let found = is_covalent(element(one), element(other));
+            assert_eq!(found, expected, "{one} {other}");
+        }
     }
 }
