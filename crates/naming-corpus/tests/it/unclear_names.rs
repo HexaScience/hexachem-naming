@@ -44,6 +44,11 @@ fn a_position_1_that_two_parts_share_is_about_the_carbon() {
 }
 
 #[test]
+fn a_hydrogen_that_the_name_leaves_out_is_on_nitrogen() {
+    assert_same("4-quinolone", "1H-quinolin-4-one");
+}
+
+#[test]
 fn cis_beside_configurations_is_about_the_same_ring() {
     assert_same(
         "cis-(1S,3R)-3-(2-methylcyclopropyl)cyclopentan-1-ol",
