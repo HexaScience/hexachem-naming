@@ -25,6 +25,8 @@ match reader.read("2-methylpropane", &Options::default()) {
 
 A wrong structure is worse than a refusal, so an unclear name never gives a plain answer. The library does not panic, and the length, the work and the size of the structure have limits.
 
+It also reads salts as PubChem writes them, with semicolons: `disodium;sulfate`. The parts are taken as written. A mixture such as `ethane;toluene` is refused, and charges that do not cancel or a metal without its bonds give a doubt ([decision 0007](docs/decisions/0007-salts-with-semicolons.md)).
+
 Make one `NameReader` and keep it: loading the tables takes about 0.1 s, and half of the names are read in about 0.1 ms. Several threads can share it.
 
 A `Molecule` has atoms, bonds with alternating double bonds, charges, isotopes and configurations, but no coordinates. `to_smiles` writes all of it, or says what SMILES cannot hold, such as a racemic centre.

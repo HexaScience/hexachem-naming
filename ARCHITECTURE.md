@@ -27,6 +27,8 @@ the first tree without a doubt gives the answer
 5. `stereo` places the configurations.
 6. `reader` runs 3 to 5 on each tree. It takes the first structure without a doubt, else the first structure with its doubts, else the first reason to refuse.
 
+A name such as `disodium;sulfate` goes through 2 to 6 once for each part, and `salts` puts the molecules side by side.
+
 This order is the one of OPSIN, and so is the order of the steps inside 3 and 4. It decides what a name means, so it is not changed for style.
 
 ## Modules
@@ -56,6 +58,7 @@ A module may use only the modules above it in this table. `make arch` checks it,
 | `components` | The order of the steps between a tree and its fragments |
 | `assembly` | The bonds between fragments, one rule for each word rule, the charges, and the check of the finished `Molecule` |
 | `stereo` | The configurations that the terms of a name ask for, and the finished `Molecule` |
+| `salts` | Salts written with semicolons, as `disodium;sulfate`: where the parts end, what is a salt and what a mixture, and the doubts about charges and metals |
 | `reader` | `NameReader`: the stages in order, and the choice between trees |
 
 ## Rules and the check behind each one

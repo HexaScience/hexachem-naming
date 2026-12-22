@@ -3,7 +3,7 @@
 use thiserror::Error;
 
 use super::element::Element;
-use super::stereo::{Centre, DoubleBond, Neighbour};
+use super::stereo::{Centre, DoubleBond, Neighbour, StereoGroup};
 
 /// The place of an atom in [`Molecule::atoms`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -122,6 +122,53 @@ impl Molecule {
             return Err(InvalidMolecule::BondToItself(bond.ends[0]));
         }
         Ok(Self { parts })
+    }
+
+    /// The atoms, whose data may change. The bonds and the number of atoms stay.
+    pub(crate) fn atoms_mut(&mut self) -> &mut [Atom] {
+        &mut self.parts.atoms
+    }
+
+    /// Puts another molecule behind this one, without a bond between them.
+    pub(crate) fn add(&mut self, other: Self) {
+        let shift = self.parts.atoms.len();
+        let atom = |AtomIndex(place)| AtomIndex(place + shift);
+        let numbers = self.parts.centres.iter().map(|centre| match centre.group {
+            StereoGroup::Absolute => 0,
+            StereoGroup::Racemic(number) | StereoGroup::Relative(number) => number + 1,
+        });
+        let groups = numbers.max().unwrap_or_default();
+        let group = |group| match group {
+            StereoGroup::Absolute => StereoGroup::Absolute,
+            StereoGroup::Racemic(number) => StereoGroup::Racemic(number + groups),
+            StereoGroup::Relative(number) => StereoGroup::Relative(number + groups),
+        };
+        let parts = other.parts;
+        self.parts.atoms.extend(parts.atoms);
+        self.parts.bonds.extend(parts.bonds.iter().map(|bond| Bond {
+            ends: bond.ends.map(atom),
+            order: bond.order,
+        }));
+        let centres = parts.centres.iter().map(|centre| Centre {
+            atom: atom(centre.atom),
+            neighbours: centre.neighbours.map(|place| match place {
+                Neighbour::Atom(neighbour) => Neighbour::Atom(atom(neighbour)),
+                Neighbour::Implicit => Neighbour::Implicit,
+            }),
+            turn: centre.turn,
+            group: group(centre.group),
+        });
+        self.parts.centres.extend(centres);
+        let double_bonds = parts.double_bonds.iter().map(|bond| DoubleBond {
+            path: bond.path.map(atom),
+            side: bond.side,
+        });
+        self.parts.double_bonds.extend(double_bonds);
+        let free = parts.free_valences.iter().map(|free| FreeValence {
+            atom: atom(free.atom),
+            order: free.order,
+        });
+        self.parts.free_valences.extend(free);
     }
 
     /// The atoms, in the order in which the name builds them.

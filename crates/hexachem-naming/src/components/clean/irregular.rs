@@ -13,7 +13,7 @@ use super::suffixes::need_acid;
 use super::sugars::open_sugar;
 use crate::budget::Budget;
 use crate::reading::Refusal;
-use crate::tree::arena::{Node, NodeId, Tree};
+use crate::tree::arena::{Node, NodeId, Surroundings, Tree};
 use crate::tree::groups::{GroupKind, GroupSubkind, GroupTrait};
 use crate::tree::part::Part;
 
@@ -121,7 +121,8 @@ fn take_substituents(tree: &mut Tree, node: NodeId) {
 
 /// Whether anything follows in the whole name, also in another word group.
 fn is_followed(tree: &Tree, node: NodeId) -> bool {
-    tree.next_sibling(node).is_some()
+    tree.surroundings == Surroundings::InSalt
+        || tree.next_sibling(node).is_some()
         || tree
             .ancestors(node)
             .any(|above| tree.next_sibling(above).is_some())

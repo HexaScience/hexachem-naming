@@ -16,4 +16,5 @@ mod corpus;
 mod forbidden_calls;
 mod hostile;
 mod misread_names;
+mod salts;
 mod unclear_names;

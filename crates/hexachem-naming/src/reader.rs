@@ -6,8 +6,10 @@ use crate::grammar::Grammar;
 use crate::molecule::Molecule;
 use crate::options::{Options, Radicals};
 use crate::reading::{Doubt, LoadError, Reading, Refusal};
+use crate::salts::{Meaning, Salt};
+use crate::tree::arena::Surroundings;
 use crate::vocabulary::Vocabulary;
-use crate::{assembly, components, stereo, text, words};
+use crate::{assembly, components, salts, stereo, text, words};
 
 /// Reads names. Build it once and keep it: loading the tables is the slow part.
 ///
@@ -33,28 +35,94 @@ impl NameReader {
     }
 
     /// Reads one name.
+    ///
+    /// Semicolons without a space behind them separate the parts of a salt, as `PubChem` writes it:
+    /// `disodium;sulfate`. Each part is read as a name, and nothing is added, multiplied or moved.
     #[must_use]
     pub fn read(&self, name: &str, options: &Options) -> Reading {
-        self.best(name, options).unwrap_or_else(Reading::Refused)
+        self.answer(name, options).unwrap_or_else(Reading::Refused)
+    }
+
+    fn answer(&self, name: &str, options: &Options) -> Result<Reading, Refusal> {
+        let text = text::prepare(name, &options.limits)?;
+        let mut budget = Budget::new(&options.limits);
+        match salts::split(&text) {
+            Some(parts) => self.salt(&parts, options.radicals, &mut budget),
+            None => self.best(&text, Surroundings::Alone, options.radicals, &mut budget),
+        }
+    }
+
+    /// Reads each part by itself, with one budget for all, and puts them side by side.
+    fn salt(
+        &self,
+        parts: &[&str],
+        radicals: Radicals,
+        budget: &mut Budget,
+    ) -> Result<Reading, Refusal> {
+        let mut salt = Salt::default();
+        for (number, text) in (1..).zip(parts) {
+            let as_written = self.part(text, radicals, budget)?;
+            let counted = match salts::counted(text) {
+                Some((count, word)) => match self.part(word, radicals, budget)? {
+                    Ok(one) => Some(one.times(count, budget)?),
+                    Err(_) => None,
+                },
+                None => None,
+            };
+            match (counted, as_written) {
+                (Some(counted), as_written) => salt.add(text, counted, as_written.ok()),
+                (None, Ok(as_written)) => salt.add(text, as_written, None),
+                (None, Err(reason)) => {
+                    return Err(Refusal::InPart {
+                        number,
+                        text: (*text).to_owned(),
+                        reason: Box::new(reason),
+                    });
+                }
+            }
+        }
+        salt.join(budget)
+    }
+
+    /// Reads one part of a salt. A limit ends the whole name, and any other refusal is about the
+    /// part.
+    fn part(
+        &self,
+        text: &str,
+        radicals: Radicals,
+        budget: &mut Budget,
+    ) -> Result<Result<Meaning, Refusal>, Refusal> {
+        if text.is_empty() {
+            return Ok(Err(Refusal::Empty));
+        }
+        match self.best(text, Surroundings::InSalt, radicals, budget) {
+            Ok(Reading::Certain(molecule)) => Ok(Ok(Meaning {
+                molecule,
+                doubts: Vec::new(),
+            })),
+            Ok(Reading::Doubtful { molecule, doubts }) => Ok(Ok(Meaning { molecule, doubts })),
+            Err(refusal @ Refusal::LimitReached(_)) => Err(refusal),
+            Ok(Reading::Refused(reason)) | Err(reason) => Ok(Err(reason)),
+        }
     }
 
     /// The first interpretation without a doubt. Without one, the first that gives a structure,
     /// and without any, the reason that the first one failed.
-    fn best(&self, name: &str, options: &Options) -> Result<Reading, Refusal> {
-        let text = text::prepare(name, &options.limits)?;
-        let mut budget = Budget::new(&options.limits);
+    fn best(
+        &self,
+        text: &str,
+        surroundings: Surroundings,
+        radicals: Radicals,
+        budget: &mut Budget,
+    ) -> Result<Reading, Refusal> {
         let mut doubtful = None;
         let mut reason = None;
-        let trees = words::interpretations(
-            &text,
-            &self.vocabulary,
-            &self.grammar,
-            options.radicals,
-            &mut budget,
-        )?;
-        for tree in trees {
+        let trees =
+            words::interpretations(text, &self.vocabulary, &self.grammar, radicals, budget)?;
+        for mut tree in trees {
+            tree.surroundings = surroundings;
             let mut draft = Draft::new(tree);
-            match self.build(&mut draft, options.radicals, &mut budget) {
+            match self.build(&mut draft, radicals, budget) {
                 Ok(molecule) if draft.doubts.is_empty() => return Ok(Reading::Certain(molecule)),
                 Ok(molecule) => {
                     // The words are clear then, and another interpretation would be worse.
@@ -77,7 +145,10 @@ impl NameReader {
                 }
             }
         }
-        doubtful.ok_or_else(|| reason.unwrap_or(Refusal::Unknown { rest: text }))
+        let unknown = || Refusal::Unknown {
+            rest: text.to_owned(),
+        };
+        doubtful.ok_or_else(|| reason.unwrap_or_else(unknown))
     }
 
     fn build(

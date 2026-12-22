@@ -12,5 +12,6 @@
 
 mod molecule;
 mod refusals;
+mod salts;
 mod simple_names;
 mod smiles;
