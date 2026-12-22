@@ -28,7 +28,7 @@ pub(crate) fn close_chain(
 
 /// The atoms of a chain without branches, whose bonds are all single and lead from each atom to the
 /// next one of the list.
-pub(super) fn straight_chain(
+fn straight_chain(
     shop: &Workshop,
     chain: FragmentId,
     budget: &mut Budget,
@@ -48,19 +48,6 @@ pub(super) fn straight_chain(
     } else {
         Err(broken("only a straight chain can become a ring system"))
     }
-}
-
-/// The atoms of a straight chain after all its bonds were cut.
-pub(super) fn loose_atoms(
-    shop: &mut Workshop,
-    chain: FragmentId,
-    budget: &mut Budget,
-) -> Result<Vec<AtomId>, Refusal> {
-    let atoms = straight_chain(shop, chain, budget)?;
-    for bond in shop.fragment(chain).bonds().to_vec() {
-        shop.remove_bond(bond);
-    }
-    Ok(atoms)
 }
 
 #[cfg(test)]

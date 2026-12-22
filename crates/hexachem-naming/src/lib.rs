@@ -32,16 +32,11 @@ mod options;
 
 mod budget;
 mod draft;
-#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod fragment;
-#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod locant;
-#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod tree;
 
-#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod grammar;
-#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod vocabulary;
 
 mod text;
@@ -49,10 +44,8 @@ mod tokens;
 mod words;
 
 mod components;
-#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod notation;
 mod replacement;
-#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod rings;
 mod suffixes;
 mod sugars;

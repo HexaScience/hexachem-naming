@@ -2,13 +2,10 @@
 
 use crate::draft::Draft;
 use crate::fragment::fragments::FragmentId;
-use crate::reading::{Doubt, Refusal};
+use crate::reading::Doubt;
 use crate::tree::arena::NodeId;
 
-/// A refusal with its reason.
-pub(crate) fn refused(reason: impl Into<String>) -> Refusal {
-    Refusal::Contradiction(reason.into())
-}
+pub(crate) use crate::reading::refused;
 
 impl Draft {
     /// The letters of a part, as `propan`.

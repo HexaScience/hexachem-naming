@@ -17,10 +17,7 @@ pub(crate) enum Positions {
     Assumed,
 }
 
-/// A name whose parts do not fit together, as a refusal that says why.
-pub(super) fn broken(reason: impl Into<String>) -> Refusal {
-    Refusal::Contradiction(reason.into())
-}
+pub(super) use crate::reading::refused as broken;
 
 /// The atom at a position, or the refusal that names the position.
 ///

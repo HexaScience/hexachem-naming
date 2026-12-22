@@ -86,8 +86,9 @@ impl Symbols {
         find(&self.letters, letter)
     }
 
-    /// The letter of the tables, for a message.
-    pub(crate) fn letter(&self, symbol: Symbol) -> Option<char> {
+    /// The letter of the tables.
+    #[cfg(test)]
+    fn letter(&self, symbol: Symbol) -> Option<char> {
         self.letters.get(usize::from(symbol.0)).copied()
     }
 

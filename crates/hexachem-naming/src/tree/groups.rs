@@ -266,6 +266,7 @@ table_enum! {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tree::table_enum::TableValue as _;
 
     #[test]
     fn ranks_count_from_one() {
@@ -277,7 +278,7 @@ mod tests {
     fn a_text_of_the_tables_has_one_variant() {
         let kind = GroupKind::from_table("acidStem");
         assert_eq!(kind, Some(GroupKind::AcidStem));
-        assert_eq!(kind.map(GroupKind::as_table), Some("acidStem"));
+        assert_eq!(kind.map(|kind| kind.as_table()), Some("acidStem"));
         assert_eq!(GroupKind::from_table("acidstem"), None);
     }
 }

@@ -62,6 +62,11 @@ pub enum Refusal {
     NotBuilt(Stage),
 }
 
+/// A name whose parts do not fit together, with the reason.
+pub(crate) fn refused(reason: impl Into<String>) -> Refusal {
+    Refusal::Contradiction(reason.into())
+}
+
 /// What a limit counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum Limit {

@@ -11,7 +11,7 @@ pub(crate) mod isotopes;
 pub(crate) mod part;
 pub(crate) mod suffix_names;
 pub(crate) mod suffixes;
-mod table_enum;
+pub(crate) mod table_enum;
 #[cfg(test)]
 mod table_values;
 pub(crate) mod terms;

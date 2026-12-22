@@ -11,6 +11,7 @@ use crate::tree::arena::Node;
 use crate::tree::groups::{FaceAtom, GroupKind, GroupSubkind};
 use crate::tree::part::Part;
 use crate::tree::suffix_names::SuffixName;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::{
     Axial, BridgeSide, Certainty, ChiralSymbol, CisTrans, DoubleBondSymbol, FaceSide,
     MultiplierKind, StereoTerm, WrittenStereo,

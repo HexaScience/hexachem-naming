@@ -5,14 +5,21 @@
 
 pub(crate) mod assemblies;
 pub(crate) mod bridges;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the skeleton of a phane needs it")
+)]
 pub(crate) mod chains;
 pub(crate) mod fusion;
 pub(crate) mod hantzsch_widman;
 pub(crate) mod hydrocarbons;
 pub(crate) mod numbering;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "components/pending.rs refuses phanes for now")
+)]
 pub(crate) mod phanes;
 pub(crate) mod positions;
 #[cfg(test)]
 mod samples;
 pub(crate) mod spiro;
-pub(crate) mod von_baeyer;

@@ -1,5 +1,14 @@
 //! Enums whose variants are the values of a column in the tables.
 
+/// An enum whose variants are the values of a column in the tables.
+pub(crate) trait TableValue: Sized {
+    /// The variant that the tables write as `text`.
+    fn from_table(text: &str) -> Option<Self>;
+
+    /// The text of the tables, for a message.
+    fn as_table(&self) -> &'static str;
+}
+
 /// Declares an enum together with the texts that the tables of OPSIN use for its variants.
 ///
 /// The vocabulary calls `from_table` while it loads. A text without a variant gives `None`, which
@@ -14,17 +23,15 @@ macro_rules! table_enum {
             $($(#[$note])* $variant,)+
         }
 
-        impl $name {
-            /// The variant that the tables write as `text`.
-            pub(crate) fn from_table(text: &str) -> Option<Self> {
+        impl $crate::tree::table_enum::TableValue for $name {
+            fn from_table(text: &str) -> Option<Self> {
                 match text {
                     $($text => Some(Self::$variant),)+
                     _ => None,
                 }
             }
 
-            /// The text of the tables, for a message.
-            pub(crate) const fn as_table(self) -> &'static str {
+            fn as_table(&self) -> &'static str {
                 match self {
                     $(Self::$variant => $text,)+
                 }

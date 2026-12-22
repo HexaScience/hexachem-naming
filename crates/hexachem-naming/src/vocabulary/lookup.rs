@@ -43,10 +43,6 @@ impl<'name> Spelling<'name> {
         }
     }
 
-    pub(crate) const fn written(&self) -> &'name str {
-        self.written
-    }
-
     /// The letters of a token that starts at `start`: those of the table for a word, those of the
     /// name for an expression, as in OPSIN.
     pub(crate) fn text(&self, start: usize, found: &Match) -> &str {

@@ -103,10 +103,6 @@ impl Table {
         Ok(Self { name, document })
     }
 
-    pub(super) const fn name(&self) -> &'static str {
-        self.name
-    }
-
     /// The element that holds all the others.
     pub(super) fn root(&self) -> Row<'_> {
         Row {

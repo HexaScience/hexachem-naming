@@ -206,6 +206,7 @@ mod tests {
     use crate::tree::groups::AtomRank;
     use crate::tree::suffix_names::SuffixName;
     use crate::tree::suffixes::{Suffix, SuffixKind, SuffixShape};
+    use crate::tree::table_enum::TableValue as _;
     use crate::tree::word_rules::Word;
     use crate::words::grouping::Setting;
     use crate::words::phrase::Spaces;

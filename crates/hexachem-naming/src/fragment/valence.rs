@@ -129,7 +129,7 @@ impl Workshop {
             if self.valence_limit(*id).is_some_and(|limit| sum > limit) {
                 let element = self.atom(*id).element.known();
                 let symbol = element.map_or("an atom", |element| element.symbol());
-                return Err(broken(&format!("{symbol} cannot have {sum} bonds")));
+                return Err(broken(format!("{symbol} cannot have {sum} bonds")));
             }
         }
         Ok(())

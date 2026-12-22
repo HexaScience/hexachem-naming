@@ -15,6 +15,7 @@ use crate::locant::Locant;
 use crate::molecule::{AtomIndex, BondOrder, Neighbour, Side, StereoGroup, Turn};
 use crate::reading::Refusal;
 use crate::tree::groups::FaceAtom;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::{Axial, ChiralSymbol, CisTrans, DoubleBondSymbol, FaceSide};
 
 const R: ChiralSymbol = ChiralSymbol::R;

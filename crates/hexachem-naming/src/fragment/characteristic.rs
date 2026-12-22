@@ -1,26 +1,12 @@
 //! Which atoms carry the function of a group, and the changes to its oxygens.
 
 use super::atoms::{AtomId, AtomMark, AtomRole, Place, Valence, WorkElement};
-use super::elements::electronegativity;
 use super::fragments::{FragmentId, FragmentKind, OpenEnd};
 use super::valence::pairs;
 use super::workshop::{Workshop, broken};
 use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 use crate::tree::groups::GroupSubkind;
-
-/// Whether a bond between two elements is likely to be covalent, by its place in the triangle of
-/// van Arkel. `FragmentTools.isCovalent`
-pub(crate) fn is_covalent(one: Element, other: Element) -> bool {
-    let values = [one, other].map(|element| electronegativity(element).map(i32::from));
-    let [Some(one), Some(other)] = values else {
-        return false;
-    };
-    // The values are hundredths. Below a mean of 1.6 the bond is metallic, and it is covalent when
-    // the difference is less than 1.76 times the mean, less 3.03.
-    let sum = one + other;
-    sum >= 320 && 100 * (one - other).abs() < 88 * sum - 30_300
-}
 
 impl Workshop {
     /// Whether an atom belongs to the function of its group: it came with a suffix, it is the
@@ -82,23 +68,6 @@ impl Workshop {
         })
     }
 
-    /// Whether an atom with three neighbours is flat, or a nitrogen or phosphorus with three
-    /// groups: `>C=`, `>N-` or `>N+=`. An atom with a written hydrogen does not count. `isArylD3`
-    pub(crate) fn has_three_groups(&self, id: AtomId) -> bool {
-        let atom = self.atom(id);
-        let is = |elements: [Element; 2]| elements.iter().any(|element| atom.element == *element);
-        let bonds = match atom.charge {
-            0 if is([Element::CARBON, Element::SILICON]) => 4,
-            0 if is([Element::NITROGEN, Element::PHOSPHORUS]) => 3,
-            1 if is([Element::NITROGEN, Element::PHOSPHORUS]) => 4,
-            _ => return false,
-        };
-        let mut neighbours = self.neighbours(id);
-        atom.bonds().len() == 3
-            && self.bond_sum(id) == bonds
-            && !neighbours.any(|other| self.atom(other).element == Element::HYDROGEN)
-    }
-
     /// Whether the atoms of a ring look the same, as those of benzene.
     /// `allAtomsInRingAreIdentical`
     pub(crate) fn atoms_look_alike(&self, ring: FragmentId) -> bool {
@@ -151,9 +120,7 @@ impl Workshop {
             } else {
                 "double bonded oxygen"
             };
-            return Err(broken(&format!(
-                "a suffix needs a {kind} that is not there"
-            )));
+            return Err(broken(format!("a suffix needs a {kind} that is not there")));
         };
         self.remove_end(oxygen);
         let atom = self.atom_mut(from);
@@ -195,25 +162,10 @@ impl Workshop {
                 && self.has_room_for(*id, BondOrder::Single)
         })
     }
-
-    /// Adds primes to every label of a fragment. `relabelLocants`
-    pub(crate) fn add_primes(&mut self, fragment: FragmentId, primes: usize) {
-        if primes == 0 {
-            return;
-        }
-        for atom in self.fragment(fragment).atoms().to_vec() {
-            let labels = self.atom(atom).locants().to_vec();
-            self.remove_locants(atom, |_| true);
-            for label in labels {
-                self.add_locant(atom, label.with_primes(label.primes() + primes));
-            }
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::samples::locant;
     use super::super::symmetry::drawings::draw;
     use super::*;
     use crate::fragment::atoms::Configuration;
@@ -261,16 +213,6 @@ mod tests {
             let fragment = shop.atom(atoms[0]).fragment();
             assert_eq!(shop.hydroxy_groups(fragment), [], "{text}");
         }
-    }
-
-    #[test]
-    fn metals_form_ionic_bonds() {
-        assert!(is_covalent(Element::CARBON, Element::HYDROGEN));
-        assert!(is_covalent(Element::SILICON, Element::CHLORINE));
-        let element = |symbol| Element::from_symbol(symbol).unwrap();
-        assert!(!is_covalent(element("Na"), Element::CHLORINE));
-        assert!(!is_covalent(element("Na"), element("Mg")));
-        assert!(!is_covalent(element("He"), Element::CARBON));
     }
 
     #[test]
@@ -326,29 +268,5 @@ mod tests {
         assert!(ends.iter().all(|end| end.order == BondOrder::Single));
         let places: Vec<_> = ends.iter().map(|end| end.atom).collect();
         assert_eq!(places, [atoms[0], atoms[1], atoms[0], atoms[0]]);
-    }
-
-    #[test]
-    fn primes_are_added_to_every_label() {
-        let mut shop = Workshop::default();
-        let atoms = draw(&mut shop, "CN");
-        shop.add_locant(atoms[0], locant("1'"));
-        shop.add_locant(atoms[1], locant("N"));
-        let fragment = shop.atom(atoms[0]).fragment();
-        shop.add_primes(fragment, 2);
-        assert_eq!(shop.atom_at(fragment, &locant("1'''")), Some(atoms[0]));
-        assert_eq!(shop.atom_at(fragment, &locant("N''")), Some(atoms[1]));
-        assert_eq!(shop.atom_at(fragment, &locant("N")), None);
-    }
-
-    #[test]
-    fn flat_atoms_have_three_groups() {
-        let mut shop = Workshop::default();
-        let atoms = draw(&mut shop, "CC(=O)N(C)C");
-        let found = atoms.iter().map(|atom| shop.has_three_groups(*atom));
-        assert_eq!(
-            found.collect::<Vec<_>>(),
-            [false, true, false, true, false, false]
-        );
     }
 }
