@@ -203,3 +203,39 @@ fn each_ring_of_a_row_has_its_own_double_bonds() {
     assert_ne!(read("9,9'-bifluorene"), read("9,9'-bifluorenylidene"));
     certain("5,5'-bitetrazole");
 }
+
+/// The bond of a group on a row, its suffix and a place used twice are read as with a written
+/// hydrogen. OPSIN reads only the second name of each pair, except in the last two, which it
+/// reads as a double bond between the rings and as a diol of benzene.
+#[test]
+fn a_row_without_a_written_hydrogen_is_the_row_with_it() {
+    for (name, clear) in [
+        (
+            "5,4'-biindol-7'-ylmethanamine",
+            "1-(1H,1'H-5,4'-biindol-7'-yl)methanamine",
+        ),
+        (
+            "2-(2,5'-bipyrrol-4-yl)butanoic acid",
+            "2-(1H,1'H-2,5'-bipyrrol-4-yl)butanoic acid",
+        ),
+        (
+            "3-(1,2'-biimidazol-5-ylcarbonyl)phenol",
+            "3-(1'H-1,2'-biimidazol-5-ylcarbonyl)phenol",
+        ),
+        (
+            "1,5':2',1''-terimidazol-2''-yl methanol",
+            "1,5':2',1''-ter-1H-imidazol-2''-yl methanol",
+        ),
+        ("3-methyl-3,3'-biindolyl", "3-methyl-3H,1'H-3,3'-biindole"),
+        (
+            "1-([4,4-biindol]-2-yl)hydrazine",
+            "1-(1H,1'H-[4,4'-biindol]-2-yl)hydrazine",
+        ),
+        (
+            "2-(6,3'-biquinolyl-2-yl)ethanone",
+            "2-(6,3'-biquinolin-2-yl)ethanone",
+        ),
+    ] {
+        assert_same(name, clear);
+    }
+}
