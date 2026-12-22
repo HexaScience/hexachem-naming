@@ -17,6 +17,7 @@ extend-ignore-re = [
 [default.extend-words]
 Ba = "Ba" # Barium.
 Nd = "Nd" # Neodymium.
+ine = "ine" # The end of `amine` and of ring names.
 Bracketting = "Bracketting" # In the name of a file of OPSIN.
 
 [default.extend-identifiers]
