@@ -17,7 +17,7 @@ PubChem writes a compound of several parts with semicolons: `disodium;sulfate`. 
 
 ## Decision
 
-The four answers bind. The rest of this section says how they are carried out.
+The four answers in the table are accepted. The rest of this section says how they are carried out. It was written with the code by an assistant (Claude Code, `claude-opus-5-6`), the owner has not confirmed it yet, and it may change without a new decision.
 
 **Parts.** A semicolon outside brackets separates two parts. Each part is read like a name of its own, and one budget serves them all. An empty or refused part refuses the name, and the refusal gives its number and its text. The doubts of the parts are kept. Two kinds of semicolon keep their older meaning: one in brackets or in a list of positions such as `1,2;4,5-`, and `; ` with a space when the name has no other kind. The last one is OPSIN's way to write two compounds, so `ethane; toluene` is still read.
 
