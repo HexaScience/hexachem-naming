@@ -53,6 +53,7 @@ mod components;
 #[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod notation;
 mod replacement;
+#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod rings;
 mod suffixes;
 #[cfg_attr(
