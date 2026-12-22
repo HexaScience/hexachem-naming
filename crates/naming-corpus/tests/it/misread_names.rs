@@ -3,7 +3,7 @@
 //!
 //! The clear name beside each one says the same structure in a form that was read well.
 
-use hexachem_naming::{NameReader, Options, Radicals, Reading};
+use hexachem_naming::{NameReader, Options, Radicals, Reading, Refusal};
 use naming_corpus::identifier::inchi_of;
 
 use crate::unclear_names::{assert_same, certain, read};
@@ -15,6 +15,23 @@ fn read_with_radicals(name: &str) -> Reading {
         ..Options::default()
     };
     NameReader::new().unwrap().read(name, &options)
+}
+
+fn assert_refused(name: &str) {
+    for reading in [read(name), read_with_radicals(name)] {
+        assert!(
+            matches!(reading, Reading::Refused(Refusal::Contradiction(_))),
+            "{name}: {reading:?}"
+        );
+    }
+}
+
+fn assert_doubtful(name: &str) {
+    let reading = read(name);
+    assert!(
+        matches!(reading, Reading::Doubtful { .. }),
+        "{name}: {reading:?}"
+    );
 }
 
 /// `ComponentProcessor.determineElementsToResolveIntoRingAssembly` refuses the other reading.
@@ -80,5 +97,26 @@ fn a_row_of_rings_before_a_second_word_is_bound_to_it() {
             Reading::Certain(molecule) => assert_eq!(inchi_of(&molecule).unwrap(), clear),
             other @ (Reading::Doubtful { .. } | Reading::Refused(_)) => panic!("{name}: {other:?}"),
         }
+    }
+}
+
+#[test]
+fn a_configuration_is_no_mass_that_does_not_exist() {
+    for name in [
+        "(12S)-propane-1-thiol",
+        "(11S)-ethanethiol",
+        "[12S]ethanethiol",
+        "(24S)-ethanethiol",
+        "(12S)-pentadecane-1-sulfonamide",
+        "(10S)-8a-sulfanylphenanthrene-8-carboxylic acid",
+        "(200C)methane",
+    ] {
+        assert_refused(name);
+    }
+    for name in ["(28S)-ethanethiol", "(45S)-ethanethiol", "(10N)-ethanamine"] {
+        assert_doubtful(name);
+    }
+    for name in ["(32S)-ethanethiol", "(35S)ethanethiol", "(15N)ethanamine"] {
+        certain(name);
     }
 }

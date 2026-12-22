@@ -34,6 +34,10 @@ impl Draft {
             if term.locants.is_empty() == (used == Placed::WithPosition) {
                 continue;
             }
+            if !term.is_usual() {
+                let title = self.title(*node);
+                self.doubt(format!("{title} as the mass of an atom"));
+            }
             let atoms = if term.locants.is_empty() {
                 self.isotope_places(fragment, &term, budget)?
             } else {

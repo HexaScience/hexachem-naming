@@ -51,6 +51,10 @@ impl Isotopes {
         if locants.iter().any(|locant| locant.as_str().is_empty()) || count == Some(0) {
             return Err(unknown());
         }
+        if !exists(element, mass) {
+            let reason = format!("\"{text}\" names an atom of {element} that does not exist");
+            return Err(Refusal::Contradiction(reason));
+        }
         let positions = u16::try_from(locants.len()).map_err(|_error| unknown())?;
         let count = match count {
             Some(count) if positions != 0 && positions != count => {
@@ -68,6 +72,57 @@ impl Isotopes {
             locants,
         })
     }
+
+    /// Whether the mass is one that chemists use as a label. Another one is more likely an error,
+    /// or a configuration: `28S` can be the position 28.
+    pub(crate) fn is_usual(&self) -> bool {
+        let usual = match self.element {
+            Element::HYDROGEN => 1..=3,
+            Element::CARBON => 11..=14,
+            Element::NITROGEN => 13..=15,
+            Element::OXYGEN => 15..=18,
+            Element::PHOSPHORUS => 30..=33,
+            Element::SULFUR => 32..=38,
+            _ => return true,
+        };
+        usual.contains(&self.mass)
+    }
+}
+
+/// The lightest and the heaviest known atom of the elements up to argon, from the evaluation
+/// NUBASE2020 (Chinese Physics C 45, 030001).
+const KNOWN_MASSES: [[u16; 2]; 18] = [
+    [1, 7],
+    [3, 10],
+    [4, 13],
+    [5, 16],
+    [6, 21],
+    [8, 23],
+    [10, 25],
+    [11, 28],
+    [13, 31],
+    [15, 34],
+    [17, 39],
+    [19, 40],
+    [21, 43],
+    [22, 45],
+    [24, 47],
+    [26, 49],
+    [28, 52],
+    [29, 54],
+];
+
+/// Whether an atom with this mass is possible. OPSIN only asks for as many particles as protons.
+///
+/// The known atoms of every element behind argon have between 1.6 and 3.2 times as many particles
+/// as protons.
+fn exists(element: Element, mass: u16) -> bool {
+    let protons = u16::from(element.number());
+    let known = usize::from(protons).checked_sub(1);
+    if let Some([lightest, heaviest]) = known.and_then(|place| KNOWN_MASSES.get(place)) {
+        return (*lightest..=*heaviest).contains(&mass);
+    }
+    (protons * 16..=protons * 32).contains(&mass.saturating_mul(10))
 }
 
 /// `113C` for `1-13C`, as some programs write it. Carbon has no nuclide above 22, so the two last
@@ -157,6 +212,32 @@ mod tests {
         assert!(matches!(refused, Err(Refusal::Contradiction(_))));
         let refused = Isotopes::read("-1-d2", IsotopeSystem::Boughton);
         assert!(matches!(refused, Err(Refusal::Contradiction(_))));
+    }
+
+    #[test]
+    fn an_atom_has_a_possible_mass() {
+        let read = |text| Isotopes::read(text, IsotopeSystem::Iupac);
+        for text in [
+            "12S", "11S", "10S", "25S", "50S", "9N", "26N", "200C", "4-12S", "8H2", "60I", "999U",
+        ] {
+            assert!(
+                matches!(read(text), Err(Refusal::Contradiction(_))),
+                "{text}"
+            );
+        }
+        for text in [
+            "35S", "14C", "8C", "125I", "131I", "99Tc", "235U", "75Se", "40K",
+        ] {
+            read(text).unwrap();
+        }
+        let usual = ["32S", "15N", "18O", "2H3", "32P", "125I"];
+        let strange = ["28S", "45S", "10N", "20C", "24P"];
+        assert!(usual.into_iter().all(|text| read(text).unwrap().is_usual()));
+        assert!(
+            !strange
+                .into_iter()
+                .any(|text| read(text).unwrap().is_usual())
+        );
     }
 
     #[test]
