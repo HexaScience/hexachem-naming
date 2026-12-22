@@ -303,3 +303,73 @@ fn a_configuration_that_the_name_calls_unknown_gives_a_doubt() {
         &[doubt("3xi")],
     );
 }
+
+#[test]
+fn a_double_bond_that_the_name_leaves_open_gives_a_doubt() {
+    let doubt = Doubt::StereoLeftOut("2EZ".to_owned());
+    assert_doubt("(2EZ)-but-2-ene", "but-2-ene", &[doubt]);
+}
+
+fn assert_doubtful(names: &[&str]) {
+    for name in names {
+        let reading = read(name);
+        assert!(matches!(reading, Reading::Doubtful { .. }), "{name}");
+    }
+}
+
+#[test]
+fn a_group_on_an_azole_does_not_say_where_the_hydrogen_is() {
+    assert_doubtful(&["2-chlorofurazan", "furoxane-2-carboxylic acid"]);
+}
+
+#[test]
+fn a_group_between_two_rings_leaves_the_hydrogen_open_beside_an_oxo_group() {
+    assert_doubtful(&["4a-aminocinnolin-6-one"]);
+    certain("3,3-dimethylquinoline-2,4-dione");
+}
+
+#[test]
+fn a_position_1_before_a_ring_that_cannot_bind_there_gives_a_doubt() {
+    assert_doubtful(&[
+        "1-pyridinylmethanol",
+        "(1-thienylmethyl)benzene",
+        "(1-thiolanylmethyl)benzene",
+        "1,1'-bithiazole",
+    ]);
+}
+
+#[test]
+fn benzo_numbers_from_the_other_end_give_a_doubt_beside_another_position() {
+    assert_same("3-benzothiophene", "1-benzothiophene");
+    assert_doubtful(&["4-chloro-3-benzothiophene", "3-oxo-4H-4,1-benzoxazine"]);
+    for name in [
+        "4-chloro-1,3-benzothiazole",
+        "4-methyl-3,1-benzoxazine",
+        "1H-3-benzazepine",
+        "5-chloro-2,1,3-benzothiadiazole",
+        "4-chloro-2-benzofuran",
+    ] {
+        let reading = read(name);
+        assert!(!matches!(reading, Reading::Refused(_)), "{name}");
+        if let Reading::Doubtful { doubts, .. } = reading {
+            let is_about_numbers = |doubt: &Doubt| doubt.to_string().contains("before benzo");
+            assert!(!doubts.iter().any(is_about_numbers), "{name}");
+        }
+    }
+}
+
+#[test]
+fn a_heteroatom_with_a_number_of_the_benzene_ring_gives_a_doubt() {
+    assert_doubtful(&["4-benzofuran", "4-benzofuran-2-carboxylic acid"]);
+}
+
+#[test]
+fn a_fused_ring_that_cannot_be_conjugated_is_never_certain() {
+    for name in [
+        "thieno[3,2-g]acridine",
+        "cyclohepta[c]acridine",
+        "[1,3]oxazolo[5,4-d]acridine",
+    ] {
+        assert!(!matches!(read(name), Reading::Certain(_)), "{name}");
+    }
+}

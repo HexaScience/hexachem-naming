@@ -78,7 +78,7 @@ impl Draft {
             elements.iter().any(|element| data.element == *element)
                 && data.charge == 0
                 && data.valence == Valence::Usual
-                && shop.neighbours_inside(*atom).count() == 2
+                && data.in_ring
                 && shop.neighbours(*atom).count() == 3
                 && shop.bond_sum(*atom) == 3
         };

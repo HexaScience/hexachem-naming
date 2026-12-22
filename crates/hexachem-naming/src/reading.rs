@@ -27,8 +27,9 @@ pub enum Doubt {
     /// The name fits several structures.
     #[error("the name fits several structures: {0}")]
     Ambiguous(String),
-    /// A stereochemical term fits no atom or bond of the structure.
-    #[error("the term {0} fits no atom or bond and was left out")]
+    /// The structure does not show a stereochemical term: it fits no atom or bond, or it says that
+    /// a configuration is unknown, as `(2EZ)` and `(3xi)` do.
+    #[error("the structure does not show the term {0}")]
     StereoLeftOut(String),
     /// The name gives no configuration for a compound that has several, as in `proline`. The
     /// structure has the usual one.

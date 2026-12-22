@@ -112,7 +112,7 @@ Where we differ from OPSIN on purpose:
 - `rac` or `rel` for a compound with several open centres, or with none, is left out with a doubt. OPSIN says nothing.
 - `D` or `L` that fits more than one centre is refused. OPSIN takes the first one.
 - Two branches that are alike so far are read one after the other for the CIP rules, the higher one to its end. OPSIN reads both together, and then puts phenyl before some alkenyl groups.
-- A direction of rotation such as `(+)` gives a doubt, because the structure does not say it. So does `xi`, which calls a configuration unknown.
+- A direction of rotation such as `(+)` gives a doubt, because the structure does not say it. So do `xi` and `EZ`, which call a configuration unknown.
 - `cis` or `trans` beside `R` or `S` is checked against these centres. OPSIN gives it to another ring without configurations. When it does not say which neighbours it compares, it is left out with a doubt; OPSIN refuses the name.
 - `cis` that could be about a double bond, before a word with a ring whose configurations are given, gives a doubt. OPSIN takes the double bond.
 - An amino acid without `D` or `L`, and muconic acid without its double bonds, get the usual configuration and a doubt. OPSIN says nothing.
@@ -153,7 +153,7 @@ Where we differ from OPSIN on purpose:
 - `naphtho[...:4,5-b'c']` may have a prime behind each letter.
 - `2-furfuryl` is furan-2-ylmethyl: the 2 repeats where the ring binds. OPSIN refuses it.
 - In `1-imidazolylmethyl` the 1 is about the ring, because one carbon needs no position. Two parts with a 1, as in `1-azido-1-cyclobutylmethanimine`, are on the carbon. OPSIN calls the first name ambiguous and binds the ring at its first free place.
-- `4-quinolone` has its hydrogen on nitrogen when the ring has a double bond to oxygen, sulfur or nitrogen outside and only one nitrogen fits. An azole has it on nitrogen too. OPSIN puts it on the first carbon that is free. A ring that is odd for another reason, such as `phthaloperine` or `4a-chlorocinnoline`, gets a doubt.
+- `4-quinolone` has its hydrogen on nitrogen when the ring has a double bond to oxygen, sulfur or nitrogen outside and only one nitrogen fits. An azole has it on nitrogen too, unless a group makes its ring odd, as in `2-chlorofurazan`. OPSIN puts it on the first carbon that is free. A ring that is odd for another reason, such as `phthaloperine` or `4a-chlorocinnoline`, gets a doubt.
 - `dibenzofuran` is clear, because all places for its two equal rings give the same system.
 - `113C` is `1-13C`. OPSIN writes an atom of the mass 113.
 - A ring in a phane with a double bond or a hydrogen of its own, such as `cyclohex-2-ena`, is refused, and so is a phane without rings. OPSIN passes over such a part, and the double bond goes into the large ring.
@@ -163,6 +163,7 @@ Where we differ from OPSIN on purpose:
 - `dihydroselenochromene` has two more hydrogens. OPSIN reads two `hydroseleno` groups on a chromene.
 - `1-N'` stays the second nitrogen when the first one has a group. OPSIN counts again.
 - Indicated hydrogens and `ide` of porphyrin say which nitrogens have a hydrogen. `porphyrin-21,24-diide` has the other two on opposite nitrogens.
+- `4-chloro-3-benzothiophene` gives a doubt: the sulfur would be 1 from the other end of its ring, so nobody knows which way the 4 counts. `4-benzofuran` always gives one, because 4 is a number of the benzene ring.
 - `benzo[b][1]benzazepine` and the like give a doubt: by FR-5.4 the nitrogen is 5, but the programs that write this form count in the other direction and call it 11.
 
 ### What the core of package J leaves to others
