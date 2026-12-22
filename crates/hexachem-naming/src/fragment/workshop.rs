@@ -41,6 +41,7 @@ impl Nowhere {
             bond: WorkBond {
                 order: BondOrder::Single,
                 configuration: None,
+                joins_rings: false,
                 ends: [AtomId(usize::MAX); 2],
             },
             fragment,
@@ -151,6 +152,7 @@ impl Workshop {
         self.bonds.push(WorkBond {
             order,
             configuration: None,
+            joins_rings: false,
             ends: [from, to],
         });
         self.atom_mut(from).bonds.push(id);
@@ -214,6 +216,14 @@ impl Workshop {
         let fragment = self.atom(atom).fragment;
         self.neighbours(atom)
             .filter(move |other| self.atom(*other).fragment == fragment)
+    }
+
+    /// The neighbours of the same conjugated system: not the next ring of a row such as bipyridine.
+    pub(super) fn neighbours_in_system(&self, atom: AtomId) -> impl Iterator<Item = AtomId> {
+        self.neighbours_inside(atom).filter(move |other| {
+            let bond = self.bond_between(atom, *other);
+            !bond.is_some_and(|bond| self.bond(bond).joins_rings)
+        })
     }
 
     pub(crate) fn bond_between(&self, first: AtomId, second: AtomId) -> Option<BondId> {

@@ -51,6 +51,29 @@ impl Numbering {
     }
 }
 
+/// Whether bonds lead from the first atom to every other one.
+fn is_one_piece(parts: &Parts) -> bool {
+    let mut neighbours = vec![Vec::new(); parts.atoms.len()];
+    for bond in &parts.bonds {
+        let [first, second] = bond.ends;
+        for (from, to) in [(first, second), (second, first)] {
+            if let Some(list) = neighbours.get_mut(from.0) {
+                list.push(to);
+            }
+        }
+    }
+    let mut is_seen = vec![false; parts.atoms.len()];
+    let mut waiting = vec![AtomIndex(0)];
+    while let Some(atom) = waiting.pop() {
+        if let (Some(seen @ false), Some(list)) = (is_seen.get_mut(atom.0), neighbours.get(atom.0))
+        {
+            *seen = true;
+            waiting.extend(list);
+        }
+    }
+    !is_seen.contains(&false)
+}
+
 /// Makes the molecule of what the workshop holds. The fragments may still be apart.
 ///
 /// Nothing is repaired here. An atom with too many bonds, a double bond without a place and an open
@@ -104,6 +127,9 @@ pub(crate) fn molecule(
                 });
             }
         }
+    }
+    if !parts.free_valences.is_empty() && !is_one_piece(&parts) {
+        return Err(refused("a part of the name has nothing to bind to"));
     }
     Molecule::new(parts).map_err(|error| match error {
         InvalidMolecule::NoSuchAtom(_) | InvalidMolecule::BondToItself(_) => {

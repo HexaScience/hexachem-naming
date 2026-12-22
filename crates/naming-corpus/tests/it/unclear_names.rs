@@ -4,12 +4,12 @@
 use hexachem_naming::{Doubt, Molecule, NameReader, Options, Reading};
 use naming_corpus::identifier::inchi_of;
 
-fn read(name: &str) -> Reading {
+pub(super) fn read(name: &str) -> Reading {
     let reader = NameReader::new().unwrap();
     reader.read(name, &Options::default())
 }
 
-fn certain(name: &str) -> Molecule {
+pub(super) fn certain(name: &str) -> Molecule {
     match read(name) {
         Reading::Certain(molecule) => molecule,
         other @ (Reading::Doubtful { .. } | Reading::Refused(_)) => panic!("{name}: {other:?}"),
@@ -17,7 +17,7 @@ fn certain(name: &str) -> Molecule {
 }
 
 /// Both names are certain and give the same atoms, hydrogens and configurations.
-fn assert_same(name: &str, clear: &str) {
+pub(super) fn assert_same(name: &str, clear: &str) {
     let [found, expected] = [name, clear].map(|name| inchi_of(&certain(name)).unwrap());
     assert_eq!(found, expected, "{name}");
 }

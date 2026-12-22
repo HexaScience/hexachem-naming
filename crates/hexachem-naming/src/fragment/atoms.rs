@@ -134,6 +134,8 @@ pub(crate) struct DoubleBondSides {
 pub(crate) struct WorkBond {
     pub(crate) order: BondOrder,
     pub(crate) configuration: Option<DoubleBondSides>,
+    /// Between two rings of a row such as bipyridine. It takes no double bond of the rings.
+    pub(crate) joins_rings: bool,
     pub(super) ends: [AtomId; 2],
 }
 

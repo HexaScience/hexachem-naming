@@ -2,7 +2,7 @@
 
 use super::positions::{read_pairs, use_features, use_suffixes};
 use crate::budget::Budget;
-use crate::components::place::parts::{children, group, is_group, next_of, refused};
+use crate::components::place::parts::{children, is_group, next_of, refused};
 use crate::draft::Draft;
 use crate::locant::Locant;
 use crate::molecule::BondOrder;
@@ -43,6 +43,7 @@ fn build_one(
     let ring_node = ring_node.ok_or_else(|| refused("a row of rings has no ring"))?;
     let joints = take_joints(&mut draft.tree, node, count)?;
     let parts = take_component(draft, node, ring_node, joints.is_empty(), count);
+    refuse_root_with_end(&draft.tree, node, &parts)?;
     use_suffixes(draft, &parts, vocabulary, budget)?;
     let ring = draft.fragment_of(ring_node)?;
     // The open end of `bicyclohexanylidene` says how the rings are joined, and also where when no
@@ -146,8 +147,10 @@ fn take_component(
     }
     let mut parts = Vec::new();
     let mut is_behind = false;
-    let main = group(tree, ring);
-    let mut has_suffix = main.is_some_and(|main| !main.open_ends.is_empty());
+    // `phenyl` has an open end of its own, so in `biphenyl-4-yl` the ending is about both rings.
+    let ends = draft.fragment(ring);
+    let ends = ends.map(|ring| &draft.workshop.fragment(ring).open_ends);
+    let mut has_suffix = ends.is_some_and(|ends| !ends.is_empty());
     for part in after {
         if is_behind {
             let is_placed = !tree.node(part).locants.is_empty();
@@ -169,6 +172,26 @@ fn take_component(
         parts.push(part);
     }
     parts
+}
+
+/// The main part of a name has no ending such as `-yl`, except one that joins the rings. So the
+/// bracket of `4-(2,2'-bithiophen-5-yl)butanoic acid` is around a substituent.
+///
+/// The end of `determineElementsToResolveIntoRingAssembly`. OPSIN does not look at a ring in a
+/// bracket of its own, as in `bi(cyclohexyl)`.
+fn refuse_root_with_end(tree: &Tree, node: NodeId, parts: &[NodeId]) -> Result<(), Refusal> {
+    let unit = tree.parent(node);
+    let is_root = unit.is_some_and(|unit| *tree.part(unit) == Part::Root);
+    let mut others = tree.siblings_after(node).filter(|id| !parts.contains(id));
+    let has_end = others.any(|id| {
+        let suffix = tree.part(id).suffix();
+        suffix.is_some_and(|suffix| suffix.kind == SuffixKind::Inline)
+    });
+    if is_root && has_end {
+        let reason = "a row of rings with an ending such as -yl is no main part";
+        return Err(refused(reason));
+    }
+    Ok(())
 }
 
 /// The bracket around `[2,2'-bipyridin]`.
