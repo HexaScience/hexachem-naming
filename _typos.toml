@@ -17,8 +17,11 @@ extend-ignore-re = [
 [default.extend-words]
 Ba = "Ba" # Barium.
 Nd = "Nd" # Neodymium.
+aci = "aci" # A tautomer, as in `aci-nitro`.
+allo = "allo" # The configuration of allose.
 ane = "ane" # The end of `ethane`, as a token.
 ine = "ine" # The end of `amine` and of ring names.
+ue = "ue" # The two letters of one Unicode sign.
 thre = "thre" # The stem of `threose` in the tables.
 Bracketting = "Bracketting" # In the name of a file of OPSIN.
 

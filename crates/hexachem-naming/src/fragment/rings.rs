@@ -60,7 +60,7 @@ struct Search {
 impl Workshop {
     /// A smallest set of smallest rings of what the first atom is joined to.
     ///
-    /// The order of the rings and of their bonds follows the order of the bonds, because the
+    /// The order of the rings and of their bonds mostly follows the order of the bonds, because the
     /// numbering of fused rings takes the first of several equal choices. `SSSRFinder`
     pub(crate) fn smallest_rings(
         &self,
@@ -82,7 +82,88 @@ impl Workshop {
             rings.push(ring);
         }
         while shorten(&mut rings, budget)? {}
+        // Adding up two rings at a time finds the smallest ones when there are no more than two.
+        if rings.len() > 2 {
+            let smallest = self.smallest_cycles(&search.order, rings.len(), budget)?;
+            let size = |rings: &[Vec<BondId>]| rings.iter().map(Vec::len).sum::<usize>();
+            if smallest.len() == rings.len() && size(&smallest) < size(&rings) {
+                rings = smallest;
+            }
+        }
         rings.into_iter().map(|bonds| self.ring(bonds)).collect()
+    }
+
+    /// The smallest rings by the method of Horton: every bond with the shortest ways from its ends
+    /// to an atom makes a ring, and the shortest rings that are no sum of others are the result.
+    ///
+    /// OPSIN does not have this step. For some orders of the atoms it takes the outline of several
+    /// rings for a ring.
+    fn smallest_cycles(
+        &self,
+        atoms: &[AtomId],
+        count: usize,
+        budget: &mut Budget,
+    ) -> Result<Vec<Vec<BondId>>, Refusal> {
+        let mut candidates = BTreeSet::new();
+        // Each ring of a system leads through an atom where rings meet.
+        let meets = |atom: &&AtomId| self.atom(**atom).bonds.len() > 2;
+        for root in atoms.iter().filter(meets) {
+            let mut arrival = BTreeMap::from([(*root, None)]);
+            let mut order = vec![*root];
+            let mut next = 0;
+            while let Some(atom) = order.get(next).copied() {
+                next += 1;
+                for bond in &self.atom(atom).bonds {
+                    let other = self.bond(*bond).other_end(atom);
+                    if let Entry::Vacant(place) = arrival.entry(other) {
+                        place.insert(Some(*bond));
+                        order.push(other);
+                    }
+                }
+            }
+            for atom in &order {
+                for bond in &self.atom(*atom).bonds {
+                    let [from, to] = self.bond(*bond).ends;
+                    let is_way = [from, to]
+                        .iter()
+                        .any(|end| arrival.get(end) == Some(&Some(*bond)));
+                    if from != *atom || is_way {
+                        continue;
+                    }
+                    let ways = [from, to].map(|end| self.way_back(end, &arrival));
+                    let [first, second] = &ways;
+                    budget.spend(cost(first, second))?;
+                    let length = first.len() + second.len() + 1;
+                    let mut ring: BTreeSet<_> = ways.into_iter().flatten().collect();
+                    ring.insert(*bond);
+                    // The two ways must not share a bond.
+                    if ring.len() == length {
+                        candidates.insert((length, ring));
+                    }
+                }
+            }
+        }
+        let mut found = Vec::new();
+        // The rings that were taken, each one reduced by the ones before it, by its first bond.
+        let mut basis: BTreeMap<BondId, BTreeSet<BondId>> = BTreeMap::new();
+        for (length, ring) in candidates {
+            if found.len() == count {
+                break;
+            }
+            let mut rest = ring.clone();
+            while let Some(first) = rest.first().copied() {
+                budget.spend(units(length))?;
+                let Some(known) = basis.get(&first) else {
+                    basis.insert(first, rest);
+                    found.push(ring.into_iter().collect());
+                    break;
+                };
+                for bond in known {
+                    toggle(&mut rest, *bond);
+                }
+            }
+        }
+        Ok(found)
     }
 
     /// Writes for each atom of a fragment whether it is in a ring now. A ring may lead through
@@ -363,6 +444,43 @@ mod tests {
         for ring in &rings {
             assert_eq!(ring.bonds().len(), 6);
             assert_eq!(ring.atoms().len(), 6);
+        }
+    }
+
+    /// For some orders of the atoms, shortening alone keeps a ring of 18 atoms around the middle.
+    #[test]
+    fn the_order_of_the_atoms_does_not_change_the_rings() {
+        let mut shop = Workshop::default();
+        let around = [
+            (0, 0),
+            (1, 0),
+            (0, 1),
+            (-1, 1),
+            (-1, 0),
+            (0, -1),
+            (1, -1),
+            (2, 0),
+        ];
+        let first = sheet(&mut shop, &around);
+        let size = first.atoms.len();
+        let ends = shop.fragment(first.id).bonds().iter();
+        let ends: Vec<_> = ends.map(|bond| shop.bond(*bond).ends()).collect();
+        let place = |atom| first.atoms.iter().position(|own| *own == atom).unwrap();
+        let ends: Vec<_> = ends.into_iter().map(|ends| ends.map(place)).collect();
+        for factor in [1, 3, 5, 9, 11, 13, 15, 17, 19, 23, 25, 27] {
+            for shift in 0..size {
+                let moved = |atom: usize| (atom * factor + shift) % size;
+                let mut bonds: Vec<_> = ends
+                    .iter()
+                    .map(|[from, to]| (moved(*from), moved(*to)))
+                    .collect();
+                bonds.sort_unstable();
+                let mut shop = Workshop::default();
+                let drawing = shop.draw(&vec!["C"; size].join(" "), &bonds);
+                let rings = shop.smallest_rings(drawing.id, &mut budget()).unwrap();
+                let sizes: Vec<_> = rings.iter().map(|ring| ring.atoms().len()).collect();
+                assert_eq!(sizes, [6; 8], "{factor} {shift}");
+            }
         }
     }
 
