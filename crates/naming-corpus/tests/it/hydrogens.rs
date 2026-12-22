@@ -3,6 +3,7 @@
 use hexachem_naming::{Reading, Refusal};
 use naming_corpus::identifier::inchi_of;
 
+use crate::misread_names::read_with_radicals;
 use crate::unclear_names::{assert_same, certain, read};
 
 fn assert_doubtful(name: &str) {
@@ -74,8 +75,17 @@ fn a_hydrogen_that_a_group_makes_necessary_gives_a_doubt() {
         "1,3-dimethylimidazole",
         "4,4-dimethyl-1,3-oxazole",
         "3H-1,3-oxazole",
+        "2-(thiazol-3-yl)ethanol",
+        "2-(1-benzothiophen-3-ylidene)acetic acid",
     ] {
         assert_doubtful(name);
+    }
+    for name in ["thiazol-3-yl", "5,2'-bibenzothiophen-3'-ylidene"] {
+        let reading = read_with_radicals(name);
+        assert!(
+            matches!(reading, Reading::Doubtful { .. }),
+            "{name}: {reading:?}"
+        );
     }
     for name in [
         "barbituric acid",

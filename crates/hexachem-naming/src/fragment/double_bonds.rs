@@ -64,7 +64,9 @@ impl Workshop {
             } else {
                 FULL_NITROGEN
             };
-            let has_group = self.neighbours(other).count() >= full
+            // A free valence is a group too, as in `thiazol-3-yl` and `thiazol-4-ylidene`.
+            let ends = usize::try_from(self.open_order(other)).unwrap_or(0);
+            let has_group = self.neighbours(other).count() + ends >= full
                 || self.has_double_bond_outwards(other)
                 || self
                     .fragment(data.fragment())
