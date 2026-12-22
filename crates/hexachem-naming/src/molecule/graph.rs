@@ -43,6 +43,18 @@ pub struct Bond {
     pub order: BondOrder,
 }
 
+/// A bond of an atom that leads nowhere, because the name describes a part of a molecule.
+///
+/// `ethyl` has one of order [`BondOrder::Single`], and `ethylidene` one of order
+/// [`BondOrder::Double`]. The atom does not count them as hydrogens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct FreeValence {
+    /// The atom.
+    pub atom: AtomIndex,
+    /// The order of the missing bond.
+    pub order: BondOrder,
+}
+
 /// What a [`Molecule`] is made of.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Parts {
@@ -54,12 +66,14 @@ pub struct Parts {
     pub centres: Vec<Centre>,
     /// The double bonds whose configuration is known.
     pub double_bonds: Vec<DoubleBond>,
+    /// The free valences, in the order in which the name gives them. A molecule has none.
+    pub free_valences: Vec<FreeValence>,
 }
 
 /// Why [`Parts`] do not make a molecule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Error)]
 pub enum InvalidMolecule {
-    /// A bond or a configuration names an atom that is not there.
+    /// A bond, a configuration or a free valence names an atom that is not there.
     #[error("the molecule has no atom {}", .0.0)]
     NoSuchAtom(AtomIndex),
     /// A bond has the same atom at both ends.
@@ -80,8 +94,8 @@ impl Molecule {
     ///
     /// # Errors
     ///
-    /// When a bond or a configuration names an atom that is not there, or a bond joins an atom to
-    /// itself. The valence is not checked here.
+    /// When a bond, a configuration or a free valence names an atom that is not there, or a bond
+    /// joins an atom to itself. The valence is not checked here.
     pub fn new(parts: Parts) -> Result<Self, InvalidMolecule> {
         let ends = parts.bonds.iter().flat_map(|bond| bond.ends);
         let paths = parts.double_bonds.iter().flat_map(|bond| bond.path);
@@ -95,9 +109,11 @@ impl Molecule {
                 });
             neighbours.chain([centre.atom])
         });
+        let open = parts.free_valences.iter().map(|free| free.atom);
         if let Some(gone) = ends
             .chain(paths)
             .chain(around)
+            .chain(open)
             .find(|atom| atom.0 >= parts.atoms.len())
         {
             return Err(InvalidMolecule::NoSuchAtom(gone));
@@ -130,5 +146,12 @@ impl Molecule {
     #[must_use]
     pub fn double_bonds(&self) -> &[DoubleBond] {
         &self.parts.double_bonds
+    }
+
+    /// The free valences, in the order in which the name gives them. They are there only with
+    /// [`crate::Radicals::Accept`].
+    #[must_use]
+    pub fn free_valences(&self) -> &[FreeValence] {
+        &self.parts.free_valences
     }
 }

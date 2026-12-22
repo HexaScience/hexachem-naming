@@ -21,6 +21,53 @@ pub struct Element {
     symbol: &'static str,
 }
 
+/// The elements that the rules of names speak about.
+impl Element {
+    /// Hydrogen, `H`.
+    pub const HYDROGEN: Self = Self::fixed(1, "H");
+    /// Boron, `B`.
+    pub const BORON: Self = Self::fixed(5, "B");
+    /// Carbon, `C`.
+    pub const CARBON: Self = Self::fixed(6, "C");
+    /// Nitrogen, `N`.
+    pub const NITROGEN: Self = Self::fixed(7, "N");
+    /// Oxygen, `O`.
+    pub const OXYGEN: Self = Self::fixed(8, "O");
+    /// Fluorine, `F`.
+    pub const FLUORINE: Self = Self::fixed(9, "F");
+    /// Aluminium, `Al`.
+    pub const ALUMINIUM: Self = Self::fixed(13, "Al");
+    /// Silicon, `Si`.
+    pub const SILICON: Self = Self::fixed(14, "Si");
+    /// Phosphorus, `P`.
+    pub const PHOSPHORUS: Self = Self::fixed(15, "P");
+    /// Sulfur, `S`.
+    pub const SULFUR: Self = Self::fixed(16, "S");
+    /// Chlorine, `Cl`.
+    pub const CHLORINE: Self = Self::fixed(17, "Cl");
+    /// Germanium, `Ge`.
+    pub const GERMANIUM: Self = Self::fixed(32, "Ge");
+    /// Arsenic, `As`.
+    pub const ARSENIC: Self = Self::fixed(33, "As");
+    /// Selenium, `Se`.
+    pub const SELENIUM: Self = Self::fixed(34, "Se");
+    /// Bromine, `Br`.
+    pub const BROMINE: Self = Self::fixed(35, "Br");
+    /// Tin, `Sn`.
+    pub const TIN: Self = Self::fixed(50, "Sn");
+    /// Tellurium, `Te`.
+    pub const TELLURIUM: Self = Self::fixed(52, "Te");
+    /// Iodine, `I`.
+    pub const IODINE: Self = Self::fixed(53, "I");
+    /// Lead, `Pb`.
+    pub const LEAD: Self = Self::fixed(82, "Pb");
+
+    /// A test compares each use with [`Element::from_symbol`].
+    const fn fixed(number: u8, symbol: &'static str) -> Self {
+        Self { number, symbol }
+    }
+}
+
 impl Element {
     /// The element with this symbol, written with the usual capital letter.
     ///
@@ -54,5 +101,37 @@ impl Element {
 impl fmt::Display for Element {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.symbol)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_constant_is_the_element_of_its_symbol() {
+        for element in [
+            Element::HYDROGEN,
+            Element::BORON,
+            Element::CARBON,
+            Element::NITROGEN,
+            Element::OXYGEN,
+            Element::FLUORINE,
+            Element::ALUMINIUM,
+            Element::SILICON,
+            Element::PHOSPHORUS,
+            Element::SULFUR,
+            Element::CHLORINE,
+            Element::GERMANIUM,
+            Element::ARSENIC,
+            Element::SELENIUM,
+            Element::BROMINE,
+            Element::TIN,
+            Element::TELLURIUM,
+            Element::IODINE,
+            Element::LEAD,
+        ] {
+            assert_eq!(Element::from_symbol(element.symbol()), Some(element));
+        }
     }
 }

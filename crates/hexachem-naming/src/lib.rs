@@ -60,8 +60,8 @@ mod stereo;
 mod reader;
 
 pub use molecule::{
-    Atom, AtomIndex, Bond, BondOrder, Centre, DoubleBond, Element, InvalidMolecule, Molecule,
-    Neighbour, Parts, Side, StereoGroup, Turn,
+    Atom, AtomIndex, Bond, BondOrder, Centre, DoubleBond, Element, FreeValence, InvalidMolecule,
+    Molecule, Neighbour, Parts, Side, StereoGroup, Turn,
 };
 pub use options::{Limits, Options, Radicals};
 pub use reader::NameReader;
