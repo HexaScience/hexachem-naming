@@ -81,3 +81,35 @@ fn rings_that_share_an_atom() {
         assert_eq!(size(name), expected, "{name}");
     }
 }
+
+/// `phanes.txt` of OPSIN has the structures. Here only the joined rings are counted.
+#[test]
+fn rings_take_the_place_of_atoms() {
+    for (name, expected) in [
+        ("1,4(1,4)-dibenzenacyclohexaphane", [16, 18]),
+        ("1(2,7)-naphthalena-4(1,4)-benzenacycloheptaphane", [21, 24]),
+        ("1,4(1,3)-dicyclohexanacyclohexaphane", [16, 18]),
+        ("4,12(1,3)-dibenzenaspiro[7.7]pentadecaphane", [25, 28]),
+        (
+            "1(1,4)-bicyclo[2.2.1]heptana-11(1,4)-benzenacycloicosaphane",
+            [31, 34],
+        ),
+    ] {
+        assert_eq!(size(name), expected, "{name}");
+    }
+    assert!(placed("1(1,4)-cyclohex-2-enacyclohexaphane").contains("inside of a phane"));
+    assert!(placed("1,4(1,4)-tribenzenacyclohexaphane").contains("not as many rings as places"));
+}
+
+/// `PhaneAmplifier.warnIfAmbiguousLocantsAreUsed`. OPSIN has no test for it.
+#[test]
+fn a_position_without_superscript_can_be_unclear() {
+    let doubts = |name: &str| sample(name).unwrap().draft.doubts.len();
+    // 12 is an atom of the ring of 16, and the atom 2 of the benzene at 1.
+    let rings = "1,9(1,3)-dibenzenacyclohexadecaphane";
+    assert_eq!(doubts(&format!("12-chloro-{rings}")), 1);
+    assert_eq!(doubts(&format!("2-chloro-{rings}")), 0);
+    assert_eq!(doubts(&format!("1^4,12-dichloro-{rings}")), 0);
+    // The ring at 9 has no such neighbour: 94 is only `9^4`.
+    assert_eq!(doubts(&format!("94-chloro-{rings}")), 0);
+}

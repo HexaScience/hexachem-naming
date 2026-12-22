@@ -4,14 +4,13 @@
 //! of a step in its own module names the method of `ComponentProcessor`.
 
 use super::clean::clean;
-use super::pending;
 use super::place::parts::{children, is_suffix, is_unit, refused};
 use super::place::{
     amino_acids, brackets, conjunctive, direct, groups, handed, implied, indirect, irregular,
     meaning, moved_prefixes, multipliers, omitted_spaces, open_ends, outer_positions, phenones,
     rings, suffix_atoms, word_level,
 };
-use super::ring_systems::{assemblies, bridges, fusion, hantzsch_widman, spiro};
+use super::ring_systems::{assemblies, bridges, fusion, hantzsch_widman, phanes, spiro};
 use crate::budget::Budget;
 use crate::draft::Draft;
 use crate::reading::Refusal;
@@ -161,7 +160,7 @@ impl Parts {
             hantzsch_widman::build(draft, unit, budget)?;
             fusion::build(draft, unit, budget)?;
             bridges::build(draft, unit, budget)?;
-            pending::build_phane(draft, unit)?;
+            phanes::build(draft, unit, budget)?;
             rings::label_elements(draft, unit)?;
             assemblies::build(draft, unit, vocabulary, budget)?;
             spiro::build(draft, unit, vocabulary, budget)?;

@@ -4,6 +4,7 @@ pub(super) mod assemblies;
 pub(super) mod bridges;
 pub(super) mod fusion;
 pub(super) mod hantzsch_widman;
+pub(super) mod phanes;
 mod positions;
 pub(super) mod spiro;
 #[cfg(test)]
