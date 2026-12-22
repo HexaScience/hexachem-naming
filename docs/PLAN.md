@@ -105,6 +105,10 @@ Where we differ from OPSIN on purpose:
 - `r-1,t-2,c-4-`: the term stays, and its positions follow as `Locants`;
 - `alpha` and `beta` in front of a sugar are `Locants`. With a number, as in `3beta`, or in a bracket they are a `StereoTerm::Face`.
 
+The rings of `cyclo`, von Baeyer and spiro names are texts on the tree here. `rings/` has the same three steps on fragments, from before this package. Only one of the two is needed: whoever joins the steps takes the texts, or removes the three steps from `steps.rs`.
+
+The test `components/clean/corpus.rs` cleans every tree of the 1,466 names. Each name keeps at least one. It does not say that the one that is left is right.
+
 `rac-` or `rel-` in front of a bracket changes the certainty of the terms in it. Alone, or as `(+/-)`, they are a term for the whole compound. The number of the group of centres is still open. `EZ`, `E*` and `EorZ` are `StereoTerm::OpenDoubleBond`.
 
 Where we differ from OPSIN on purpose:
