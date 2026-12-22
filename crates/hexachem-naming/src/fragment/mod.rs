@@ -15,6 +15,8 @@ pub(crate) mod replace;
 pub(crate) mod rings;
 #[cfg(test)]
 mod samples;
+pub(crate) mod symmetry;
+pub(crate) mod turns;
 pub(crate) mod valence;
 pub(crate) mod valence_table;
 pub(crate) mod workshop;

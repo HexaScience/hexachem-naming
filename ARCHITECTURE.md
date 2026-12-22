@@ -39,7 +39,7 @@ A module may use only the modules above it in this table. `make arch` checks it,
 | `budget` | The work that is left for this name |
 | `locant` | The label of a position, in its normal form |
 | `tree` | The parts of a name: what each one is, and how they are nested |
-| `fragment` | Atoms, bonds and fragments while they are being built, and the questions about them: rings, valence, conjugation |
+| `fragment` | Atoms, bonds and fragments while they are being built, and the questions about them: rings, valence, conjugation, equivalent atoms, CIP priorities |
 | `draft` | One tree, its fragments and its doubts |
 | `vocabulary` | The words and rules of `resources/`, as typed tables |
 | `grammar` | Which kinds of token may follow each other |
@@ -53,7 +53,7 @@ A module may use only the modules above it in this table. `make arch` checks it,
 | `sugars` | Carbohydrates: ring closure, chain length, configuration |
 | `components` | The order of the steps between a tree and its fragments |
 | `assembly` | The bonds between fragments, and one rule for each word rule |
-| `stereo` | Stereocentres, priorities, and the finished `Molecule` |
+| `stereo` | The configurations that the terms of a name ask for, and the finished `Molecule` |
 | `reader` | `NameReader`: the stages in order, and the choice between trees |
 
 ## Rules and the check behind each one

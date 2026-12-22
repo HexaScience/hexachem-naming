@@ -20,7 +20,7 @@ How the engine will be written from OPSIN, in which order, and by whom at the sa
 | 5. Clean each tree: ring descriptors, stereo terms, suffixes, brackets | `ComponentGenerator` | `components`, `rings`, `stereo` |
 | 6. Give each group its fragment, then apply prefixes, rings, suffixes, implied brackets, positions | `ComponentProcessor` and its helpers | `components`, `notation`, `rings`, `suffixes`, `replacement`, `sugars` |
 | 7. Join the fragments by word rule, place double bonds, check valences | `StructureBuilder`, `StructureBuildingMethods` | `assembly` |
-| 8. Place the configurations | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules` | `stereo` |
+| 8. Place the configurations | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules` | `stereo`, `fragment/symmetry` |
 | 9. Take the first tree without a warning, else the first with one, else the first failure | `NameToStructure` | `reader` |
 
 OPSIN's writers of SMILES, CML and InChI are not needed: the caller receives a `Molecule`.
@@ -54,10 +54,50 @@ Package A is written, and its types are in `tree/`, `fragment/`, `draft` and `lo
 - A `Part` holds only what the tables say. The letters of a text that a later step reads, such as `(2R,3S)`, are in `Node.text`, and the steps of `components` replace the `Written` parts by what they mean. A `Part` has no place for the position that some tokens bring with them: package B gives it beside the `Part`, and D writes it to `Node.locants`.
 - The next group is searched across words, and the one before it only inside its word rule. OPSIN does the same.
 - `Workshop` never labels an atom, places a double bond or writes a hydrogen by itself. These rules are about names, and belong to E, G and L.
-- The right-handed and left-handed terms of an axis, such as `(M)` and `(Ra)`, have a `Part`. `Molecule` cannot hold them, and OPSIN leaves them out of its InChI. Package M has to refuse them or give a doubt.
+- The right-handed and left-handed terms of an axis, such as `(M)` and `(Ra)`, have a `Part`. `Molecule` cannot hold them, and OPSIN leaves them out of its InChI. `stereo` refuses them.
 - `notation::draw::fragment` makes the atoms in the order of the text, so an `AtomRank` finds them. Some ranks of the tables name an atom that `addGroup` adds, as the 7 of `picolin`: make the added atoms directly after the group, before anything else.
 - A ring number has at most two digits: `%100` is the ring 10 and the ring 0, as in OPSIN. Who writes the text of a large ring system has to use the numbers again or refuse.
 - Not taken along, because the answer has no place for them: polymers, homology groups, bonds with an unclear end, and OPSIN's own numbers for atoms in its output.
+
+### What the core of package M leaves to others
+
+The core is written: equivalent atoms, centres and priorities in `fragment/symmetry`, the text of an isotope term in `tree/isotopes`, and the terms on given fragments in `stereo`. Priorities are not in `stereo`, as first planned, because the missing spaces and unclear names of package G and the hydrogens of package L ask the same questions, and may not use a later module. Isotopes are in `tree` because suffixes and `assembly` both read them.
+
+`stereo::survey::Survey` has to be made after all fragments are joined and their double bonds are placed, and before the fragments are merged. A caller then uses the terms, takes away the redundant configurations and asks `stereo::output` for those of the `Molecule`.
+
+Still open in package M, because it needs clean trees (F) or the order of the steps (L):
+
+- the search for the fragment that a term is about, in its own group, in other groups and in other words, and the order in which the terms are used: with a position, sugars, without a position, for the whole name;
+- the split of `(2R,3S)` into its terms, `rac` and `rel` for a whole compound, and the choice of the group number of `(RS)` and `(R*)`;
+- `D` and `L` of amino acids and sugars, and the prefixes of sugars such as `gluco`;
+- the refusal of `endo`, `exo`, `syn`, `anti` and `r-1,t-2`, and the doubt for a direction of rotation;
+- the isotopes on the atoms of a fragment, which belong to H and L;
+- `stereo::finish`, which joins all this.
+
+Where we differ from OPSIN on purpose:
+
+- `cis` or `trans` alone on a ring says how two centres relate. OPSIN writes one of the two mirror images as if the name had chosen it. Here the caller gives the group, which should be a new relative one.
+- An order that changes with the double bonds an aromatic ring is drawn with is refused. OPSIN takes the drawing it has.
+- Isotopes are compared with the atomic weight of the element, so 11C is lower than C. A mass number too near to that weight is refused.
+- With two neighbours outside of a ring at an atom, only these two are compared for `cis` and `trans`. OPSIN compares all four, and fails when both ways around the ring are alike.
+
+### What the sugars leave to others
+
+Package K is written. Its four entries are `sugars::series::apply` for `D` and `L`, `sugars::stems::settle` for the chain, the ring and alpha or beta, `sugars::linkages::apply` for `(1->4)`, and `sugars::prefixes::apply` for `gluco` and the like.
+
+- The first three are called by package G at the places of `applyDLPrefixes`, `processCarbohydrates` and `processBiochemicalLinkageDescriptors`. The last one is called by `stereo`, after the terms with a position and before those without one, with the centres that no term was used for.
+- Package F gives alpha and beta before a sugar as `Part::Locants` with the labels `alpha` and `beta`, as OPSIN does, and not as `StereoTerm::Face`.
+- `deoxy`, `anhydro` and `dehydro` are applied in `StructureBuildingMethods`, so package L writes them. An atom that loses its hydroxy group keeps its configuration with `Place::DeoxyHydrogen`.
+- `-onic`, `-osonic` and `-uronic acid`, `-itol` and the lactones are suffix rules of package H. The sugars only give `-uronic`, `-itol`, `-yl` and `-oside` their position. `-ulose` in front of a ring, `-osulose`, `-odialdose` and `-aric acid` are finished here, and their suffix is taken out of the tree.
+
+Where we differ from OPSIN on purpose:
+
+- Refused: a ring at a carbon without a carbonyl group, where OPSIN oxidises the carbon; several ketones without positions, where OPSIN takes 2 and 3; alpha or beta when the prefixes behind it are of both series or there is none; alpha or beta of a ring that is counted from the other end, such as `6,2-pyranose`.
+- A glycosyl group binds with the carbon that the ring made anomeric, also when the name gives the ends of the ring. OPSIN takes the usual carbon.
+- `alpha-DL-` puts the anomeric carbon in the racemic group of the other centres.
+- `alpha-neuraminyl` can be read.
+
+The table of OPSIN gives the ring of `neuraminyl` wrong numbers: carbon 3 has none, carbon 4 is called 3 and its oxygen 4. We keep the table as it is, so a position 3 or 4 of `neuraminyl` must be refused or the table corrected before package L uses it.
 
 ## The kernel
 
@@ -68,8 +108,8 @@ Package A is written, and its types are in `tree/`, `fragment/`, `draft` and `lo
 | Atoms, bonds, fragments, and moving between them | 1,320 | `fragment` |
 | Valence of each element, substitutable hydrogens | 590 | `fragment` |
 | Smallest rings, atoms in a ring | 210 | `fragment` |
-| Which atoms are equivalent, where a centre can be | 530 | `stereo` |
-| Priorities of the CIP rules 1 and 2 | 330 | `stereo` |
+| Which atoms are equivalent, where a centre can be | 530 | `fragment/symmetry` |
+| Priorities of the CIP rules 1 and 2 | 330 | `fragment/symmetry` |
 
 We do not need aromaticity, a canonical SMILES, a SMILES writer or coordinates. Aromatic rings are alternating bonds, placed at the end. `FragmentTools` (993 lines) looks like a kernel, but most of it is about names: positions, hydrogens that a name mentions, and where the double bonds go.
 
@@ -180,7 +220,7 @@ A package owns its files, and nobody else changes them while it is in progress. 
 | J | Rings | `rings` | `FusedRingBuilder`, `FusedRingNumberer`, `PhaneAmplifier`, and the bridged, spiro and Hantzsch-Widman parts of `ComponentProcessor` | 3,500 | 2,900 | E |
 | K | Sugars | `sugars` | the carbohydrate part of `ComponentProcessor` | 800 | 800 | G |
 | L | Joining and word rules | `assembly/` | `StructureBuilder`, `StructureBuildingMethods` | 4,370 | 3,700 | E |
-| M | Configurations | `stereo` | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules`, `IsotopeSpecificationParser` | 2,000 | 1,700 | E |
+| M | Configurations | `stereo`, `fragment/symmetry`, `tree/isotopes` | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules`, `IsotopeSpecificationParser` | 2,000 | 1,700 | E |
 | N | Finish | `reader`, tests, fuzz target | `NameToStructure`, and what is left of the corpus | | 700 | all |
 
 The sum for Rust is about 24,650. `ComponentProcessor` has 4,903 lines and is shared by F, G, J and K. Before F, G, J and K start, the person who did E writes the list of its methods with the package of each, so that none is forgotten.
