@@ -67,7 +67,8 @@ impl Draft {
     /// times. `None` when there are too few places.
     ///
     /// The order of the rounds and of the atoms is that of OPSIN: it decides which structure a
-    /// name without positions gets. `FragmentTools.findnAtomsForSubstitution`
+    /// name without positions gets. In OPSIN it is the method of
+    /// `FragmentTools` that finds a number of atoms for substitution.
     pub(crate) fn places_for(
         &self,
         atoms: &[AtomId],
@@ -110,7 +111,7 @@ impl Draft {
     }
 
     /// The same for the atoms of one fragment, its usual atom first. Empty when there are too few.
-    /// `FragmentTools.findSubstituableAtoms`
+    /// The other method of `FragmentTools` that looks for such atoms.
     pub(crate) fn places_on(
         &self,
         fragment: FragmentId,
