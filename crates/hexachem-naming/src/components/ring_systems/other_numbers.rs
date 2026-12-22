@@ -1,6 +1,7 @@
 //! Ring systems that databases number in another way than the rules.
 
 use crate::draft::Draft;
+use crate::draft::titles::refused;
 use crate::locant::Locant;
 use crate::reading::Refusal;
 use crate::rings::fusion::benzo::{BenzoNumbers, benzo_numbers};
@@ -49,6 +50,19 @@ pub(super) fn doubt_benzo(draft: &mut Draft, at: NodeId, ring: NodeId) -> Result
         BenzoNumbers::OutsideRing => false,
     };
     if !is_clear {
+        // The hydrogen of `4H-4,1-benzoxazine` would be on oxygen, so the numbers or the hydrogen
+        // are of another ring.
+        for hydrogen in draft.tree.siblings_before(at) {
+            let node = draft.tree.node(hydrogen);
+            let atom = node.locants.first();
+            let atom = atom.and_then(|locant| draft.workshop.atom_at(system, locant));
+            if node.part == Part::IndicatedHydrogen
+                && atom.is_some_and(|atom| draft.workshop.has_no_hydrogen_place(atom))
+            {
+                let reason = "a hydrogen is at the number of an oxygen or sulfur";
+                return Err(refused(reason));
+            }
+        }
         let numbers = &draft.tree.node(at).text;
         let name = &draft.tree.node(ring).text;
         draft.doubt(format!("the numbers {numbers} before benzo and {name}"));

@@ -4,7 +4,7 @@ use super::atoms::{AtomId, AtomRole, Conjugation, Hydrogens, Valence};
 use super::fragments::{EndOrigin, FragmentId};
 use super::valence_table::{highest_valence, ring_valence, stable_valences, usual_valence};
 use super::workshop::{Workshop, broken};
-use crate::molecule::BondOrder;
+use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 
 /// Whether an open end counts as a bond.
@@ -91,6 +91,27 @@ impl Workshop {
                 u8::try_from(free).unwrap_or(0)
             }
         }
+    }
+
+    /// The element of an atom whose bonds give it more than its usual valence, and which hydrogens
+    /// then fill up to the next one, when neither the name nor a table says that valence.
+    pub(crate) fn raised_with_hydrogen(&self, id: AtomId) -> Option<Element> {
+        let atom = self.atom(id);
+        let element = atom.element.known()?;
+        let usual = i32::from(usual_valence(element)?);
+        let is_plain = atom.charge == 0 && atom.protons == 0 && atom.valence == Valence::Usual;
+        let is_raised = is_plain && self.bond_sum(id) + self.open_order(id) > usual;
+        (is_raised && self.substitutable_hydrogens(id) > 0).then_some(element)
+    }
+
+    /// Whether an atom of a ring is an oxygen, sulfur, selenium or tellurium that both of its bonds
+    /// fill, when the name gives it no other valence.
+    pub(crate) fn has_no_hydrogen_place(&self, id: AtomId) -> bool {
+        let atom = self.atom(id);
+        atom.element.is_chalcogen()
+            && atom.in_ring
+            && atom.charge == 0
+            && atom.valence == Valence::Usual
     }
 
     /// The highest valence of an atom, or `None` when nothing is known about its element with its
@@ -184,7 +205,6 @@ mod tests {
     use super::super::fragments::FragmentKind;
     use super::super::samples::budget;
     use super::*;
-    use crate::molecule::Element;
 
     fn lone(shop: &mut Workshop, symbol: &str, change: impl FnOnce(&mut WorkAtom)) -> AtomId {
         let atom = shop.draw(symbol, &[]).atoms[0];

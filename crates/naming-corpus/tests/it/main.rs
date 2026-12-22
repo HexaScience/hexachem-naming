@@ -15,5 +15,6 @@ mod comparison;
 mod corpus;
 mod forbidden_calls;
 mod hostile;
+mod hydrogens;
 mod misread_names;
 mod unclear_names;

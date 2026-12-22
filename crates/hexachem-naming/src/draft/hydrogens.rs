@@ -21,6 +21,12 @@ impl Draft {
         locant: &Locant,
     ) -> Result<(), Refusal> {
         let atom = self.atom_at(fragment, locant)?;
+        if self.workshop.has_no_hydrogen_place(atom) {
+            // `1H-thiophene`. OPSIN says nothing.
+            self.doubt(format!(
+                "the hydrogen at {locant}, where the ring has no place for one"
+            ));
+        }
         let atom = self.workshop.atom_mut(atom);
         if atom.conjugation == Conjugation::Pending {
             atom.conjugation = Conjugation::None;

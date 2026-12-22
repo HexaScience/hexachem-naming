@@ -36,6 +36,11 @@ impl Draft {
         for node in features.hydrogens.iter().rev() {
             if let Some(locant) = self.only_locant(*node)? {
                 self.hydrogenate_at(group, fragment, &locant)?;
+                if *self.tree.part(*node) == Part::IndicatedHydrogen {
+                    let atom = self.atom_at(fragment, &locant)?;
+                    let known = &mut self.workshop.fragment_mut(fragment).indicated_hydrogens;
+                    known.push(atom);
+                }
                 self.tree.detach(*node);
             }
         }
