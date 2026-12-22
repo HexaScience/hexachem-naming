@@ -20,7 +20,7 @@ How the engine will be written from OPSIN, in which order, and by whom at the sa
 | 5. Clean each tree: ring descriptors, stereo terms, suffixes, brackets | `ComponentGenerator` | `components`, `rings`, `stereo` |
 | 6. Give each group its fragment, then apply prefixes, rings, suffixes, implied brackets, positions | `ComponentProcessor` and its helpers | `components`, `notation`, `rings`, `suffixes`, `replacement`, `sugars` |
 | 7. Join the fragments by word rule, place double bonds, check valences | `StructureBuilder`, `StructureBuildingMethods` | `assembly` |
-| 8. Place the configurations | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules` | `stereo` |
+| 8. Place the configurations | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules` | `stereo`, `fragment/symmetry` |
 | 9. Take the first tree without a warning, else the first with one, else the first failure | `NameToStructure` | `reader` |
 
 OPSIN's writers of SMILES, CML and InChI are not needed: the caller receives a `Molecule`.
@@ -54,10 +54,32 @@ Package A is written, and its types are in `tree/`, `fragment/`, `draft` and `lo
 - A `Part` holds only what the tables say. The letters of a text that a later step reads, such as `(2R,3S)`, are in `Node.text`, and the steps of `components` replace the `Written` parts by what they mean. A `Part` has no place for the position that some tokens bring with them: package B gives it beside the `Part`, and D writes it to `Node.locants`.
 - The next group is searched across words, and the one before it only inside its word rule. OPSIN does the same.
 - `Workshop` never labels an atom, places a double bond or writes a hydrogen by itself. These rules are about names, and belong to E, G and L.
-- The right-handed and left-handed terms of an axis, such as `(M)` and `(Ra)`, have a `Part`. `Molecule` cannot hold them, and OPSIN leaves them out of its InChI. Package M has to refuse them or give a doubt.
+- The right-handed and left-handed terms of an axis, such as `(M)` and `(Ra)`, have a `Part`. `Molecule` cannot hold them, and OPSIN leaves them out of its InChI. `stereo` refuses them.
 - `notation::draw::fragment` makes the atoms in the order of the text, so an `AtomRank` finds them. Some ranks of the tables name an atom that `addGroup` adds, as the 7 of `picolin`: make the added atoms directly after the group, before anything else.
 - A ring number has at most two digits: `%100` is the ring 10 and the ring 0, as in OPSIN. Who writes the text of a large ring system has to use the numbers again or refuse.
 - Not taken along, because the answer has no place for them: polymers, homology groups, bonds with an unclear end, and OPSIN's own numbers for atoms in its output.
+
+### What the core of package M leaves to others
+
+The core is written: equivalent atoms, centres and priorities in `fragment/symmetry`, the text of an isotope term in `tree/isotopes`, and the terms on given fragments in `stereo`. Priorities are not in `stereo`, as first planned, because the missing spaces and unclear names of package G and the hydrogens of package L ask the same questions, and may not use a later module. Isotopes are in `tree` because suffixes and `assembly` both read them.
+
+`stereo::survey::Survey` has to be made after all fragments are joined and their double bonds are placed, and before the fragments are merged. A caller then uses the terms, takes away the redundant configurations and asks `stereo::output` for those of the `Molecule`.
+
+Still open in package M, because it needs clean trees (F) or the order of the steps (L):
+
+- the search for the fragment that a term is about, in its own group, in other groups and in other words, and the order in which the terms are used: with a position, sugars, without a position, for the whole name;
+- the split of `(2R,3S)` into its terms, `rac` and `rel` for a whole compound, and the choice of the group number of `(RS)` and `(R*)`;
+- `D` and `L` of amino acids and sugars, and the prefixes of sugars such as `gluco`;
+- the refusal of `endo`, `exo`, `syn`, `anti` and `r-1,t-2`, and the doubt for a direction of rotation;
+- the isotopes on the atoms of a fragment, which belong to H and L;
+- `stereo::finish`, which joins all this.
+
+Where we differ from OPSIN on purpose:
+
+- `cis` or `trans` alone on a ring says how two centres relate. OPSIN writes one of the two mirror images as if the name had chosen it. Here the caller gives the group, which should be a new relative one.
+- An order that changes with the double bonds an aromatic ring is drawn with is refused. OPSIN takes the drawing it has.
+- Isotopes are compared with the atomic weight of the element, so 11C is lower than C. A mass number too near to that weight is refused.
+- With two neighbours outside of a ring at an atom, only these two are compared for `cis` and `trans`. OPSIN compares all four, and fails when both ways around the ring are alike.
 
 ## The kernel
 
@@ -68,8 +90,8 @@ Package A is written, and its types are in `tree/`, `fragment/`, `draft` and `lo
 | Atoms, bonds, fragments, and moving between them | 1,320 | `fragment` |
 | Valence of each element, substitutable hydrogens | 590 | `fragment` |
 | Smallest rings, atoms in a ring | 210 | `fragment` |
-| Which atoms are equivalent, where a centre can be | 530 | `stereo` |
-| Priorities of the CIP rules 1 and 2 | 330 | `stereo` |
+| Which atoms are equivalent, where a centre can be | 530 | `fragment/symmetry` |
+| Priorities of the CIP rules 1 and 2 | 330 | `fragment/symmetry` |
 
 We do not need aromaticity, a canonical SMILES, a SMILES writer or coordinates. Aromatic rings are alternating bonds, placed at the end. `FragmentTools` (993 lines) looks like a kernel, but most of it is about names: positions, hydrogens that a name mentions, and where the double bonds go.
 
@@ -82,8 +104,8 @@ Looked up on 2026-12-22.
 | Library | Use | Verdict |
 | --- | --- | --- |
 | `thiserror` 2.0.21, MIT or Apache-2.0 | Error types | Used |
-| `roxmltree` 0.21.3, MIT or Apache-2.0 | Reading the XML tables | Accepted for package B. It is read only, pure Rust, and has one small dependency. Writing one costs 300 lines and brings nothing. |
-| `regex-automata` 0.4.19, MIT or Apache-2.0 | The 25 regular expressions of tokens such as locants | Accepted for package B. All 25 compile (46 ms, 950 KB). The two others only look at the neighbour letter: write them by hand. |
+| `roxmltree` 0.21.3, MIT or Apache-2.0 | Reading the XML tables | Used. It is read only, pure Rust, and has one small dependency. Writing one costs 300 lines and brings nothing. |
+| `regex-automata` 0.4.19, MIT or Apache-2.0 | The 25 regular expressions of tokens such as locants | Used, with automata that work out their states when a text needs them (its feature `hybrid`). All states at once take 235 ms and 5 MB. The tables write `\<` for the sign `<`, and this library reads it as the start of a word, so our code replaces it. The two other expressions only look at the neighbour letter, and are written by hand. |
 | `regex-automata` for the grammar | Step 2 | Rejected. The grammar gives 232,614 states before it is made smaller, takes 325 ms and 5.9 MB, and a full table takes 92 MB. |
 | `inchi` 0.1.4, MIT, first published 2026-06-25 | Comparing structures | Used by the development tool only. Young, and HexaChem already uses it. It holds the InChI library 1.07 of IUPAC, in C. |
 | `petgraph` | Graphs of atoms | Rejected. We need five small questions, and the order of atoms has to be ours. |
@@ -105,9 +127,20 @@ A trial of this idea, outside the repository, gave:
 | Comparison with the automaton that OPSIN ships | the same language: 39,149 pairs of states and 377,151 steps, no difference |
 | Time to work out every state there is | 11.1 s. A name needs very few of them. |
 
-The time for one name was not measured. If it is too long, the way back is a table of about 1 MB written by a tool of ours, with a test that writes it again and compares.
+Package B gave the same comparison again with the code of the library, and these measures. They come from an optimised build on one Windows computer, over the 1,466 names of the corpus. Each name was searched once from its start, as it is written, before package D normalises the text and cuts it into words:
 
-Targets, to measure in package B on the pinned toolchain: loading under 100 ms, less than 30 MB kept in memory, and less than 10 ms for half of the names of the corpus. The states that are kept have a limit, and are thrown away when it is reached. The cache must not make an answer depend on the names read before.
+| Measure | Target | Result |
+| --- | --- | --- |
+| Loading every table | 100 ms | 51 to 65 ms, and 60 to 80 ms the first time |
+| Memory after loading | 30 MB | 5.4 MB, with a peak of 11 MB |
+| Every way to cut one name, nothing known before | 10 ms for half of the names | 1.8 ms for half of them, 12 ms for the slowest |
+| The same when the states are known | | 0.015 ms for half of them, 0.4 ms for the slowest |
+| States kept after the whole corpus | | about 1,000 states, 4 MB |
+| Work that the budget counts | 10,000,000 | 6,000 for half of the names, 177,000 at most |
+
+The states that are kept have a limit of about 6 MB, and are thrown away after the name that goes over it. Two such caches wait for the next names, for two threads. The answer and the price in the budget are the same with a new cache, and a test compares them. A step costs the size of the state that it reaches, so the budget also limits the time and the memory of a hostile name.
+
+OPSIN reads a name a second time from right to left to say where it fails (`ReverseParseRules`). We do not: it needs a second grammar, and only for a message. The farthest place that the search reached gives the message.
 
 Things to keep in the search of step 2: annotation symbols are tried in ascending order, words of the tables are compared in lower case, the token expressions see the original letters, and the farthest accepted place is kept for the message of a refusal. OPSIN gives up above 128 results for one word, and so do we.
 
@@ -154,7 +187,7 @@ A package owns its files, and nobody else changes them while it is in progress. 
 | J | Rings | `rings` | `FusedRingBuilder`, `FusedRingNumberer`, `PhaneAmplifier`, and the bridged, spiro and Hantzsch-Widman parts of `ComponentProcessor` | 3,500 | 2,900 | E |
 | K | Sugars | `sugars` | the carbohydrate part of `ComponentProcessor` | 800 | 800 | G |
 | L | Joining and word rules | `assembly/` | `StructureBuilder`, `StructureBuildingMethods` | 4,370 | 3,700 | E |
-| M | Configurations | `stereo` | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules`, `IsotopeSpecificationParser` | 2,000 | 1,700 | E |
+| M | Configurations | `stereo`, `fragment/symmetry`, `tree/isotopes` | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules`, `IsotopeSpecificationParser` | 2,000 | 1,700 | E |
 | N | Finish | `reader`, tests, fuzz target | `NameToStructure`, and what is left of the corpus | | 700 | all |
 
 The sum for Rust is about 24,650. `ComponentProcessor` has 4,903 lines and is shared by F, G, J and K. Before F, G, J and K start, the person who did E writes the list of its methods with the package of each, so that none is forgotten.
@@ -206,7 +239,7 @@ A family is a target, not a border: many names need several packages, so a few t
 2. **The big classes do not cut cleanly.** `ComponentProcessor` mixes seven subjects. Answer: the list of its methods before the packages start, and one owner for each.
 3. **Names that OPSIN reads wrong.** We would copy the mistake. Answer: a corrected name goes in our own fixtures with its source, and we tell OPSIN.
 4. **The corpus is small.** 1,466 names do not cover what chemists type. Answer: the comparison with OPSIN, and names from public databases with their licence checked.
-5. **Speed of the grammar.** Not measured for one name. Answer: measured in package B, before anything depends on it.
+5. **Speed of the grammar.** Measured in package B, and far below the target.
 6. **A long name with many meanings.** Work grows quickly. Answer: the budget, and a fuzz target.
 7. **Copied text.** Somebody may paste a table of the IUPAC books. Answer: the rule in [CONTRIBUTING.md](../CONTRIBUTING.md#where-the-chemistry-comes-from), and a reviewer who asks for the source.
 

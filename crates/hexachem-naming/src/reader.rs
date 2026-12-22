@@ -2,6 +2,7 @@
 
 use crate::budget::Budget;
 use crate::draft::Draft;
+use crate::grammar::Grammar;
 use crate::molecule::Molecule;
 use crate::options::Options;
 use crate::reading::{LoadError, Reading, Refusal};
@@ -14,6 +15,7 @@ use crate::{assembly, components, stereo, text, words};
 #[derive(Debug)]
 pub struct NameReader {
     vocabulary: Vocabulary,
+    grammar: Grammar,
 }
 
 impl NameReader {
@@ -23,8 +25,10 @@ impl NameReader {
     ///
     /// When a table inside the crate is wrong, which a test of this crate rules out.
     pub fn new() -> Result<Self, LoadError> {
+        let vocabulary = Vocabulary::load()?;
         Ok(Self {
-            vocabulary: Vocabulary::load()?,
+            grammar: Grammar::new(vocabulary.rules())?,
+            vocabulary,
         })
     }
 
@@ -41,7 +45,7 @@ impl NameReader {
         let mut budget = Budget::new(&options.limits);
         let mut doubtful = None;
         let mut reason = None;
-        for tree in words::interpretations(text, &self.vocabulary, &mut budget)? {
+        for tree in words::interpretations(text, &self.vocabulary, &self.grammar, &mut budget)? {
             let mut draft = Draft::new(tree);
             match self.build(&mut draft, &mut budget) {
                 Ok(molecule) if draft.doubts.is_empty() => return Ok(Reading::Certain(molecule)),

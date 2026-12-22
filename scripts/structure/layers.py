@@ -15,7 +15,7 @@ LAYER_OF = {crate: number for number, (_, crates) in enumerate(LAYERS) for crate
 
 # The outside libraries that our manifests may name, tests included. Adding one needs a reason in
 # the pull request, and a decision when the library itself would use it.
-LIBRARIES = {"inchi", "thiserror"}
+LIBRARIES = {"inchi", "regex-automata", "roxmltree", "thiserror"}
 
 # The only crate that may name each of these libraries.
 OWNERS = {"inchi": "naming-corpus"}
