@@ -57,7 +57,7 @@ fn rules_from_inside(tree: &Tree) -> Vec<NodeId> {
 }
 
 impl Draft {
-    /// Notes a choice about one atom of a ring.
+    /// Notes a choice about one atom.
     fn doubt_atom(&mut self, what: &str, atom: AtomId) {
         let at = self.workshop.atom(atom).locants().first();
         let at = at.map_or_else(String::new, ToString::to_string);
@@ -77,6 +77,7 @@ impl Draft {
             budget.spend(1)?;
             if let Some(element) = self.workshop.raised_with_hydrogen(atom) {
                 self.doubt_atom(&format!("the valence of {element}"), atom);
+                self.valence_doubts += 1;
             }
         }
         Ok(())

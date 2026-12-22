@@ -8,7 +8,7 @@ use super::double_bonds::{Slashes, place_sides};
 use super::symbols::{Cursor, Problem, Slash, Symbol, bond_order};
 use super::{hydrogens, labels};
 use crate::budget::Budget;
-use crate::fragment::atoms::{AtomId, AtomRole, Place, Valence, WorkAtom};
+use crate::fragment::atoms::{AtomId, AtomMark, AtomRole, Place, Valence, WorkAtom};
 use crate::fragment::fragments::{EndOrigin, FragmentId, FragmentKind, OpenEnd};
 use crate::fragment::workshop::Workshop;
 use crate::molecule::BondOrder;
@@ -284,6 +284,14 @@ impl<'name> Drawing<'name> {
             hydrogens::apply(self.shop, atom, count, self.budget)?;
         }
         self.shop.find_ring_atoms(self.fragment, self.budget)?;
+        for atom in atoms {
+            // Phosphonate has P=O. The chain ClClClCl of "tetrachloranyl" is no such group.
+            let mut bonds = self.shop.atom(atom).bonds().iter();
+            let has_multiple = bonds.any(|bond| self.shop.bond(*bond).order != BondOrder::Single);
+            if has_multiple && self.shop.raised_with_hydrogen(atom).is_some() {
+                self.shop.atom_mut(atom).marks.push(AtomMark::HigherValence);
+            }
+        }
         Ok(())
     }
 }

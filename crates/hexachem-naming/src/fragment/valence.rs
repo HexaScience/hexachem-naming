@@ -1,6 +1,6 @@
 //! Questions about the bonds that an atom has and could have.
 
-use super::atoms::{AtomId, AtomRole, Conjugation, Hydrogens, Valence};
+use super::atoms::{AtomId, AtomMark, AtomRole, Conjugation, Hydrogens, Valence};
 use super::fragments::{EndOrigin, FragmentId};
 use super::valence_table::{highest_valence, ring_valence, stable_valences, usual_valence};
 use super::workshop::{Workshop, broken};
@@ -100,7 +100,8 @@ impl Workshop {
         let element = atom.element.known()?;
         let usual = i32::from(usual_valence(element)?);
         let is_plain = atom.charge == 0 && atom.protons == 0 && atom.valence == Valence::Usual;
-        let is_raised = is_plain && self.bond_sum(id) + self.open_order(id) > usual;
+        let is_known = atom.has(AtomMark::HigherValence);
+        let is_raised = is_plain && !is_known && self.bond_sum(id) + self.open_order(id) > usual;
         (is_raised && self.substitutable_hydrogens(id) > 0).then_some(element)
     }
 

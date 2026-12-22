@@ -48,6 +48,22 @@ fn a_higher_valence_that_the_name_does_not_say_gives_a_doubt() {
     }
 }
 
+/// The doubt is about the structure. It gives no reason to read the words in another way.
+#[test]
+fn a_doubt_about_a_valence_does_not_choose_other_words() {
+    let salt = "2-cyclohexyltetrabromogallate";
+    match read(salt) {
+        Reading::Doubtful { molecule, .. } => {
+            assert!(inchi_of(&molecule).unwrap().contains("Ga"));
+        }
+        other @ (Reading::Certain(_) | Reading::Refused(_)) => panic!("{salt}: {other:?}"),
+    }
+    certain("3-(4,2'-biquinolyl-3-ylmethyl)pyridine");
+    assert_doubtful("5-tetrachloranyl-1H-pyrimidin-4-one");
+    let one = inchi_of(&certain("diethyl diphosphonate")).unwrap();
+    assert!(one.starts_with("InChI=1/C4H12O5P2/"), "{one}");
+}
+
 /// OPSIN adds the hydrogen and says nothing.
 #[test]
 fn a_hydrogen_that_a_group_makes_necessary_gives_a_doubt() {

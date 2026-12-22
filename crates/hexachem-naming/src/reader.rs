@@ -126,9 +126,10 @@ impl NameReader {
                 Ok(molecule) if draft.doubts.is_empty() => return Ok(Reading::Certain(molecule)),
                 Ok(molecule) => {
                     // The words are clear then, and another interpretation would be worse.
-                    let mut doubts = draft.doubts.iter();
-                    let is_clear =
-                        doubts.all(|doubt| matches!(doubt, Doubt::ConfigurationAssumed(_)));
+                    let is_assumed =
+                        |doubt: &&Doubt| matches!(doubt, Doubt::ConfigurationAssumed(_));
+                    let assumed = draft.doubts.iter().filter(is_assumed).count();
+                    let is_clear = assumed + draft.valence_doubts == draft.doubts.len();
                     let reading = Reading::Doubtful {
                         molecule,
                         doubts: draft.doubts,
