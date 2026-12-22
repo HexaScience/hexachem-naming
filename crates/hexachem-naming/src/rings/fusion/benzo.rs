@@ -5,12 +5,18 @@ use std::collections::BTreeSet;
 use super::super::positions::{atom_at, broken};
 use super::builder::{AtomOrder, FusedPart, FusedSystem, FusionName, Prefix, fuse};
 use crate::budget::Budget;
-use crate::fragment::atoms::{Conjugation, Valence};
+use crate::fragment::atoms::{Conjugation, Valence, WorkElement};
+use crate::fragment::elements::ring_priority;
 use crate::fragment::fragments::FragmentId;
 use crate::fragment::workshop::Workshop;
 use crate::locant::Locant;
 use crate::molecule::Element;
 use crate::reading::Refusal;
+
+/// The atoms that a benzene ring shares with the ring it is fused to.
+const SHARED_ATOMS: usize = 2;
+/// The atoms of the benzene ring that are not shared.
+const FREE_IN_BENZENE: usize = 4;
 
 /// Lets every atom of a cycloalkane wait for a double bond. A `cyclopenta` in a fusion name has as
 /// many double bonds as it can. `FusedRingBuilder.aromatiseCyclicAlkane`
@@ -105,4 +111,60 @@ pub(crate) fn move_heteroatoms(
         shop.atom_mut(atom).element = element;
     }
     Ok(HeteroatomNumbers::Used)
+}
+
+/// How the numbers of the heteroatoms fit a benzo ring.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[must_use]
+pub(crate) enum BenzoNumbers {
+    /// As the rules want them, or in a system where this cannot be said.
+    Lowest,
+    /// Counted from the other end of the ring the numbers would be lower.
+    OtherDirection,
+    /// A heteroatom has a number of the benzene ring.
+    OutsideRing,
+}
+
+/// Compares the numbers of the heteroatoms with those from the other end of their ring. All of them
+/// together are as low as possible, and then oxygen comes before sulfur and nitrogen.
+pub(crate) fn benzo_numbers(shop: &Workshop, system: FragmentId) -> BenzoNumbers {
+    let atoms = shop.fragment(system).atoms();
+    let number = |atom| {
+        let label = shop.atom(atom).locants().first();
+        label.and_then(|label| label.as_str().parse::<usize>().ok())
+    };
+    let free = atoms.iter().filter(|atom| number(**atom).is_some()).count();
+    let Some(places) = free.checked_sub(FREE_IN_BENZENE) else {
+        return BenzoNumbers::Lowest;
+    };
+    if atoms.len() != free + SHARED_ATOMS {
+        return BenzoNumbers::Lowest;
+    }
+    let mut own: Vec<_> = atoms
+        .iter()
+        .filter_map(|atom| {
+            let WorkElement::Known(element) = shop.atom(*atom).element else {
+                return None;
+            };
+            Some((ring_priority(element)?, number(*atom)?))
+        })
+        .collect();
+    if own.iter().any(|(_, number)| *number > places) {
+        return BenzoNumbers::OutsideRing;
+    }
+    let turned = own
+        .iter()
+        .map(|(rank, number)| (*rank, places + 1 - number));
+    let mut turned: Vec<_> = turned.collect();
+    let in_order = |atoms: &mut Vec<(usize, usize)>| {
+        atoms.sort_unstable();
+        let mut numbers: Vec<_> = atoms.iter().map(|(_, number)| *number).collect();
+        numbers.sort_unstable();
+        (numbers, std::mem::take(atoms))
+    };
+    if in_order(&mut turned) < in_order(&mut own) {
+        BenzoNumbers::OtherDirection
+    } else {
+        BenzoNumbers::Lowest
+    }
 }

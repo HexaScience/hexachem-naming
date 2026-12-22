@@ -3,7 +3,9 @@
 use crate::draft::Draft;
 use crate::locant::Locant;
 use crate::reading::Refusal;
-use crate::tree::arena::NodeId;
+use crate::rings::fusion::benzo::{BenzoNumbers, benzo_numbers};
+use crate::tree::arena::{NodeId, Tree};
+use crate::tree::part::Part;
 
 /// Two benzene rings on a ring of seven atoms, with one atom between them at 5 and two atoms at 10
 /// and 11.
@@ -33,4 +35,34 @@ pub(super) fn doubt(draft: &mut Draft, ring: NodeId) -> Result<(), Refusal> {
         draft.doubt(format!("the direction of the numbers of {name}"));
     }
     Ok(())
+}
+
+/// `3-benzothiophene` is 1-benzothiophene with the numbers of the other direction. The ring is
+/// clear, but in `4-chloro-3-benzothiophene` nobody knows which direction the 4 follows. In
+/// `4-benzofuran` the oxygen would leave its ring for the benzene ring, so the 4 is rather about
+/// something else. OPSIN takes both as they are.
+pub(super) fn doubt_benzo(draft: &mut Draft, at: NodeId, ring: NodeId) -> Result<(), Refusal> {
+    let system = draft.fragment_of(ring)?;
+    let is_clear = match benzo_numbers(&draft.workshop, system) {
+        BenzoNumbers::Lowest => true,
+        BenzoNumbers::OtherDirection => !has_other_position(&draft.tree, at),
+        BenzoNumbers::OutsideRing => false,
+    };
+    if !is_clear {
+        let numbers = &draft.tree.node(at).text;
+        let name = &draft.tree.node(ring).text;
+        draft.doubt(format!("the numbers {numbers} before benzo and {name}"));
+    }
+    Ok(())
+}
+
+/// Whether the word of a node has a position besides this one.
+fn has_other_position(tree: &Tree, at: NodeId) -> bool {
+    let is_word = |node: &NodeId| matches!(tree.part(*node), Part::Word(_));
+    let mut above = std::iter::successors(Some(at), |node| tree.parent(*node));
+    let word = above.find(is_word).unwrap_or(at);
+    tree.descendants(word).any(|node| {
+        let has_position = matches!(tree.part(node), Part::Locants { .. });
+        node != at && (has_position || !tree.node(node).locants.is_empty())
+    })
 }
