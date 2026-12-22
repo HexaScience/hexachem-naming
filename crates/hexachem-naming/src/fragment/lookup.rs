@@ -223,7 +223,22 @@ impl Workshop {
             }
         }
         self.sort_by_preference(&mut found);
-        found.into_iter().map(|(_, other)| other).collect()
+        let mut atoms: Vec<_> = found.into_iter().map(|(_, other)| other).collect();
+        // The labels `N` and `N'` were given before the substituents came. A substituent takes a
+        // hydrogen away, and that would exchange the two.
+        let labels = atoms.iter().map(|atom| self.element_primes(*atom));
+        if let Some(primes) = labels.collect::<Option<Vec<_>>>() {
+            let mut labelled: Vec<_> = primes.into_iter().zip(atoms).collect();
+            labelled.sort_by_key(|(primes, _)| *primes);
+            atoms = labelled.into_iter().map(|(_, atom)| atom).collect();
+        }
+        atoms
+    }
+
+    /// The primes of the label `N`, `N'` and so on of an atom.
+    fn element_primes(&self, atom: AtomId) -> Option<usize> {
+        let mut labels = self.atom(atom).locants.iter();
+        labels.find(|label| label.is_element()).map(Locant::primes)
     }
 
     /// Sorts atoms, each with the order of the bond that leads to it, in the order in which they

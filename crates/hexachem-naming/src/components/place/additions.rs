@@ -107,6 +107,13 @@ fn named_places(
     let Some(at) = positions(&draft.tree, before) else {
         return Ok(nothing);
     };
+    // `3-sulfanilylurea`: the acyl group binds at 3. Its amino group is always at 4.
+    let next = draft.tree.next_sibling(node);
+    let is_acyl = next.is_some_and(|next| draft.tree.node(next).text.as_ref() == "yl");
+    if is_acyl && draft.tree.node(node).text.as_ref() == "sulfanil" {
+        group_mut(&mut draft.tree, node)?.front_locants.clear();
+        return Ok(nothing);
+    }
     let Some(implied) = count.checked_sub(at.len()) else {
         return Ok(nothing);
     };

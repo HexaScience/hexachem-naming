@@ -115,3 +115,54 @@ fn muconic_acid_without_its_double_bonds_gives_a_doubt() {
     assert_doubt("muconic acid", "(2E,4E)-muconic acid", &[assumed("mucon")]);
     certain("cis,cis-muconic acid");
 }
+
+#[test]
+fn a_substituent_before_oximino_is_on_its_oxygen() {
+    assert_same("2-methyloximino-acetic acid", "2-(methoxyimino)acetic acid");
+    assert_same(
+        "2-(1-carboxy-1-methyl-ethyl)oximino-acetic acid",
+        "2-[(2-carboxypropan-2-yl)oxyimino]acetic acid",
+    );
+}
+
+#[test]
+fn the_position_before_sulfanilyl_is_where_it_binds() {
+    assert_same(
+        "1-butyl-3-sulfanilyl-urea",
+        "1-butyl-3-(4-aminobenzenesulfonyl)urea",
+    );
+}
+
+#[test]
+fn capryloxy_may_come_from_two_acids() {
+    let reason = "capryloxy is octanoyloxy or decanoyloxy";
+    let doubt = Doubt::Ambiguous(reason.to_owned());
+    assert_doubt("capryloxybenzene", "octanoyloxybenzene", &[doubt]);
+    certain("caprylyloxybenzene");
+}
+
+fn ambiguous(reason: &str) -> Doubt {
+    Doubt::Ambiguous(reason.to_owned())
+}
+
+#[test]
+fn cis_before_words_with_a_double_bond_and_a_configured_ring_gives_a_doubt() {
+    assert_doubt(
+        "cis-but-2-enyl (1R,3R)-3-methylcyclohexane-1-carboxylate",
+        "(Z)-but-2-enyl (1R,3R)-3-methylcyclohexane-1-carboxylate",
+        &[ambiguous("cis may be about a double bond or about a ring")],
+    );
+}
+
+#[test]
+fn n_and_n_prime_stay_on_their_nitrogens() {
+    assert_same(
+        "1-N'-methyl-1-N-phenylethene-1,1-diamine",
+        "N-[1-(methylamino)ethenyl]aniline",
+    );
+}
+
+#[test]
+fn an_even_number_of_hydrogens_goes_before_a_ring_with_selenium() {
+    assert_same("3,4-dihydro-2H-selenochromene", "selenochromane");
+}
