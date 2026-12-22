@@ -37,21 +37,8 @@ impl Workshop {
         let bond = to.and_then(|to| self.bond_between(from, to));
         let bond = bond.ok_or_else(|| {
             let place = label.map_or_else(String::new, |label| format!(" from position {label}"));
-            broken(&format!("there is no bond to make double or triple{place}"))
+            broken(format!("there is no bond to make double or triple{place}"))
         })?;
-        self.raise_bond(bond, order)?;
-        Ok(bond)
-    }
-
-    /// Raises the bond between two atoms, as in `bicyclo[4.4.0]dec-1(6)-ene`.
-    pub(crate) fn raise_bond_between(
-        &mut self,
-        from: AtomId,
-        to: AtomId,
-        order: BondOrder,
-    ) -> Result<BondId, Refusal> {
-        let bond = self.bond_between(from, to);
-        let bond = bond.ok_or_else(|| broken("a double bond is named between two loose atoms"))?;
         self.raise_bond(bond, order)?;
         Ok(bond)
     }
@@ -108,10 +95,5 @@ mod tests {
         let bond = shop.raise_next_bond(chain.atoms[1], BondOrder::Double);
         let ends = shop.bond(bond.unwrap()).ends();
         assert_eq!(chain.numbers(&ends), [1, 2]);
-        let [first, _, last] = chain.atoms[..] else {
-            panic!("three atoms");
-        };
-        let apart = shop.raise_bond_between(first, last, BondOrder::Double);
-        apart.unwrap_err();
     }
 }

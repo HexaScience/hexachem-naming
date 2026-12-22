@@ -14,6 +14,7 @@ use crate::tree::arena::NodeId;
 use crate::tree::groups::{AtomRank, GroupSubkind, GroupTrait, Labels, Notation};
 use crate::tree::part::Part;
 use crate::tree::suffix_names::SuffixName;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::MultiplierKind;
 use crate::tree::word_rules::WordRule;
 use crate::vocabulary::Vocabulary;

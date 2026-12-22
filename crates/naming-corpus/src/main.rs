@@ -2,6 +2,7 @@
 //!
 //! ```text
 //! naming-corpus [--family NAME] [--list equal|refused|different]
+//! naming-corpus --measure
 //! ```
 //!
 //! It fails when one structure is different, because a wrong structure is worse than a refusal.
@@ -12,12 +13,15 @@ use std::process::ExitCode;
 
 use hexachem_naming::{LoadError, NameReader};
 use naming_corpus::fixtures::{FAMILIES, Family};
+use naming_corpus::measure;
 use naming_corpus::report::{Kind, Outcome, Tally, read_family};
 use thiserror::Error;
 
 #[derive(Debug, Error)]
 enum Failure {
-    #[error("unknown argument {0}: use --family NAME or --list equal|refused|different")]
+    #[error(
+        "unknown argument {0}: use --family NAME, --list equal|refused|different, or --measure alone"
+    )]
     Argument(String),
     #[error("no family is called {0}")]
     Family(String),
@@ -86,12 +90,32 @@ fn run(request: &Request, out: &mut impl Write) -> Result<Tally, Failure> {
     Ok(total)
 }
 
+fn compare(
+    arguments: impl Iterator<Item = String>,
+    out: &mut impl Write,
+) -> Result<ExitCode, Failure> {
+    let tally = run(&request(arguments)?, out)?;
+    Ok(if tally.different == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
+fn measure(out: &mut impl Write) -> Result<ExitCode, Failure> {
+    write!(out, "{}", measure::run()?)?;
+    Ok(ExitCode::SUCCESS)
+}
+
 fn main() -> ExitCode {
-    let result =
-        request(env::args().skip(1)).and_then(|request| run(&request, &mut io::stdout().lock()));
+    let out = &mut io::stdout().lock();
+    let result = if env::args().skip(1).eq(["--measure"]) {
+        measure(out)
+    } else {
+        compare(env::args().skip(1), out)
+    };
     match result {
-        Ok(tally) if tally.different == 0 => ExitCode::SUCCESS,
-        Ok(_) => ExitCode::FAILURE,
+        Ok(code) => code,
         Err(failure) => {
             // Nothing is left to do when even this cannot be written.
             drop(writeln!(io::stderr(), "naming-corpus: {failure}"));

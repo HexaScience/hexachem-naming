@@ -49,7 +49,7 @@ pub(super) fn move_acid_site(shop: &mut Workshop, oxygen: AtomId, added: Fragmen
     let is_alone = atoms.len() == 1;
     let is_chalcogen = shop.atom(last).element.is_chalcogen();
     let is_end = shop.bond_sum(last) == 1;
-    if drop_acid_site(shop, oxygen) {
+    if shop.drop_acid_site(oxygen) {
         if is_chalcogen && (is_end || is_alone) {
             shop.fragment_mut(added).acid_sites.push(last);
             copy_charge(shop, oxygen, last);
@@ -107,19 +107,11 @@ pub(super) fn make_triple(
 
 /// `removeAssociatedFunctionalAtom`
 pub(super) fn take_acid_site(shop: &mut Workshop, oxygen: AtomId) -> Result<(), Refusal> {
-    if drop_acid_site(shop, oxygen) {
+    if shop.drop_acid_site(oxygen) {
         Ok(())
     } else {
         Err(refused("only an acid oxygen can be replaced here"))
     }
-}
-
-/// Takes the last entry of an atom out of the acid sites, and says whether there was one.
-fn drop_acid_site(shop: &mut Workshop, atom: AtomId) -> bool {
-    let fragment = shop.atom(atom).fragment();
-    let sites = &mut shop.fragment_mut(fragment).acid_sites;
-    let index = sites.iter().rposition(|site| *site == atom);
-    index.map(|index| sites.remove(index)).is_some()
 }
 
 /// Whether a fragment is one atom of the oxygen group.

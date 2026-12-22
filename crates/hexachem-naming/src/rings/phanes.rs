@@ -239,9 +239,8 @@ impl Nodes {
 
 #[cfg(test)]
 mod tests {
-    use super::super::chains::close_chain;
     use super::super::samples::{
-        assert_skeleton, atom, budget, chain, draw, draw_labelled, draw_numbered, draw_ring,
+        assert_skeleton, atom, budget, chain, draw, draw_labelled, draw_numbered, draw_ring, ring,
     };
     use super::*;
 
@@ -254,10 +253,8 @@ mod tests {
         rings: &[(&str, &str, usize)],
     ) -> Result<(Workshop, FragmentId, Vec<Locant>), Refusal> {
         let mut shop = Workshop::default();
-        let skeleton = chain(&mut shop, nodes);
-        if is_ring {
-            close_chain(&mut shop, skeleton, &mut budget())?;
-        }
+        let draw_skeleton = if is_ring { ring } else { chain };
+        let skeleton = draw_skeleton(&mut shop, nodes);
         let mut amplificants = Vec::new();
         for (sites, ring, count) in rings {
             amplificants.push(Amplificant {
@@ -310,8 +307,7 @@ mod tests {
     #[test]
     fn a_ring_keeps_its_labels_behind_the_number_of_its_place() {
         let mut shop = Workshop::default();
-        let skeleton = chain(&mut shop, 7);
-        close_chain(&mut shop, skeleton, &mut budget()).unwrap();
+        let skeleton = ring(&mut shop, 7);
         let naphthalene = draw_ring(&mut shop, "c1cccc2ccccc12");
         let benzene = draw_numbered(&mut shop, BENZENE);
         let rings = [
@@ -377,8 +373,7 @@ mod tests {
     #[test]
     fn a_saturated_atom_can_hold_two_bonds() {
         let mut shop = Workshop::default();
-        let skeleton = chain(&mut shop, 6);
-        close_chain(&mut shop, skeleton, &mut budget()).unwrap();
+        let skeleton = ring(&mut shop, 6);
         let hexane = draw_labelled(&mut shop, "C1CCCCC1", "1/2/3/4/5/6");
         let ring = Amplificant {
             ring: hexane,

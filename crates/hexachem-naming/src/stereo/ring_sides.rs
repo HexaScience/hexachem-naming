@@ -12,6 +12,7 @@ use crate::fragment::turns::{opposite, turn_in_order};
 use crate::fragment::workshop::Workshop;
 use crate::molecule::{StereoGroup, Turn};
 use crate::reading::{Doubt, Refusal};
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::CisTrans;
 
 /// What to do with two atoms that both have a configuration already.

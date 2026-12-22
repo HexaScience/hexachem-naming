@@ -171,6 +171,7 @@ fn is_ate(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::tree::table_enum::TableValue as _;
 
     #[test]
     fn the_end_of_a_group_says_what_it_does() {

@@ -9,6 +9,7 @@ use crate::fragment::workshop::Workshop;
 use crate::locant::Locant;
 use crate::molecule::{BondOrder, Element, Side, StereoGroup, Turn};
 use crate::reading::Refusal;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::{Axial, ChiralSymbol, CisTrans, DoubleBondSymbol};
 
 /// `R` or `S`, and what it is worth.

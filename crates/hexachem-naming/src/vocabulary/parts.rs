@@ -11,6 +11,7 @@ use crate::tree::groups::Notation;
 use crate::tree::part::Part;
 use crate::tree::suffix_names::SuffixName;
 use crate::tree::suffixes::{Infix, InfixTarget, Suffix, SuffixKind, SuffixShape};
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::{
     AlkaneShape, BridgeSide, Certainty, ChiralSymbol, CisTrans, Fischer, Fraction, Handed,
     Heteroatom, Hydro, HydrocarbonRings, IsotopeSystem, LocantStyle, Multiplier, MultiplierKind,

@@ -150,11 +150,7 @@ impl Draft {
 
     /// The number of a multiplier.
     pub(super) fn multiplier(&self, node: NodeId) -> Option<usize> {
-        if let Part::Multiplier(multiplier) = self.tree.part(node) {
-            Some(usize::from(multiplier.count))
-        } else {
-            None
-        }
+        self.tree.part(node).count().map(usize::from)
     }
 
     /// Takes the positions out of a functional term, as `5,5` of `5,5-dioxide`.

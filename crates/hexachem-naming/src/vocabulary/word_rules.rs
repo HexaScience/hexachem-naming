@@ -5,6 +5,7 @@ use crate::reading::LoadError;
 use crate::tree::functions::{FunctionalClass, FunctionalGroupKind};
 use crate::tree::groups::{GroupKind, GroupSubkind};
 use crate::tree::part::Part;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::word_rules::{WordKind, WordRule};
 
 /// Words that belong together. The patterns are tried in the order of the table.

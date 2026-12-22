@@ -1,6 +1,6 @@
 # Architecture
 
-Read this page before you add a file or a dependency. It says which part does what and which part may use which. [docs/PLAN.md](docs/PLAN.md) says how the missing parts will be written, and [docs/coding-style.md](docs/coding-style.md) how to write code.
+Read this page before you add a file or a dependency. It says which part does what and which part may use which. [docs/PLAN.md](docs/PLAN.md) says where each part comes from, and [docs/coding-style.md](docs/coding-style.md) how to write code.
 
 ## Two crates
 
@@ -8,6 +8,8 @@ Read this page before you add a file or a dependency. It says which part does wh
 | --- | --- |
 | `hexachem-naming` | The library. Text in, structure or reason out. Pure Rust. |
 | `naming-corpus` | A development tool, never published. It reads the names of OPSIN's tests and compares the structures through the InChI library of IUPAC, which needs a C compiler. |
+
+`fuzz/` holds a third one, `hexachem-naming-fuzz`, in a workspace of its own because it needs a nightly compiler. `make fuzz` runs it.
 
 ## What happens to a name
 
@@ -33,7 +35,7 @@ A module may use only the modules above it in this table. `make arch` checks it,
 
 | Module | What it owns |
 | --- | --- |
-| `molecule` | The structure that the caller receives. It is checked once and does not change. |
+| `molecule` | The structure that the caller receives, and its SMILES. It is checked once and does not change. |
 | `reading` | The answer: `Reading`, `Doubt`, `Refusal`, and why the tables cannot load |
 | `options` | The choices and the limits of the caller |
 | `budget` | The work that is left for this name |
@@ -69,6 +71,7 @@ A module may use only the modules above it in this table. `make arch` checks it,
 | A text of a table becomes a type while loading. The engine compares types, not texts. | Review |
 | Every loop whose length depends on the name pays the `Budget`. | Review |
 | No structure of the corpus is wrong. | `make test` |
+| A hostile text ends with an answer, on a stack of 1 MiB. | `make test`, and `make fuzz` for made-up texts |
 
 ## Where new code goes
 

@@ -156,17 +156,6 @@ impl WorkElement {
         ];
         chalcogens.iter().any(|element| self == *element)
     }
-
-    /// Fluorine, chlorine, bromine or iodine.
-    pub(crate) fn is_halogen(self) -> bool {
-        let halogens = [
-            Element::FLUORINE,
-            Element::CHLORINE,
-            Element::BROMINE,
-            Element::IODINE,
-        ];
-        halogens.iter().any(|element| self == *element)
-    }
 }
 
 impl From<Element> for WorkElement {

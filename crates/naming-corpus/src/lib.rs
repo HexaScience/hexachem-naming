@@ -7,5 +7,7 @@
 //! Run it with `make corpus`.
 
 pub mod fixtures;
+pub mod hostile;
 pub mod identifier;
+pub mod measure;
 pub mod report;

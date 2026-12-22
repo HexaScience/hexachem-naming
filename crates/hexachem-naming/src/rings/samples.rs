@@ -7,6 +7,7 @@ use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::{FragmentId, FragmentKind};
 use crate::fragment::workshop::Workshop;
 use crate::locant::Locant;
+use crate::molecule::BondOrder;
 use crate::notation::draw;
 use crate::options::Limits;
 use crate::tree::groups::{Labels, Notation};
@@ -49,6 +50,14 @@ pub(super) fn draw_labelled(shop: &mut Workshop, text: &str, labels: &str) -> Fr
 /// A chain of carbon atoms with the labels 1, 2, 3 and so on.
 pub(super) fn chain(shop: &mut Workshop, length: usize) -> FragmentId {
     draw_numbered(shop, &"C".repeat(length))
+}
+
+/// A ring of single bonds, whose atoms have the labels 1, 2, 3 and so on.
+pub(super) fn ring(shop: &mut Workshop, size: usize) -> FragmentId {
+    let ring = chain(shop, size);
+    let ends = [1, size].map(|number| atom(shop, ring, &number.to_string()));
+    shop.add_bond(ends[0], ends[1], BondOrder::Single).unwrap();
+    ring
 }
 
 pub(super) fn atom(shop: &Workshop, fragment: FragmentId, label: &str) -> AtomId {

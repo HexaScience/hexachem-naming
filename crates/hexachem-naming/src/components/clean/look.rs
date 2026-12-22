@@ -10,9 +10,7 @@ use crate::tree::part::Part;
 use crate::tree::suffixes::Suffix;
 use crate::tree::terms::{Multiplier, MultiplierKind};
 
-pub(super) fn contradiction(reason: impl Into<String>) -> Refusal {
-    Refusal::Contradiction(reason.into())
-}
+pub(super) use crate::reading::refused as contradiction;
 
 /// Pays for a loop whose length is a number of the name.
 pub(super) fn pay(budget: &mut Budget, steps: usize) -> Result<(), Refusal> {
@@ -95,11 +93,7 @@ pub(super) fn suffix_mut(tree: &mut Tree, node: NodeId) -> Option<&mut Suffix> {
 
 /// The number of a multiplier.
 pub(super) fn count(tree: &Tree, node: NodeId) -> Option<u16> {
-    if let Part::Multiplier(multiplier) = tree.part(node) {
-        Some(multiplier.count)
-    } else {
-        None
-    }
+    tree.part(node).count()
 }
 
 /// A multiplier that a rule adds.
@@ -112,11 +106,7 @@ pub(super) const fn multiplier(count: u16) -> Part {
 
 /// The positions that a part of the name lists, once they are read.
 pub(super) fn positions(tree: &Tree, node: NodeId) -> Option<&[Locant]> {
-    if let Part::Locants { at, .. } = tree.part(node) {
-        Some(at)
-    } else {
-        None
-    }
+    tree.part(node).positions()
 }
 
 /// How many positions a part lists, read or not.

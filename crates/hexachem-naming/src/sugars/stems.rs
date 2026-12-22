@@ -14,6 +14,7 @@ use crate::tree::arena::{NodeId, Tree};
 use crate::tree::groups::GroupSubkind;
 use crate::tree::part::Part;
 use crate::tree::suffix_names::SuffixName;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::word_rules::WordRule;
 
 /// The sugars whose table text is an open chain, with what is known about it so far.

@@ -103,6 +103,27 @@ doc:
 corpus:
 	cargo run --locked --release -p naming-corpus -- $(CORPUS_ARGS)
 
+# The time of loading and reading, the work of a name, and the answers to hostile texts.
+.PHONY: measure
+measure:
+	cargo run --locked --release -p naming-corpus -- --measure
+
+# Tries made-up names for FUZZ_SECONDS. It needs `cargo install cargo-fuzz --version 0.13.2 --locked`
+# and the nightly toolchain below. A text that fails is kept in fuzz/artifacts/.
+# The checks of memory make it about a hundred times slower than the library is, so a text is called
+# slow after 60 seconds.
+# On Windows, libFuzzer needs the linker of Visual Studio and, on the PATH, the folder of
+# clang_rt.asan_dynamic-x86_64.dll: VC/Tools/MSVC/<version>/bin/Hostx64/x64.
+FUZZ_TOOLCHAIN := nightly-2026-11-22
+FUZZ_SECONDS ?= 60
+.PHONY: fuzz
+fuzz: export CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER := link.exe
+fuzz: export RUSTC_WRAPPER :=
+fuzz:
+	"$(PYTHON)" -B scripts/fuzz_seeds.py
+	cargo +$(FUZZ_TOOLCHAIN) fuzz run read -- \
+		-max_total_time=$(FUZZ_SECONDS) -max_len=512 -timeout=60 -dict=fuzz/words.dict
+
 # Compiles every crate with the `rust-version` declared in the manifests, which must be the same
 # everywhere. It only proves that the code compiles: the lints belong to the pinned toolchain.
 .PHONY: msrv

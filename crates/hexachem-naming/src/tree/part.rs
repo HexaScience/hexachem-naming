@@ -198,6 +198,24 @@ impl Part {
         }
     }
 
+    /// The positions that it lists, once they are read.
+    pub(crate) fn positions(&self) -> Option<&[Locant]> {
+        if let Self::Locants { at, .. } = self {
+            Some(at)
+        } else {
+            None
+        }
+    }
+
+    /// How many times a multiplier asks for the next part.
+    pub(crate) fn count(&self) -> Option<u16> {
+        if let Self::Multiplier(multiplier) = self {
+            Some(multiplier.count)
+        } else {
+            None
+        }
+    }
+
     pub(crate) fn suffix(&self) -> Option<&Suffix> {
         if let Self::Suffix(suffix) = self {
             Some(suffix)

@@ -10,6 +10,8 @@ use crate::tree::arena::{NodeId, Tree};
 use crate::tree::groups::{Group, GroupKind};
 use crate::tree::part::Part;
 
+pub(super) use crate::reading::refused as contradiction;
+
 /// The group, when it is a sugar.
 pub(super) fn sugar(tree: &Tree, node: NodeId) -> Option<&Group> {
     let Part::Group(group) = tree.part(node) else {
@@ -20,11 +22,7 @@ pub(super) fn sugar(tree: &Tree, node: NodeId) -> Option<&Group> {
 
 /// The positions of a part that holds nothing but positions.
 pub(super) fn positions(tree: &Tree, node: NodeId) -> Option<&[Locant]> {
-    if let Part::Locants { at, .. } = tree.part(node) {
-        Some(at)
-    } else {
-        None
-    }
+    tree.part(node).positions()
 }
 
 pub(super) fn atom_at(
@@ -52,10 +50,6 @@ pub(super) fn end_oxygen(
             && other.bonds().len() == 1
     });
     fitting.next()
-}
-
-pub(super) fn contradiction(reason: impl Into<String>) -> Refusal {
-    Refusal::Contradiction(reason.into())
 }
 
 pub(super) fn not_covered(reason: impl Into<String>) -> Refusal {

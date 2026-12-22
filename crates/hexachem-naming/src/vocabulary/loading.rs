@@ -16,6 +16,7 @@ use crate::tree::groups::{
 use crate::tree::part::Part;
 use crate::tree::suffix_names::SuffixName;
 use crate::tree::suffixes::SuffixShape;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::{Certainty, StereoTerm};
 use crate::vocabulary::parts::token;
 use crate::vocabulary::suffix_rules::{NoSuffixRule, SuffixFamily, SuffixStep};

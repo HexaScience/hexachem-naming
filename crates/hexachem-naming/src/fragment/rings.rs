@@ -22,6 +22,7 @@ impl Ring {
         &self.bonds
     }
 
+    #[cfg(test)]
     pub(crate) fn atoms(&self) -> &[AtomId] {
         &self.atoms
     }

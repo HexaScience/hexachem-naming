@@ -5,6 +5,7 @@ use super::look::contradiction;
 use crate::reading::Refusal;
 use crate::tree::arena::Node;
 use crate::tree::part::Part;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::{
     Axial, BridgeSide, Certainty, ChiralSymbol, CisTrans, DoubleBondSymbol, FaceSide, StereoTerm,
 };
