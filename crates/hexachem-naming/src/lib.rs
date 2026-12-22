@@ -48,6 +48,7 @@ mod tokens;
 mod words;
 
 mod components;
+#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod notation;
 mod replacement;
 mod rings;
