@@ -187,6 +187,16 @@ impl Vocabulary {
         &self.tokens
     }
 
+    /// The tokens of the lists, each with its spellings.
+    #[cfg(test)]
+    pub(crate) fn spellings(&self) -> Vec<(&Token, Vec<&str>)> {
+        let mut all: Vec<_> = self.tokens.iter().map(|token| (token, vec![])).collect();
+        for entry in self.words.entries() {
+            all[entry.token.0].1.push(entry.text.as_ref());
+        }
+        all
+    }
+
     #[cfg(test)]
     pub(super) fn words(&self) -> &Words {
         &self.words

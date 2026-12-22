@@ -83,3 +83,6 @@ impl NameReader {
         stereo::finish(draft, radicals, budget)
     }
 }
+
+#[cfg(test)]
+mod every_group;
