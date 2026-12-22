@@ -24,7 +24,7 @@ pub(crate) enum BondsCounted {
 }
 
 /// The number of electron pairs of a bond.
-pub(super) const fn pairs(order: BondOrder) -> i32 {
+pub(crate) const fn pairs(order: BondOrder) -> i32 {
     match order {
         BondOrder::Single => 1,
         BondOrder::Double => 2,
@@ -167,7 +167,7 @@ impl Workshop {
 
     /// The bonds to atoms of the same fragment that are not in a suffix.
     /// `Fragment.getIntraFragmentIncomingValency`
-    fn bond_sum_inside(&self, id: AtomId) -> i32 {
+    pub(crate) fn bond_sum_inside(&self, id: AtomId) -> i32 {
         let fragment = self.atom(id).fragment;
         let bonds = self.atom(id).bonds.iter().map(|bond| self.bond(*bond));
         let inside = bonds.filter(|bond| {
