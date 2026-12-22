@@ -80,8 +80,8 @@ Looked up on 2026-12-22.
 | Library | Use | Verdict |
 | --- | --- | --- |
 | `thiserror` 2.0.21, MIT or Apache-2.0 | Error types | Used |
-| `roxmltree` 0.21.3, MIT or Apache-2.0 | Reading the XML tables | Proposed for package B. It is read only, pure Rust, and has one small dependency. Writing one costs 300 lines and brings nothing. |
-| `regex-automata` 0.4.19, MIT or Apache-2.0 | The 25 regular expressions of tokens such as locants | Proposed for package B. All 25 compile (46 ms, 950 KB). The two others only look at the neighbour letter: write them by hand. |
+| `roxmltree` 0.21.3, MIT or Apache-2.0 | Reading the XML tables | Accepted for package B. It is read only, pure Rust, and has one small dependency. Writing one costs 300 lines and brings nothing. |
+| `regex-automata` 0.4.19, MIT or Apache-2.0 | The 25 regular expressions of tokens such as locants | Accepted for package B. All 25 compile (46 ms, 950 KB). The two others only look at the neighbour letter: write them by hand. |
 | `regex-automata` for the grammar | Step 2 | Rejected. The grammar gives 232,614 states before it is made smaller, takes 325 ms and 5.9 MB, and a full table takes 92 MB. |
 | `inchi` 0.1.4, MIT, first published 2026-06-25 | Comparing structures | Used by the development tool only. Young, and HexaChem already uses it. It holds the InChI library 1.07 of IUPAC, in C. |
 | `petgraph` | Graphs of atoms | Rejected. We need five small questions, and the order of atoms has to be ours. |
@@ -131,7 +131,7 @@ Recommended: MPL-2.0 for our files, and the MIT notice of OPSIN with every copy 
 - **Lists.** 77 texts must be refused, and that test runs now. 39 names must give the doubt "ambiguous" and 65 must not: package N turns these on. The 26 chalcogen acids belong to package I.
 - **Unit tests of OPSIN.** Its Java tests hold many small cases for one step each. The package that writes a step takes the cases of that step along, and names the Java test.
 - **A wrong structure is worse than a refusal.** `make test` fails when one structure of the corpus is different, and `RIGHT_STRUCTURES` in `corpus.rs` goes up with each package.
-- **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it waits for the owner (question 4). Results would be stored as fixtures, and the tool would stay out of the library.
+- **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it comes after the first milestone (decision 0005). Results would be stored as fixtures, and the tool would stay out of the library.
 - **Hostile names.** Package N adds a fuzz target. It needs a nightly compiler and a workspace of its own, so it is not in the Makefile yet.
 
 ## Packages
@@ -203,15 +203,14 @@ A family is a target, not a border: many names need several packages, so a few t
 1. **The order of steps hides rules.** A step may work only because an earlier one left something behind. Answer: keep OPSIN's order first, and change it only with the corpus green.
 2. **The big classes do not cut cleanly.** `ComponentProcessor` mixes seven subjects. Answer: the list of its methods before the packages start, and one owner for each.
 3. **Names that OPSIN reads wrong.** We would copy the mistake. Answer: a corrected name goes in our own fixtures with its source, and we tell OPSIN.
-4. **The corpus is small.** 1,466 names do not cover what chemists type. Answer: question 4, and names from public databases with their licence checked.
+4. **The corpus is small.** 1,466 names do not cover what chemists type. Answer: the comparison with OPSIN, and names from public databases with their licence checked.
 5. **Speed of the grammar.** Not measured for one name. Answer: measured in package B, before anything depends on it.
 6. **A long name with many meanings.** Work grows quickly. Answer: the budget, and a fuzz target.
 7. **Copied text.** Somebody may paste a table of the IUPAC books. Answer: the rule in [CONTRIBUTING.md](../CONTRIBUTING.md#where-the-chemistry-comes-from), and a reviewer who asks for the source.
 
 ## Questions for the owner
 
+Decision [0005](decisions/0005-answers-for-the-first-packages.md) answers the questions on the two libraries, on doubtful names and on running OPSIN. Two are open:
+
 1. **Licence.** MPL-2.0 as proposed, or MIT so that OPSIN can take code back? It is easy to change today and hard after the first outside contribution.
-2. **Two libraries.** Are `roxmltree` and `regex-automata` accepted in the library? The advice is yes: they save about 2,000 lines that are not chemistry.
-3. **Doubtful names in HexaChem.** Should the program show the structure with its doubt, or refuse it? The library gives both. The advice is to show it with the doubt.
-4. **Running OPSIN for comparison.** May one developer's computer have a Java machine or a container, to compare thousands of names? The advice is yes, after the first milestone.
-5. **CIP rules 3 to 5.** Refuse these names in version 1, as proposed, or write the rules first? The advice is to refuse.
+2. **CIP rules 3 to 5.** Refuse these names in version 1, as proposed, or write the rules first? The advice is to refuse.
