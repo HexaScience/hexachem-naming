@@ -120,3 +120,18 @@ fn a_configuration_is_no_mass_that_does_not_exist() {
         certain(name);
     }
 }
+
+#[test]
+fn the_end_of_yl_is_no_configuration() {
+    for (name, clear) in [
+        ("2-hydroxyl-malic acid", "2-hydroxymalic acid"),
+        ("2-methoxyl-malic acid", "2-methoxymalic acid"),
+        ("3-hydroxyl-lactic acid", "3-hydroxylactic acid"),
+        ("2-hydroxyl-pipecolinic acid", "2-hydroxypipecolinic acid"),
+    ] {
+        assert_same(name, clear);
+    }
+    assert_same("3-hydroxy-l-lactic acid", "3-hydroxy-L-lactic acid");
+    let reading = [read("l-malic acid"), read("malic acid")];
+    assert_ne!(reading[0], reading[1]);
+}

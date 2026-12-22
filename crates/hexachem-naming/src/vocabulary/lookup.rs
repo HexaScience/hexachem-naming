@@ -119,7 +119,13 @@ impl Vocabulary {
     ) -> Vec<Match> {
         let rest = word.lower.as_bytes().get(at..).unwrap_or_default();
         let words = self.words.starting(rest);
-        let words = words.filter(|entry| allowed.contains(entry.symbol));
+        let before = at
+            .checked_sub(1)
+            .and_then(|at| word.lower.as_bytes().get(at));
+        let is_inside = before.is_some_and(u8::is_ascii_alphabetic);
+        let words = words.filter(|entry| {
+            allowed.contains(entry.symbol) && !(is_inside && starts_with_series(&entry.text))
+        });
         let mut found: Vec<_> = words
             .map(|entry| Match {
                 symbol: entry.symbol,
@@ -211,6 +217,17 @@ impl Vocabulary {
     pub(super) const fn suffix_rules(&self) -> &SuffixRules {
         &self.suffix_rules
     }
+}
+
+/// Whether a word of the tables starts with the `L` or `D` of a configuration, as `l-malic` does.
+///
+/// Directly behind a letter there is none: `2-methoxyl-malic acid` is `methoxyl` and `malic`. The
+/// grammar says so for the other words with a `L` or `D` (`notPrecededByLetter`).
+fn starts_with_series(text: &str) -> bool {
+    let after = text
+        .strip_prefix("dl")
+        .or_else(|| text.strip_prefix(['d', 'l']));
+    after.is_some_and(|after| after.starts_with(['-', '(', ',']))
 }
 
 /// The tokens while the files are read.
