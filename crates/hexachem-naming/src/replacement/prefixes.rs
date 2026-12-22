@@ -98,7 +98,12 @@ fn try_prefix(
     let is_acid = group_at(draft, target)?.kind == GroupKind::NonCarboxylicAcid;
     let count = match kind {
         PrefixKind::Chalcogen => replace_by_chalcogen(draft, target, &request, &structure, budget)?,
-        PrefixKind::Peroxy if matches!(draft.tree.part(next), Part::Substituent) => 0,
+        PrefixKind::Peroxy
+            if matches!(draft.tree.part(next), Part::Substituent)
+                || is_peroxy_substituent(&draft.tree, substituent, target) =>
+        {
+            0
+        }
         PrefixKind::Peroxy => replace_by_peroxy(draft, target, &request, budget)?,
         PrefixKind::Dedicated => {
             let is_imidoform = is_imido(draft, group) && &*draft.tree.node(target).text == "form";
@@ -135,6 +140,15 @@ fn try_prefix(
     }
     draft.tree.detach(substituent);
     Ok(true)
+}
+
+/// `2-butylperoxyglucopyranose` has a group at 2. The oxygen of its ring stays as it is.
+fn is_peroxy_substituent(tree: &Tree, substituent: NodeId, target: NodeId) -> bool {
+    let is_sugar = tree
+        .part(target)
+        .group()
+        .is_some_and(|group| group.kind == GroupKind::Carbohydrate);
+    is_sugar && tree.previous_sibling(substituent).is_some()
 }
 
 fn kind_of(draft: &Draft, group: NodeId) -> Result<Option<PrefixKind>, Refusal> {
