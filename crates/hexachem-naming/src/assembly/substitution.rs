@@ -102,7 +102,7 @@ impl Draft {
     ) -> Result<(), Refusal> {
         let mut places = Vec::new();
         for fragment in self.fragments_in_reach(unit) {
-            self.workshop.place_double_bonds(fragment, budget)?;
+            self.place_with_doubts(fragment, budget)?;
             for atom in self.workshop.fragment(fragment).atoms() {
                 let hydrogens = self.workshop.substitutable_hydrogens(*atom);
                 if hydrogens > 0 && !self.workshop.is_characteristic(*atom) {

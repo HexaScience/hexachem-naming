@@ -91,13 +91,15 @@ pub(crate) enum AtomRole {
     Suffix,
 }
 
-/// What a sugar needs to know about an atom.
+/// What a table or a rule says about an atom, for later rules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AtomMark {
     /// The carbon of an aldehyde that a suffix made.
     Aldehyde,
     /// The carbon that alpha and beta are about.
     Anomeric,
+    /// Phosphorus of phosphonate and the like: its table draws more bonds than are usual.
+    HigherValence,
 }
 
 /// The configuration of an atom, with the meaning of [`crate::Centre`].

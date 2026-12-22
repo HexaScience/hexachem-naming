@@ -9,7 +9,7 @@ use naming_corpus::identifier::inchi_of;
 use crate::unclear_names::{assert_same, certain, read};
 
 /// Reads a name as a program does that also wants parts of molecules.
-fn read_with_radicals(name: &str) -> Reading {
+pub(crate) fn read_with_radicals(name: &str) -> Reading {
     let options = Options {
         radicals: Radicals::Accept,
         ..Options::default()

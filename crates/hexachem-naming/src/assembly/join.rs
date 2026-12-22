@@ -5,9 +5,8 @@ use super::words::children_are;
 use crate::budget::Budget;
 use crate::draft::Draft;
 use crate::draft::titles::refused;
-use crate::fragment::atoms::{AtomId, Valence};
+use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::FragmentId;
-use crate::molecule::Element;
 use crate::reading::Refusal;
 use crate::tree::arena::{NodeId, Tree};
 use crate::tree::part::Part;
@@ -32,10 +31,8 @@ pub(crate) fn join(draft: &mut Draft, budget: &mut Budget) -> Result<(), Refusal
     draft.settle_oxidation_numbers(&groups)?;
     let fragments: Vec<_> = draft.workshop.fragments().collect();
     for fragment in &fragments {
-        for atom in draft.workshop.place_and_tell(*fragment, budget)? {
-            draft.doubt_atom("the hydrogen", atom);
-        }
-        draft.doubt_ring_sulfur(*fragment);
+        draft.place_with_doubts(*fragment, budget)?;
+        draft.doubt_raised_valences(*fragment, budget)?;
     }
     for fragment in fragments {
         draft.workshop.check_valences(fragment)?;
@@ -60,32 +57,42 @@ fn rules_from_inside(tree: &Tree) -> Vec<NodeId> {
 }
 
 impl Draft {
-    /// Notes a choice about one atom of a ring.
+    /// Notes a choice about one atom.
     fn doubt_atom(&mut self, what: &str, atom: AtomId) {
         let at = self.workshop.atom(atom).locants().first();
         let at = at.map_or_else(String::new, ToString::to_string);
         self.doubt(format!("{what} at {at}"));
     }
 
-    /// Notes a sulfur of a ring with one group on it and no charge. The sulfur of thiophene has no
-    /// hydrogen that a group could replace, so the position is rather one of other numbers, or a
-    /// charge is missing. Two groups as in `1,1-dihydroxy` can only mean a higher valence.
-    fn doubt_ring_sulfur(&mut self, fragment: FragmentId) {
-        let shop = &self.workshop;
-        let elements = [Element::SULFUR, Element::SELENIUM, Element::TELLURIUM];
-        let is_odd = |atom: &AtomId| {
-            let data = shop.atom(*atom);
-            elements.iter().any(|element| data.element == *element)
-                && data.charge == 0
-                && data.valence == Valence::Usual
-                && data.in_ring
-                && shop.neighbours(*atom).count() == 3
-                && shop.bond_sum(*atom) == 3
-        };
-        let atoms = shop.fragment(fragment).atoms().iter().copied();
-        for atom in atoms.filter(is_odd).collect::<Vec<_>>() {
-            self.doubt_atom("the group on the sulfur", atom);
+    /// Notes an atom that takes a hydrogen because it has more bonds than is usual, as in
+    /// `thiophen-1-ol` and `3-thiaoct-2-ene`. By the lambda convention the name has to say such a
+    /// valence, so a position is rather wrong, or a charge is missing. Without a hydrogen, as in
+    /// `1,1-dihydroxy`, the bonds alone say it. A group of the tables has its valence from there.
+    fn doubt_raised_valences(
+        &mut self,
+        fragment: FragmentId,
+        budget: &mut Budget,
+    ) -> Result<(), Refusal> {
+        for atom in self.workshop.fragment(fragment).atoms().to_vec() {
+            budget.spend(1)?;
+            if let Some(element) = self.workshop.raised_with_hydrogen(atom) {
+                self.doubt_atom(&format!("the valence of {element}"), atom);
+                self.valence_doubts += 1;
+            }
         }
+        Ok(())
+    }
+
+    /// Places the double bonds of a fragment, with a doubt for each hydrogen that is a choice.
+    pub(super) fn place_with_doubts(
+        &mut self,
+        fragment: FragmentId,
+        budget: &mut Budget,
+    ) -> Result<(), Refusal> {
+        for atom in self.workshop.place_double_bonds(fragment, budget)? {
+            self.doubt_atom("the hydrogen", atom);
+        }
+        Ok(())
     }
 
     /// `StructureBuilder.processWordRule`

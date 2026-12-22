@@ -81,7 +81,11 @@ These names are read in another way, or get a doubt, where OPSIN says nothing:
 - Ions that do not cancel, or a metal beside a whole acid, give a doubt. `trizinc diphosphate` is two phosphates, because that fits the metal.
 - A cation written with `ium` beside a halide or a sulfonate is a salt, not an acid halide or an ester. An amine with an alcohol gives a doubt, because it forms both.
 - The anhydride of a plain amino acid gives a doubt, because the name is also used for the cyclic dipeptide.
-- A hydrogen of a ring that neither the name nor a nitrogen decides gives a doubt when the ring is joined, and so does one group on the sulfur of a ring without `lambda` or a charge.
+- A hydrogen of a ring that neither the name nor a nitrogen decides gives a doubt when the ring is joined. This includes an atom that lost its partner to a group, as C2 of `3-methylthiazole`, but not one beside an oxo group, as in barbituric acid.
+- An atom with more bonds than usual that takes a hydrogen gives a doubt when neither `lambda`, a charge nor the table of the group says its valence, as in `thiophen-1-ol` and `3-thiaoct-2-ene`. The first reading of the words is kept.
+- When a group splits a ring system, each part with an odd number of waiting atoms gets its own hydrogen, and the choice has to leave pairs. So `benzothiophen-5-one` and `4aH`-like names without their hydrogen are read with a doubt. OPSIN counts the whole system and refuses them.
+- An indicated hydrogen on an uncharged oxygen or sulfur of a ring, as in `1H-thiophene`, gives a doubt. OPSIN drops it. With benzo numbers from the other end, as in `4H-4,1-benzoxazine`, the name is refused, because the number or the hydrogen is wrong.
+- `chromic dichloride` gives a doubt: it is chromyl chloride from chromic acid, or a chromium(III) salt with a chloride missing.
 - A mass that no known atom of the element has is refused, as in `(12S)-ethanethiol`, where a configuration was meant. OPSIN only refuses a mass below the atomic number, and reads `(200C)methane`. A rare mass such as 28S or 10N gives a doubt.
 - A bracket that another kind of bracket closes, as in `(ethyl]benzene`, is refused. OPSIN reads the name.
 - `l-` or `d-` directly behind a letter is no configuration, because in `2-hydroxyl-malic acid` it is the end of `hydroxyl`. OPSIN writes an L acid. For the same reason `tetral-lactamidyl` is refused, and `tetra-L-lactamidyl` is read.

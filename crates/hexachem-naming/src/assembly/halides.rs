@@ -6,7 +6,7 @@ use crate::draft::Draft;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::FragmentId;
-use crate::fragment::valence_table::stable_valences;
+use crate::fragment::valence_table::{stable_valences, usual_valence};
 use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 use crate::tree::arena::NodeId;
@@ -144,6 +144,18 @@ impl Draft {
             let reason =
                 format!("{count} groups do not fit the {sites} acid sites of \"{letters}\"");
             return Err(refused(reason));
+        }
+        // Chromium trichloride is `chromic chloride`, and chromyl chloride comes from chromic acid.
+        let is_metal = |site: &AtomId| {
+            let mut around = self.workshop.neighbours(*site);
+            around.any(|center| {
+                let element = self.workshop.atom(center).element.known();
+                element.is_some_and(|element| usual_valence(element).is_none())
+            })
+        };
+        if sites.iter().any(is_metal) {
+            let letters = self.letters(acid);
+            self.doubt(format!("{letters} as a metal or its acid"));
         }
         for (halide, site) in halides.into_iter().zip(sites).rev() {
             if self.workshop.atom(site).element != Element::OXYGEN {

@@ -192,7 +192,7 @@ fn a_hydrogen_that_only_the_program_chose_gives_a_doubt() {
 
 #[test]
 fn one_group_on_the_sulfur_of_a_ring_gives_a_doubt() {
-    let doubt = ambiguous("the group on the sulfur at 1");
+    let doubt = ambiguous("the valence of S at 1");
     assert_doubt(
         "1-methylthiophene",
         "1-methyl-1H-1lambda4-thiophene",
@@ -341,7 +341,7 @@ fn a_position_1_before_a_ring_that_cannot_bind_there_gives_a_doubt() {
 #[test]
 fn benzo_numbers_from_the_other_end_give_a_doubt_beside_another_position() {
     assert_same("3-benzothiophene", "1-benzothiophene");
-    assert_doubtful(&["4-chloro-3-benzothiophene", "3-oxo-4H-4,1-benzoxazine"]);
+    assert_doubtful(&["4-chloro-3-benzothiophene", "3-oxo-4,1-benzoxazine"]);
     for name in [
         "4-chloro-1,3-benzothiazole",
         "4-methyl-3,1-benzoxazine",
