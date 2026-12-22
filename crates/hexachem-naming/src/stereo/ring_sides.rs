@@ -3,12 +3,12 @@
 use std::collections::BTreeMap;
 
 use super::survey::{Survey, describe, is_hydrogen, is_inside, no_order};
-use super::turns::{opposite, turn_in_order};
 use crate::budget::Budget;
 use crate::fragment::atoms::{AtomId, BondId, Configuration, Place};
 use crate::fragment::fragments::FragmentId;
 use crate::fragment::rings::Ring;
 use crate::fragment::symmetry::ranking::Ranking;
+use crate::fragment::turns::{opposite, turn_in_order};
 use crate::fragment::workshop::Workshop;
 use crate::molecule::{StereoGroup, Turn};
 use crate::reading::{Doubt, Refusal};
