@@ -514,10 +514,16 @@ fn a_word_goes_past_a_known_ring_to_the_double_bond() {
 
 #[test]
 fn an_open_double_bond_has_no_configuration() {
-    assert_eq!(sides(&certain(simple(&[("2EZ", "", "CC=CC")]))), []);
+    let open = |terms: &str, root: &str| {
+        let mut sample = simple(&[(terms, "", root)]);
+        let molecule = read(&mut sample).unwrap();
+        (sides(&molecule), sample.draft.doubts)
+    };
+    let doubt = |term: &str| vec![Doubt::StereoLeftOut(term.to_owned())];
+    assert_eq!(open("2EZ", "CC=CC"), (vec![], doubt("2EZ")));
     // The first bond is used up, so the second term is about the other one.
-    let diene = certain(simple(&[("EZ E", "", "CC=CC=CC")]));
-    assert_eq!(sides(&diene), [Side::Opposite]);
+    let diene = open("EZ E", "CC=CC=CC");
+    assert_eq!(diene, (vec![Side::Opposite], doubt("EZ")));
     let refused = read(&mut simple(&[("EZ", "", "CC")]));
     assert!(
         matches!(refused, Err(Refusal::Contradiction(_))),

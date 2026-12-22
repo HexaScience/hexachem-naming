@@ -11,6 +11,10 @@ use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 
 const AZOLE_SIZE: usize = 5;
+/// The neighbours of a carbon without hydrogen or double bonds.
+const FULL_CARBON: usize = 4;
+/// The least neighbours in rings of a carbon that belongs to two rings.
+const SHARED_CARBON: usize = 3;
 
 impl Workshop {
     pub(crate) fn is_pending(&self, atom: AtomId) -> bool {
@@ -161,8 +165,9 @@ impl Workshop {
     /// itself, as phthaloperine, or by a group such as in 4a-chlorocinnoline has no usual place for
     /// the hydrogen.
     fn nitrogens_without_double_bond(&self, atoms: &[AtomId]) -> Vec<AtomId> {
-        let mut ring = atoms.iter();
-        if !self.is_azole(atoms) && !ring.any(|atom| self.has_double_bond_outwards(*atom)) {
+        let has_oxo = atoms.iter().any(|atom| self.has_oxo(*atom));
+        let has_group = atoms.iter().any(|atom| self.is_full_shared_atom(*atom));
+        if !self.is_azole(atoms) && (!has_oxo || has_group) {
             return Vec::new();
         }
         let waiting = atoms.iter().copied().filter(|atom| self.is_pending(*atom));
@@ -177,21 +182,40 @@ impl Workshop {
             .collect()
     }
 
-    /// A single ring of five atoms. Its hydrogen is on nitrogen by custom: azole is 1H-azole, and
-    /// in tetrazole it moves from one nitrogen to the next.
+    /// A single ring of five carbon and nitrogen atoms that is odd by itself. Its hydrogen is on
+    /// nitrogen by custom: azole is 1H-azole, and in tetrazole it moves from one nitrogen to the
+    /// next. In 2-chlorofurazan the chlorine makes the ring odd, and this custom does not help.
     fn is_azole(&self, atoms: &[AtomId]) -> bool {
-        let ring = atoms.iter().filter(|atom| self.atom(**atom).in_ring);
-        ring.count() == AZOLE_SIZE
+        let ring = || atoms.iter().map(|atom| self.atom(*atom));
+        let ring = || ring().filter(|atom| atom.in_ring);
+        ring().count() == AZOLE_SIZE
+            && ring().all(|atom| {
+                let is_usual = atom.element == Element::CARBON || atom.element == Element::NITROGEN;
+                is_usual && atom.conjugation == Conjugation::Pending
+            })
     }
 
-    /// Whether a carbon of a ring has a double bond to an atom beside the ring.
-    fn has_double_bond_outwards(&self, atom: AtomId) -> bool {
+    /// Whether a carbon of two rings carries a group, as in 4a-aminocinnolin-6-one. The group makes
+    /// the ring odd there, and not the oxygen.
+    fn is_full_shared_atom(&self, atom: AtomId) -> bool {
+        let in_rings = self
+            .neighbours(atom)
+            .filter(|other| self.atom(*other).in_ring);
+        self.atom(atom).element == Element::CARBON
+            && self.neighbours(atom).count() == FULL_CARBON
+            && in_rings.count() >= SHARED_CARBON
+    }
+
+    /// Whether a carbon of a ring has an oxo group, or one of its kin with sulfur or nitrogen.
+    fn has_oxo(&self, atom: AtomId) -> bool {
         let data = self.atom(atom);
         let mut bonds = data.bonds().iter().map(|bond| self.bond(*bond));
         data.in_ring
             && data.element == Element::CARBON
             && bonds.any(|bond| {
-                bond.order == BondOrder::Double && !self.atom(bond.other_end(atom)).in_ring
+                let other = self.atom(bond.other_end(atom));
+                let is_oxo = other.element.is_chalcogen() || other.element == Element::NITROGEN;
+                bond.order == BondOrder::Double && is_oxo && !other.in_ring
             })
     }
 
