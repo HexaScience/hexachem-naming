@@ -6,8 +6,9 @@ use std::collections::BTreeSet;
 use super::direct::is_before_multiplier;
 use super::parts::{
     children, group, group_of, is_group, is_locants, is_suffix, positions, previous_of,
+    units_before,
 };
-use super::reach::is_ahead;
+use super::reach::{is_ahead, is_ahead_on_several};
 use crate::budget::Budget;
 use crate::draft::{Draft, Sites};
 use crate::fragment::atoms::AtomId;
@@ -50,8 +51,12 @@ pub(in crate::components) fn give(
     if is_of_other_word(tree, unit, node, rule, candidates.len()) || size < 2 {
         return Ok(());
     }
-    let features = features_behind(tree, node);
+    let features = features_behind(draft, node);
     if candidates.len() == 1 && is_outer(draft, unit, node, &features, budget)? {
+        return Ok(());
+    }
+    if repeats_joint(draft, main, &at) {
+        draft.tree.detach(node);
         return Ok(());
     }
     let shop = &draft.workshop;
@@ -132,9 +137,32 @@ fn is_of_other_word(
         && candidates == 1
 }
 
-/// The suffixes, double bonds and joined compounds behind the positions that have none yet.
+/// `2-furfuryl` is furan-2-ylmethyl. The open end is on the atom outside of the ring, and the 2
+/// only repeats where that atom is bound. OPSIN refuses the name.
+fn repeats_joint(draft: &Draft, main: NodeId, at: &[Locant]) -> bool {
+    let next = draft.tree.next_sibling(main);
+    let ([only], Some(fragment), Some(Sites::Fixed(sites))) = (
+        at,
+        draft.fragment(main),
+        next.and_then(|suffix| draft.sites(suffix)),
+    ) else {
+        return false;
+    };
+    let shop = &draft.workshop;
+    let [outside] = sites[..] else {
+        return false;
+    };
+    !shop.atom(outside).in_ring
+        && shop.atom_at(fragment, only).is_some_and(|atom| {
+            shop.atom(atom).in_ring && shop.bond_between(outside, atom).is_some()
+        })
+}
+
+/// The suffixes, double bonds and joined compounds behind the positions that have none yet. The
+/// atom of a suffix such as the one of `furfuryl` is known from the tables.
 /// `findElementsMissingIndirectLocants`
-fn features_behind(tree: &Tree, node: NodeId) -> Vec<NodeId> {
+fn features_behind(draft: &Draft, node: NodeId) -> Vec<NodeId> {
+    let tree = &draft.tree;
     let behind = tree.siblings_after(node);
     let takes = |id: &NodeId| {
         let part = tree.part(*id);
@@ -146,7 +174,8 @@ fn features_behind(tree: &Tree, node: NodeId) -> Vec<NodeId> {
     };
     let is_free = |id: &NodeId| {
         let data = tree.node(*id);
-        data.locants.is_empty() && !data.multiplied
+        let is_settled = matches!(draft.sites(*id), Some(Sites::Fixed(_)));
+        data.locants.is_empty() && !data.multiplied && !is_settled
     };
     behind.filter(takes).filter(is_free).collect()
 }
@@ -189,13 +218,32 @@ fn is_outer(
     if style(tree, node) == Some(LocantStyle::AddedHydrogen) || joins || has_other {
         return Ok(false);
     }
-    if !is_ahead(draft, unit, only, budget)? {
+    // `1-imidazolylmethyl`: no position is needed on one carbon, so the 1 is about the ring.
+    let is_of_ring = !features.is_empty()
+        && group(tree, main).is_some_and(|group| group.kind == GroupKind::Ring)
+        && only.as_str() == "1"
+        && !is_shared(tree, unit, only);
+    let is_needed = if is_of_ring {
+        is_ahead_on_several(draft, unit, only, budget)?
+    } else {
+        is_ahead(draft, unit, only, budget)?
+    };
+    if !is_needed {
         return Ok(false);
     }
     let is_settled = features
         .first()
         .is_none_or(|first| matches!(draft.sites(*first), Some(Sites::Usual(_))));
     Ok(is_settled || !is_alone_on_even_parent(draft, unit, budget)?)
+}
+
+/// `1-azido-1-cyclobutyl`: two parts on the same atom, so the position is not about the ring.
+fn is_shared(tree: &Tree, unit: NodeId, locant: &Locant) -> bool {
+    units_before(tree, unit).into_iter().any(|other| {
+        let nodes = children(tree, other, is_locants).into_iter();
+        let mut lists = nodes.filter_map(|node| positions(tree, node));
+        tree.node(other).locants.contains(locant) || lists.any(|at| at.contains(locant))
+    })
 }
 
 /// All places of benzene are the same, so in `2-propenylbenzene` the 2 is about the propenyl.
@@ -274,11 +322,12 @@ fn move_suffix(
 /// The same for the ring of a spiro name, where every place is in the ring. False when there are
 /// not enough parts that need one. `parts` are those of the ring.
 pub(in crate::components) fn give_to_features(
-    tree: &mut Tree,
+    draft: &mut Draft,
     node: NodeId,
     parts: &[NodeId],
 ) -> bool {
-    let mut features = features_behind(tree, node);
+    let mut features = features_behind(draft, node);
+    let tree = &mut draft.tree;
     features.retain(|feature| parts.contains(feature));
     let at = positions(tree, node).unwrap_or_default().to_vec();
     if at.is_empty() || features.len() < at.len() {

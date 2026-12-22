@@ -23,6 +23,27 @@ fn assert_same(name: &str, clear: &str) {
 }
 
 #[test]
+fn the_position_of_furfuryl_repeats_where_the_ring_binds() {
+    assert_same("2-furfurylamine", "furan-2-ylmethanamine");
+}
+
+#[test]
+fn a_position_1_before_a_ring_on_one_carbon_is_about_the_ring() {
+    assert_same(
+        "(1-imidazolylmethyl)benzene",
+        "(imidazol-1-ylmethyl)benzene",
+    );
+}
+
+#[test]
+fn a_position_1_that_two_parts_share_is_about_the_carbon() {
+    assert_same(
+        "1-azido-1-cyclobutylmethanimine",
+        "1-azido-1-(cyclobutyl)methanimine",
+    );
+}
+
+#[test]
 fn cis_beside_configurations_is_about_the_same_ring() {
     assert_same(
         "cis-(1S,3R)-3-(2-methylcyclopropyl)cyclopentan-1-ol",
