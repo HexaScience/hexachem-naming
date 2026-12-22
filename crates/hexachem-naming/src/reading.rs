@@ -54,6 +54,9 @@ pub enum Refusal {
     /// The name describes a radical and [`crate::Radicals::Refuse`] is set.
     #[error("the name describes a part of a molecule, not a molecule")]
     Radical,
+    /// The name may be right, and this library has no rule for a part of it.
+    #[error("this library has no rule for this yet: {0}")]
+    NotCovered(String),
     /// The stage that this name needs is not written yet.
     #[error("the {0} of this library is not written yet")]
     NotBuilt(Stage),
