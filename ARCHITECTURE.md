@@ -40,19 +40,19 @@ A module may use only the modules above it in this table. `make arch` checks it,
 | `locant` | The label of a position, in its normal form |
 | `tree` | The parts of a name: what each one is, and how they are nested |
 | `fragment` | Atoms, bonds and fragments while they are being built, and the questions about them: rings, valence, conjugation, equivalent atoms, CIP priorities |
-| `draft` | One tree, its fragments and its doubts |
+| `draft` | One tree, its fragments and its doubts, the questions about them, such as which atom a substituent binds to, and what a prefix changes on its own group |
 | `vocabulary` | The words and rules of `resources/`, as typed tables |
 | `grammar` | Which kinds of token may follow each other |
 | `text` | The spelling of the text |
 | `tokens` | The ways to cut one word |
 | `words` | The word rules, and the sorted trees |
-| `notation` | The SMILES texts of the tables, as fragments |
+| `notation` | The SMILES texts of the tables, as fragments and as atoms that replace others |
 | `rings` | Fused, bridged and spiro rings, chains of rings, phanes, and their numbers |
 | `suffixes` | `-ol`, `-oic acid`, `-yl` and the others |
 | `replacement` | `thio`, `peroxy`, `amide` and the others that replace oxygen |
 | `sugars` | Carbohydrates: ring closure, chain length, configuration |
 | `components` | The order of the steps between a tree and its fragments |
-| `assembly` | The bonds between fragments, and one rule for each word rule |
+| `assembly` | The bonds between fragments, one rule for each word rule, the charges, and the check of the finished `Molecule` |
 | `stereo` | The configurations that the terms of a name ask for, and the finished `Molecule` |
 | `reader` | `NameReader`: the stages in order, and the choice between trees |
 

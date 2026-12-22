@@ -59,6 +59,19 @@ Package A is written, and its types are in `tree/`, `fragment/`, `draft` and `lo
 - A ring number has at most two digits: `%100` is the ring 10 and the ring 0, as in OPSIN. Who writes the text of a large ring system has to use the numbers again or refuse.
 - Not taken along, because the answer has no place for them: polymers, homology groups, bonds with an unclear end, and OPSIN's own numbers for atoms in its output.
 
+### What package L gives to the others
+
+The joining and all word rules are in `assembly`. The rules that only ask or change one group are not, because package G and package J need them for conjunctive names and bridges, and may not use a later module:
+
+- `draft/` has the search for a position (`scope`), the atoms that can bind (`choose`), whether a choice is clear (`doubt`), open ends, bridges such as `epoxy`, and what `hydro`, `deoxy`, `en` and isotopes change on their own group.
+- `notation/` has the replacement prefixes such as `oxa`, because each of them is a SMILES text, and `apply`, which uses all these parts in the order of OPSIN.
+
+A module of its own between `notation` and `rings` would be the better place. That changes `MODULES`, which needs an accepted decision, so it is left as a question.
+
+`assembly::join` leaves the fragments apart. `stereo::finish` then makes the `Survey`, uses the terms, and gives the numbers of `assembly::output::Numbering` to `stereo::output::configurations`. `assembly::output::molecule` checks everything once more and makes the `Molecule`. It needs `Options::radicals`.
+
+Differences from OPSIN: `oxa` or `deoxy` prefixes of several kinds without positions are used in the order of the name, where OPSIN follows a hash map. Polymers are refused.
+
 ### What the core of package M leaves to others
 
 The core is written: equivalent atoms, centres and priorities in `fragment/symmetry`, the text of an isotope term in `tree/isotopes`, and the terms on given fragments in `stereo`. Priorities are not in `stereo`, as first planned, because the missing spaces and unclear names of package G and the hydrogens of package L ask the same questions, and may not use a later module. Isotopes are in `tree` because suffixes and `assembly` both read them.
