@@ -19,7 +19,10 @@ Ba = "Ba" # Barium.
 Nd = "Nd" # Neodymium.
 ane = "ane" # The end of `ethane`, as a token.
 ine = "ine" # The end of `amine` and of ring names.
+onn = "onn" # Which nitrogen of `ONN-azoxy` has the oxygen.
+thi = "thi" # Sulfur in `ethanethioic`, as a token.
 Bracketting = "Bracketting" # In the name of a file of OPSIN.
 
 [default.extend-identifiers]
 BridgEnzo = "BridgEnzo" # A GitHub account.
+testMisTokenisedAlkane = "testMisTokenisedAlkane" # A test of OPSIN.

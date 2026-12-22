@@ -135,6 +135,9 @@ pub(crate) enum StereoTerm {
     },
     /// `E` or `Z`
     DoubleBond(DoubleBondSymbol),
+    /// `EZ`, `E*` or `EorZ`: there is a double bond with two forms, and the name leaves open which
+    /// one it is.
+    OpenDoubleBond,
     /// `cis` or `trans`
     CisTrans(CisTrans),
     /// `endo`, `exo`, `syn` or `anti`
