@@ -67,6 +67,26 @@ impl Draft {
         }
     }
 
+    /// Notes that the ions of a name do not cancel. `sodium benzoic acid` has a metal beside a whole
+    /// acid, and `trizinc diphosphate` does not fit the acid with two phosphorus atoms. An
+    /// alcoholate beside neutral compounds is clear, as in `ethanol ethanolate`.
+    pub(super) fn doubt_charges(&mut self) {
+        let charge = self.workshop.total_charge();
+        let has_metal = !self.free_metals().is_empty();
+        if self.tree.word_groups().len() < 2 || charge == 0 && !has_metal {
+            return;
+        }
+        let compounds = self.compounds();
+        let mut ions = compounds.iter().filter(|compound| compound.charge != 0);
+        let is_alcoholate = |ion: &Compound| {
+            let letters = self.letters(ion.node);
+            ion.charge < 0 && ["olate", "olat"].iter().any(|end| letters.ends_with(end))
+        };
+        if has_metal || !ions.all(is_alcoholate) {
+            self.doubt("the charges of the compounds do not cancel".to_owned());
+        }
+    }
+
     /// Changes the charges of metals and the numbers of the ions until the whole is neutral. When
     /// no rule fits, the charge stays: the name may leave out an ion.
     ///

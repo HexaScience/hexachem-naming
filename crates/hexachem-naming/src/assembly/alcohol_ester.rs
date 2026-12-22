@@ -7,6 +7,7 @@ use crate::draft::titles::refused;
 use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::FragmentId;
 use crate::locant::Locant;
+use crate::molecule::Element;
 use crate::reading::Refusal;
 use crate::tree::arena::{Node, NodeId};
 use crate::tree::part::Part;
@@ -58,9 +59,15 @@ impl Draft {
         let group = self.main_group_of(*alcohol)?;
         let fragment = self.fragment_of(group)?;
         let results: Vec<_> = acids.iter().map(|acid| Results::new(self, *acid)).collect();
+        let is_cation = self.is_written_cation(*alcohol);
+        let has_amine = self.has_amine(fragment);
         let mut can_be_ester = true;
+        let mut may_be_salt = false;
         for (acid, results) in acids.iter().zip(&results) {
             can_be_ester = can_be_ester && self.forms_ester(*acid, results)?;
+            let is_usual = self.is_usual_ester_acid(*acid)?;
+            can_be_ester = can_be_ester && (is_usual || !is_cation);
+            may_be_salt = may_be_salt || !is_usual && has_amine;
         }
         let oxygens = if can_be_ester {
             self.oxygens_for(fragment, acids, budget)?
@@ -70,6 +77,10 @@ impl Draft {
         let Some(oxygens) = oxygens else {
             return self.split_words(node, acids);
         };
+        if may_be_salt {
+            let letters = self.letters(*alcohol);
+            self.doubt(format!("{letters} forms an ester or a salt here"));
+        }
         let is_alone = self.tree.word_groups().len() == 1;
         for ((acid, results), oxygen) in acids.iter().zip(&results).zip(oxygens) {
             let group = self.main_group_of(*acid)?;
@@ -150,10 +161,48 @@ impl Draft {
                 .any(|salt| word.ends_with(salt));
             return Ok(!is_salt);
         }
+        self.is_usual_ester_acid(acid)
+    }
+
+    fn is_usual_ester_acid(&self, acid: NodeId) -> Result<bool, Refusal> {
         let title = self.title(self.main_group_of(acid)?).to_lowercase();
         let short = title.strip_prefix("ortho").unwrap_or(&title);
         let short = short.strip_prefix('-').unwrap_or(short);
         Ok(ESTER_ACIDS.contains(&title.as_str()) || ORTHO_ACIDS.contains(&short))
+    }
+
+    /// `2-(pyridin-1-ium-1-yl)ethanol mesylate`: the anion goes with the charge that the name
+    /// gives. OPSIN makes an ester, which would need another anion. `choline` names no charge.
+    fn is_written_cation(&self, alcohol: NodeId) -> bool {
+        let letters = self.letters(alcohol).to_lowercase();
+        let has_word = ["ium", "ammonio"].iter().any(|part| letters.contains(part));
+        has_word && Results::new(self, alcohol).charge(&self.workshop) > 0
+    }
+
+    /// Whether an alcohol has a nitrogen that takes the proton of an acid, as in triethanolamine.
+    fn has_amine(&self, alcohol: FragmentId) -> bool {
+        let shop = &self.workshop;
+        let start = shop.fragment(alcohol).atoms().to_vec();
+        let around = start.iter().flat_map(|atom| shop.neighbours(*atom));
+        let mut atoms = start.iter().copied().chain(around);
+        atoms.any(|atom| {
+            let data = shop.atom(atom);
+            let is_single = shop.bond_sum(atom) == i32::try_from(data.bonds().len()).unwrap_or(0);
+            data.element == Element::NITROGEN
+                && data.charge == 0
+                && is_single
+                && !shop.is_pending(atom)
+                && shop
+                    .neighbours(atom)
+                    .all(|other| self.is_saturated_carbon(other))
+        })
+    }
+
+    fn is_saturated_carbon(&self, atom: AtomId) -> bool {
+        let shop = &self.workshop;
+        let data = shop.atom(atom);
+        let bonds = i32::try_from(data.bonds().len()).unwrap_or(0);
+        data.element == Element::CARBON && !shop.is_pending(atom) && shop.bond_sum(atom) == bonds
     }
 
     /// `StructureBuilder.splitAlcoholEsterRuleIntoTwoSimpleWordRules`

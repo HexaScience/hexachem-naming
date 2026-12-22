@@ -210,3 +210,51 @@ fn oxido_beside_a_written_charge_makes_no_second_one() {
     );
     assert_same("1-oxidopyridine", "1-oxidopyridin-1-ium");
 }
+
+#[test]
+fn a_whole_acid_beside_a_metal_gives_a_doubt() {
+    let doubt = ambiguous("the charges of the compounds do not cancel");
+    match read("sodium benzoic acid") {
+        Reading::Doubtful { doubts, .. } => assert_eq!(doubts, [doubt]),
+        other @ (Reading::Certain(_) | Reading::Refused(_)) => panic!("{other:?}"),
+    }
+    certain("sodium benzoate");
+    certain("ethanol ethanolate");
+}
+
+#[test]
+fn a_multiplied_anion_that_fits_the_metal_is_no_condensed_acid() {
+    assert_same("trizinc diphosphate", "zinc phosphate");
+}
+
+#[test]
+fn a_cation_with_an_acid_group_and_a_halide_are_a_salt() {
+    assert_same(
+        "1-methylpyridin-1-ium-3-carboxylic acid iodide",
+        "3-carboxy-1-methylpyridin-1-ium iodide",
+    );
+}
+
+#[test]
+fn a_cation_with_an_alcohol_and_an_anion_are_a_salt() {
+    assert_same(
+        "2-(trimethylazaniumyl)ethanol methanesulfonate",
+        "2-hydroxy-N,N,N-trimethylethanaminium methanesulfonate",
+    );
+}
+
+#[test]
+fn an_amine_with_an_alcohol_and_an_anion_give_a_doubt() {
+    let reason = "2-aminoethanol forms an ester or a salt here";
+    let clear = "2-aminoethyl acetate";
+    assert_doubt("2-aminoethanol acetate", clear, &[ambiguous(reason)]);
+    assert_same("ethanol acetate", "ethyl acetate");
+}
+
+#[test]
+fn the_anhydride_of_an_amino_acid_gives_a_doubt() {
+    let reason = "glycine anhydride is often the cyclic dipeptide";
+    let clear = "aminoacetic anhydride";
+    assert_doubt("glycine anhydride", clear, &[ambiguous(reason)]);
+    certain("N-acetylglycine anhydride");
+}
