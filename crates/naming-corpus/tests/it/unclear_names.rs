@@ -163,8 +163,8 @@ fn n_and_n_prime_stay_on_their_nitrogens() {
 }
 
 #[test]
-fn an_even_number_of_hydrogens_goes_before_a_ring_with_selenium() {
-    assert_same("3,4-dihydro-2H-selenochromene", "selenochromane");
+fn dihydro_before_selenochromene_is_no_hydroseleno() {
+    assert_same("3,4-dihydroselenochromene", "selenochromane");
 }
 
 #[test]
