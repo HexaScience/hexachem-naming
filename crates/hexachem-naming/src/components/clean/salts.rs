@@ -2,14 +2,15 @@
 
 use super::look::{contradiction, count, is_multiplier, multiplier, text};
 use crate::reading::Refusal;
-use crate::tree::arena::{Node, NodeId, Tree};
+use crate::tree::arena::{Node, NodeId, Surroundings, Tree};
 use crate::tree::groups::{Group, GroupKind, GroupSubkind, Notation};
 use crate::tree::part::Part;
 
 /// `hydrochloride` needs something to be the salt of, and `2HCl` has its number inside.
 pub(super) fn correct_salt(tree: &mut Tree, node: NodeId) -> Result<(), Refusal> {
     let name = text(tree, node).to_owned();
-    if tree.children(Tree::root()).len() <= 1 {
+    let is_alone = tree.surroundings == Surroundings::Alone;
+    if is_alone && tree.children(Tree::root()).len() <= 1 {
         return Err(contradiction(format!(
             "\"{name}\" is one part of a salt, and the name has no other"
         )));

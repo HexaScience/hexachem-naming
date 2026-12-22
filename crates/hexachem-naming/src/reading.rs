@@ -35,6 +35,14 @@ pub enum Doubt {
     /// structure has the usual one.
     #[error("the name does not say the configuration of {0}, and the usual one was taken")]
     ConfigurationAssumed(String),
+    /// The parts of a salt such as `calcium;chloride` have charges that do not cancel. This is
+    /// their sum. The structure has the parts as the name gives them.
+    #[error("the charges of the parts add up to {0:+}, and no ion was added")]
+    ChargeLeft(i32),
+    /// A salt such as `azane;platinum(2+);dichloride` has a metal beside parts that can bind to it.
+    /// These are the symbols of the metals. The structure has none of those bonds.
+    #[error("the name does not say what is bound to {0}, and the structure has no bond there")]
+    MetalWithoutBonds(String),
 }
 
 /// Why a name gives no structure.
@@ -62,6 +70,23 @@ pub enum Refusal {
     /// The name may be right, and this library has no rule for a part of it.
     #[error("this library has no rule for this yet: {0}")]
     NotCovered(String),
+    /// The parts of a name such as `ethane;toluene` form no salt.
+    #[error(
+        "this is a mixture and not a salt: no part is an ion or a hydrohalide, \
+         and no acid stands beside a basic nitrogen"
+    )]
+    Mixture,
+    /// One part of a name such as `sodium;acetate` gives no structure.
+    #[error("part {number}, \"{text}\": {reason}")]
+    InPart {
+        /// The place of the part, from 1.
+        number: usize,
+        /// The part. It is empty when nothing stands between two semicolons.
+        text: String,
+        /// Why it gives no structure. It is never [`Refusal::LimitReached`], because the limits are
+        /// about the whole name.
+        reason: Box<Self>,
+    },
 }
 
 /// A name whose parts do not fit together, with the reason.

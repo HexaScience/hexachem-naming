@@ -50,6 +50,14 @@ const PATTERNS: &[(&str, [&str; 4])] = &[
     ("a chain of ethers", ["methyl", "oxyethyl", "", "benzene"]),
     ("words that nothing joins", ["", "methyl ", "", "ether"]),
     ("a salt of many ions", ["", "sodium ", "", "chloride"]),
+    (
+        "a salt of many parts",
+        ["sodium", ";sodium", "", ";chloride"],
+    ),
+    (
+        "a salt of words with two meanings",
+        ["", "disulfate;", "", "sodium"],
+    ),
     ("many compounds", ["", "ethanol ", "", "hydrate"]),
     ("a peptide", ["", "alanyl", "", "glycine"]),
     ("a peptide with hyphens", ["", "L-seryl-", "", "L-serine"]),

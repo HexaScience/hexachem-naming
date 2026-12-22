@@ -36,6 +36,8 @@ MODULES = [
     "notation", "rings", "suffixes", "replacement", "sugars", "components",
     # From fragments to a molecule
     "assembly", "stereo",
+    # From the molecules of the parts to a salt
+    "salts",
     # The entry point
     "reader",
 ]

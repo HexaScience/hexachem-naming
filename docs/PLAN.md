@@ -7,6 +7,7 @@ How the engine was written from OPSIN, what each package left for the others to 
 - All fourteen packages, A to N, are written. All 1,466 names of the corpus give the right structure.
 - `make corpus` prints "x of 1466 equal, y refused, z different". The last number stays zero.
 - Left out: polymers, homology groups, axes such as `(M)` and `(Ra)`, and the CIP rules 3 to 5. Such a name is refused.
+- Salts written with semicolons, as PubChem does, are read by [rules of our own](#salts-with-semicolons). OPSIN has none for them.
 - Next: names from outside the corpus, and the use in HexaChem.
 
 ## What OPSIN does
@@ -290,12 +291,38 @@ Three things of the trees that package D writes:
 It is in the code already, and it is small: `NameReader::new`, `NameReader::read`, `Options`, and the answer.
 
 - `Reading::Certain`, `Reading::Doubtful` with its doubts, `Reading::Refused` with its reason. There is no function that gives a structure and hides a doubt.
-- Doubts are the two warnings of OPSIN, that the name is ambiguous or that a stereo term was left out, and a third one: the name does not say a configuration, and the usual one was taken.
+- Doubts are the two warnings of OPSIN, that the name is ambiguous or that a stereo term was left out, and three of our own. `ConfigurationAssumed`: the name does not say a configuration, and the usual one was taken. `ChargeLeft` and `MetalWithoutBonds` are about salts with semicolons.
+- `Refusal::Mixture` and `Refusal::InPart` are about them too. The second one has the number and the text of the part, and its own reason.
 - `Limits`: 2,048 bytes, 10,000,000 units of work, 4,096 atoms. One budget serves all trees of a name. [The measures](#time-and-limits) behind them are below.
 - The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. `hostile_names_end_on_a_small_stack` reads the texts of `naming-corpus/src/hostile.rs` on threads of 1 MiB.
 - `Molecule::free_valences` lists the open ends that `Radicals::Accept` lets through. OPSIN's tests need them.
 - `Molecule::to_smiles` writes charges, isotopes and configurations. What SMILES cannot say is an error: a racemic or relative centre, a free valence, or a double bond of unknown configuration between two that have one.
 - Before version 1.0 the interface may change with a new minor version.
+
+### Salts with semicolons
+
+`disodium;sulfate` is how PubChem writes a salt. [Decision 0007](decisions/0007-salts-with-semicolons.md) has the rules, and the module `salts` writes them in Rust.
+
+- `salts::split` finds the parts. `; ` with a space keeps the meaning of OPSIN, two compounds side by side, and so does a semicolon in brackets or in a list of positions such as `1,2;4,5-`.
+- `NameReader` reads each part like a name, with one budget. `Tree::surroundings` tells the stages that other parts stand beside it. Only three refusals look at it: a multiplier at the start (`disodium`), a lone `hydrate`, and a lone `ferric`.
+- `salts::rule::is_salt` is the only place that tells a salt from a mixture.
+- `salts::metals` has the charge of a metal whose name gives none, and finds the metals whose bonds are missing.
+- `salts::counted` has the words with two meanings, such as `disulfate`.
+
+Of the names that PubChem gives to the 22,555 compounds of our sample, 8,265 have semicolons (a name that several of its styles share counts once for each). None was read before.
+
+| Answer | Names | |
+| --- | ---: | ---: |
+| The structure of PubChem, certain | 3,602 | 43.6 % |
+| The same with a doubt | 1,308 | 15.8 % |
+| Refused as a mixture | 2,457 | 29.7 % |
+| Refused for another reason, nearly always one part | 269 | 3.3 % |
+| Another structure, with a doubt | 575 | 7.0 % |
+| Another structure, certain | 54 | 0.7 % |
+
+The last row is 13 compounds. For ten of them, 50 names, PubChem leaves out how often a neutral part is there: `phosphoric acid` beside the amine of compound 6135 stands for two. The three others, 4 names, are parts that OPSIN reads in the same way as we do: `arsinylidenearsinyl`, `naphthionyl` and `carbonyl-phosphinate`.
+
+Left out: `hydron`, which no table has (105 names), a mass before a charge as in `lutetium-177(3+)`, and neutral complexes such as `azane;dichloroplatinum`, which the rule calls mixtures.
 
 ### Time and limits
 
@@ -326,7 +353,7 @@ Recommended: MPL-2.0 for our files, and the MIT notice of OPSIN with every copy 
 - **A wrong structure is worse than a refusal.** `make test` fails when one structure of the corpus is different, and `RIGHT_STRUCTURES` in `corpus.rs` goes up with each package.
 - **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it comes after the first milestone (decision 0005). Results would be stored as fixtures, and the tool would stay out of the library.
 - **Every group.** `every_group` in `reader.rs` puts each of the 3,188 groups of the tables into a name. All of them give a structure. The test does not say that it is the right one.
-- **Hostile names.** 70 repeated, nested and large texts, up to the longest text allowed, are read on a small stack. `make fuzz` starts from the names of the corpus and the words of the tables, and looks for a panic, a slow text, and an answer that changes when the name is read again. The first runs, 12 minutes and about 42,000 texts, found no panic. Two million changed names of the corpus, read without the fuzzer, gave none either.
+- **Hostile names.** 72 repeated, nested and large texts, up to the longest text allowed, are read on a small stack. `make fuzz` starts from the names of the corpus and the words of the tables, and looks for a panic, a slow text, and an answer that changes when the name is read again. The first runs, 12 minutes and about 42,000 texts, found no panic. Two million changed names of the corpus, read without the fuzzer, gave none either.
 
 ## Packages
 
