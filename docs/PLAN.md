@@ -275,7 +275,7 @@ It is in the code already, and it is small: `NameReader::new`, `NameReader::read
 
 ### Time and limits
 
-`make measure` gives these numbers. They come from an optimised build on one Windows computer with other builds running, so the times are upper bounds. The work does not depend on the computer.
+`make measure` gives these numbers. They come from an optimised build on one Windows computer while other builds ran, in the quietest of several runs. The busiest run took about twice as long. The work does not depend on the computer.
 
 | Measure | Half of the names | 99 of 100 | The most |
 | --- | ---: | ---: | ---: |
@@ -285,7 +285,7 @@ It is in the code already, and it is small: `NameReader::new`, `NameReader::read
 | Work | 9,238 | 113,197 | 599,201 |
 | Atoms, with those that are thrown away | 15 | 94 | 211 |
 
-The default limits stay at 17 times the work and 19 times the atoms of the largest name. A lower limit on the work would refuse real names first: a peptide of 1,705 atoms needs 8,768,852 units and is read in about 0.3 s. The slowest hostile text ends in about 0.6 s. The whole measure, with every hostile text, stayed under 40 MB of memory. A program that wants shorter waits gives lower `Limits`.
+The default limits stay at 17 times the work and 19 times the atoms of the largest name. A lower limit on the work would refuse real names first: a peptide of 1,705 atoms needs 8,768,852 units and is read in 0.3 to 0.5 s. The slowest hostile text ends in 0.5 to 0.9 s. The whole measure, with every hostile text, stayed under 40 MB of memory. A program that wants shorter waits gives lower `Limits`.
 
 More than half of the loading goes into reading the 25 expressions of `regexTokens.xml`. Written out they are 110 KB, because a macro such as the one for a position is copied into each place that uses it. Reading each macro once, or making an automaton only when a name needs it, would save most of that. It is not done: the target of 100 ms is met on a quiet computer, a program loads once, and an automaton made later would report a wrong table only then.
 
@@ -301,7 +301,7 @@ Recommended: MPL-2.0 for our files, and the MIT notice of OPSIN with every copy 
 - **Unit tests of OPSIN.** Its Java tests hold many small cases for one step each. The package that writes a step takes the cases of that step along, and names the Java test.
 - **A wrong structure is worse than a refusal.** `make test` fails when one structure of the corpus is different, and `RIGHT_STRUCTURES` in `corpus.rs` goes up with each package.
 - **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it comes after the first milestone (decision 0005). Results would be stored as fixtures, and the tool would stay out of the library.
-- **Every group.** `every_group` in `reader.rs` puts each of the 3,188 groups of the tables into a name. All of them give a structure. The test does not say that it is the right one.
+- **Every group.** `every_group` in `reader.rs` puts each of the 3,188 groups of the tables into a name. All but `acrindoline` without its hydrogen give a structure. The test does not say that it is the right one.
 - **Hostile names.** 70 repeated, nested and large texts, up to the longest text allowed, are read on a small stack. `make fuzz` starts from the names of the corpus and the words of the tables, and looks for a panic, a slow text, and an answer that changes when the name is read again.
 
 ## Packages

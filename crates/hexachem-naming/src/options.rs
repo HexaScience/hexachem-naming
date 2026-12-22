@@ -35,7 +35,8 @@ impl Default for Limits {
     /// Room for names far larger than those of OPSIN's 1,466 tests. The largest of these is 211
     /// atoms and 599,201 units of work, and half of them need fewer than 10,000 units. With these
     /// limits a peptide of 1,705 atoms is still read, and every text that was made to keep the
-    /// library busy ended within about half a second (`make measure`).
+    /// library busy ended within a second on one computer
+    /// (`make measure`).
     fn default() -> Self {
         Self {
             max_bytes: 2_048,
