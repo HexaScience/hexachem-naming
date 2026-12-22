@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::budget::Budget;
+use crate::draft::titles::refused;
 use crate::fragment::atoms::AtomId;
 use crate::fragment::copy::Copies;
 use crate::fragment::fragments::FragmentId;
@@ -186,10 +187,6 @@ impl Draft {
         self.chosen.insert(copy, sites);
         Ok(())
     }
-}
-
-fn refused(reason: &str) -> Refusal {
-    Refusal::Contradiction(reason.to_owned())
 }
 
 #[cfg(test)]
