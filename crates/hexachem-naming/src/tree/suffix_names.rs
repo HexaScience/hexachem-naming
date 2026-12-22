@@ -56,6 +56,8 @@ table_enum! {
         Glycoside = "glycoside",
         Hydrazide = "hydrazide",
         Hydrazido = "hydrazido",
+        /// It has a rule, and no word of the tables has it.
+        Hydrazonic = "hydrazonic",
         Hydroxamate = "hydroxamate",
         Hydroxamic = "hydroxamic",
         Ic = "ic",
