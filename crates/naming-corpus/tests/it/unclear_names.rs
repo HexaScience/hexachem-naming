@@ -54,6 +54,12 @@ fn equal_places_for_a_fused_ring_give_no_doubt() {
 }
 
 #[test]
+fn a_position_may_be_written_right_before_the_mass_of_carbon() {
+    assert_same("(113C)ethanol", "(1-13C)ethanol");
+    assert_same("(213C)ethanol", "(2-13C)ethanol");
+}
+
+#[test]
 fn cis_beside_configurations_is_about_the_same_ring() {
     assert_same(
         "cis-(1S,3R)-3-(2-methylcyclopropyl)cyclopentan-1-ol",
