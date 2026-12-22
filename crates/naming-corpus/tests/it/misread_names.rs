@@ -135,3 +135,16 @@ fn the_end_of_yl_is_no_configuration() {
     let reading = [read("l-malic acid"), read("malic acid")];
     assert_ne!(reading[0], reading[1]);
 }
+
+/// OPSIN reads these names.
+#[test]
+fn a_bracket_that_another_kind_closes_is_refused() {
+    for name in [
+        "(ethyl]benzene",
+        "1-{ethyl)-4-methylbenzene",
+        "2,2'-bi(cyclohexyl]",
+        "bicyclo[2.2.1)heptane",
+    ] {
+        assert_refused(name);
+    }
+}
