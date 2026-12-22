@@ -58,7 +58,9 @@ impl Workshop {
     fn use_indicated_hydrogens(&mut self, fragment: FragmentId) -> Option<AtomId> {
         let all = self.fragment(fragment).indicated_hydrogens.clone();
         let mut waiting = all.clone();
-        waiting.retain(|atom| self.is_pending(*atom) && self.atom(*atom).charge == 0);
+        waiting.retain(|atom| {
+            self.holds(*atom) && self.is_pending(*atom) && self.atom(*atom).charge == 0
+        });
         if let [only] = waiting[..] {
             return Some(only);
         }
