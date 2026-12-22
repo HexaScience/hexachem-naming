@@ -7,6 +7,7 @@ use super::isotopes::apply_isotopes;
 use super::make::NO_POSITION;
 use super::parts::{doubt, fragment_of, group_at, refused, steps_of, suffix_at, title};
 use crate::budget::Budget;
+use crate::draft::open_ends::order_of;
 use crate::draft::{Draft, Sites};
 use crate::fragment::atoms::{AtomId, AtomMark};
 use crate::fragment::fragments::{EndOrigin, FragmentId, OpenEnd};
@@ -18,6 +19,7 @@ use crate::tree::arena::NodeId;
 use crate::tree::groups::{GroupKind, GroupSubkind};
 use crate::tree::suffix_names::SuffixName;
 use crate::tree::suffixes::SuffixShape;
+use crate::tree::table_enum::TableValue as _;
 use crate::vocabulary::lookup::Vocabulary;
 use crate::vocabulary::suffix_rules::{AddedGroup, SuffixStep};
 
@@ -169,7 +171,7 @@ impl Attachment<'_> {
             atom
         } else {
             if places.is_none() {
-                *places = Some(self.find_places(turn, rule, bond_of(order)?)?);
+                *places = Some(self.find_places(turn, rule, order_of(order)?)?);
             }
             let atom = places.as_ref().and_then(|places| places.get(turn.number));
             *atom.ok_or_else(|| no_place(self.draft, turn.suffix))?
@@ -299,7 +301,7 @@ impl Attachment<'_> {
     }
 
     fn open(&mut self, turn: Turn, bonds: u8, added: Option<FragmentId>) -> Result<(), Refusal> {
-        let order = bond_of(i32::from(bonds))?;
+        let order = order_of(i32::from(bonds))?;
         if suffix_at(self.draft, turn.suffix)?.prefix.is_some() {
             // `-carbonyl` on a ring: the end is on the carbon of the suffix.
             let atom = self.end_of_prefix(added)?;
@@ -373,15 +375,6 @@ fn can_be_ketone(shop: &Workshop, atom: AtomId) -> bool {
         bond.order == BondOrder::Single && other.element == Element::CARBON
     };
     bonds.len() == 2 && bonds.iter().all(|bond| to_carbon(*bond))
-}
-
-fn bond_of(pairs: i32) -> Result<BondOrder, Refusal> {
-    match pairs {
-        1 => Ok(BondOrder::Single),
-        2 => Ok(BondOrder::Double),
-        3 => Ok(BondOrder::Triple),
-        _ => Err(refused("a suffix would need more than three bonds")),
-    }
 }
 
 fn no_place(draft: &Draft, suffix: NodeId) -> Refusal {

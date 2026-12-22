@@ -10,20 +10,12 @@ pub(in crate::components) use crate::draft::titles::refused;
 
 /// The positions that a part of the name writes.
 pub(in crate::components) fn positions(tree: &Tree, node: NodeId) -> Option<&[Locant]> {
-    if let Part::Locants { at, .. } = tree.part(node) {
-        Some(at)
-    } else {
-        None
-    }
+    tree.part(node).positions()
 }
 
 /// How many times a multiplier asks for the next part.
 pub(in crate::components) fn multiplier(tree: &Tree, node: NodeId) -> Option<u16> {
-    if let Part::Multiplier(multiplier) = tree.part(node) {
-        Some(multiplier.count)
-    } else {
-        None
-    }
+    tree.part(node).count()
 }
 
 /// The group of a node that is one, but not one that takes the place of a suffix.

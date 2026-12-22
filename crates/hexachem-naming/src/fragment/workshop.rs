@@ -255,10 +255,7 @@ impl Workshop {
     }
 }
 
-/// A mistake in the order of the steps, as a refusal that names it.
-pub(super) fn broken(reason: &str) -> Refusal {
-    Refusal::Contradiction(reason.to_owned())
-}
+pub(super) use crate::reading::refused as broken;
 
 #[cfg(test)]
 mod tests {

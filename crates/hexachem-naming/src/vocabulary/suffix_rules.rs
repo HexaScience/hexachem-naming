@@ -8,6 +8,7 @@ use crate::molecule::{BondOrder, Element};
 use crate::reading::LoadError;
 use crate::tree::groups::{AtomRank, GroupKind, GroupSubkind, Labels, Notation};
 use crate::tree::suffix_names::SuffixName;
+use crate::tree::table_enum::TableValue as _;
 
 /// The kinds of group that `suffixApplicability.xml` tells apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

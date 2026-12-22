@@ -12,6 +12,7 @@ use super::terms::{
     IsotopeSystem, MultiplierKind, PolySpiro, WrittenStereo,
 };
 use super::word_rules::{WordKind, WordRule};
+use crate::tree::table_enum::TableValue as _;
 
 /// Every file that lists tokens.
 const TOKENS: [&str; 36] = [

@@ -9,6 +9,7 @@ use crate::tree::groups::{
     Added, Addition, AdditionPlace, AtomPlace, FaceAtom, Group, GroupKind, GroupSubkind,
     GroupTrait, OxidationStates,
 };
+use crate::tree::table_enum::TableValue as _;
 
 /// Every column of a group.
 const COLUMNS: [&str; 20] = [

@@ -70,7 +70,7 @@ impl Grouping<'_> {
             return Err(unknown_atom());
         }
         let multiplier = self.tree.previous_sibling(group);
-        let count = multiplier.and_then(|id| self.multiplier(id));
+        let count = multiplier.and_then(|id| self.tree.part(id).count());
         let states = self.tree.part(metal).group();
         let states = states.and_then(|group| group.oxidation.as_ref());
         let is_low = states.is_none_or(|states| states.highest <= 2);
@@ -119,19 +119,11 @@ impl Grouping<'_> {
         structure.and_then(symbol).ok_or_else(unknown_atom)
     }
 
-    fn multiplier(&self, id: NodeId) -> Option<u16> {
-        if let Part::Multiplier(multiplier) = self.tree.part(id) {
-            Some(multiplier.count)
-        } else {
-            None
-        }
-    }
-
     /// The number of halogens that the name counts, or else the oxidation state of the metal.
     /// `oxidationNumberOrMultiplierIs`
     fn valence(&self, metal: NodeId, group: NodeId) -> Option<u16> {
         let before = self.tree.previous_sibling(group);
-        let count = before.and_then(|id| self.multiplier(id));
+        let count = before.and_then(|id| self.tree.part(id).count());
         count.or_else(|| {
             let after = self.tree.next_sibling(metal)?;
             if let Part::OxidationNumber(state) = self.tree.part(after) {

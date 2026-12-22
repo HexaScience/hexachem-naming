@@ -3,7 +3,7 @@
 use std::mem;
 
 use super::atoms::{AtomId, BondId};
-use super::fragments::{Fragment, FragmentId, FragmentKind};
+use super::fragments::{Fragment, FragmentId};
 use super::workshop::{Workshop, broken};
 use crate::molecule::BondOrder;
 use crate::reading::Refusal;
@@ -45,32 +45,6 @@ impl Workshop {
     ) -> Result<BondId, Refusal> {
         self.absorb(self.atom(from).fragment, self.atom(to).fragment)?;
         self.add_bond(from, to, order)
-    }
-
-    /// Merges every fragment into a new one, the oldest first. `FragmentManager.getUnifiedFragment`
-    pub(crate) fn absorb_all(&mut self) -> FragmentId {
-        let parts: Vec<_> = self.fragments().collect();
-        let whole = self.add_fragment(FragmentKind::Other);
-        let mut all = Fragment::new(FragmentKind::Other);
-        for part in parts {
-            let mut gone = self.take_fragment(part);
-            all.atoms.append(&mut gone.atoms);
-            all.bonds.append(&mut gone.bonds);
-            // Both ends of a link know it. It comes in with the first one.
-            gone.links.retain(|link| !all.links.contains(link));
-            all.bonds.extend(&gone.links);
-            all.links.append(&mut gone.links);
-            all.open_ends.append(&mut gone.open_ends);
-            all.acid_sites.append(&mut gone.acid_sites);
-        }
-        all.links.clear();
-        for atom in &all.atoms {
-            self.atom_mut(*atom).fragment = whole;
-        }
-        let atoms = all.atoms.clone();
-        *self.fragment_mut(whole) = all;
-        self.index_locants(whole, &atoms);
-        whole
     }
 
     /// Throws a fragment away. The atoms of other fragments lose their bonds to it.
@@ -195,22 +169,6 @@ mod tests {
         assert_eq!(merged.acid_sites, [new]);
         assert_eq!(merged.entry, None);
         assert_eq!(merged.bonds(), [bond]);
-    }
-
-    /// `FragmentManagerTest.testGetUnifiedFrags`
-    #[test]
-    fn all_fragments_become_one() {
-        let mut shop = Workshop::default();
-        let first = shop.chain(2, &[]);
-        let second = shop.draw("C N C", &[(0, 1), (1, 2)]);
-        shop.add_locant(second.atoms[1], locant("N"));
-        shop.add_bond(first.atoms[0], second.atoms[0], BondOrder::Single)
-            .unwrap();
-        let whole = shop.absorb_all();
-        assert_eq!(counts(&shop, whole), [5, 4, 0]);
-        assert!(shop.fragments().eq([whole]));
-        assert_eq!(shop.atom_at(whole, &locant("N")), Some(second.atoms[1]));
-        assert_eq!(shop.neighbours_inside(first.atoms[0]).count(), 2);
     }
 
     #[test]

@@ -22,6 +22,7 @@ use crate::tree::groups::GroupKind;
 use crate::tree::part::Part;
 use crate::tree::suffix_names::SuffixName;
 use crate::tree::suffixes::{Suffix, SuffixKind, SuffixShape};
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::{Handed, LocantStyle, Multiplier, MultiplierKind, StereoTerm};
 use crate::tree::word_rules::{WordGroup, WordRule};
 use crate::vocabulary::lookup::{Spelling, Vocabulary};

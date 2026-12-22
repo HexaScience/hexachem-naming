@@ -14,6 +14,7 @@ use crate::tree::arena::NodeId;
 use crate::tree::groups::{Group, GroupKind, GroupSubkind, Labels};
 use crate::tree::part::Part;
 use crate::tree::suffixes::SuffixShape;
+use crate::tree::table_enum::TableValue as _;
 use crate::vocabulary::Vocabulary;
 use crate::vocabulary::suffix_rules::{AddedGroup, SuffixStep};
 

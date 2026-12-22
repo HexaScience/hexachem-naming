@@ -7,12 +7,11 @@ use crate::tree::arena::NodeId;
 use crate::tree::groups::Group;
 use crate::tree::part::Part;
 use crate::tree::suffixes::{Suffix, SuffixKind};
+use crate::tree::table_enum::TableValue as _;
 use crate::vocabulary::lookup::Vocabulary;
 use crate::vocabulary::suffix_rules::{NoSuffixRule, SuffixStep};
 
-pub(crate) fn refused(reason: impl Into<String>) -> Refusal {
-    Refusal::Contradiction(reason.into())
-}
+pub(crate) use crate::reading::refused;
 
 /// Notes that the name does not say something. `BuildState.addIsAmbiguous`
 pub(super) fn doubt(draft: &mut Draft, reason: String) {

@@ -57,3 +57,20 @@ fn one_reader_serves_several_threads() {
     fn shared<T: Send + Sync>() {}
     shared::<NameReader>();
 }
+
+/// A descriptor that does not fit its chain, and rings that no molecule has.
+#[test]
+fn an_impossible_ring_is_refused() {
+    let many = format!("{}furan", "naphtho[2,3-b]".repeat(20));
+    for name in [
+        "cycloethane",
+        "bicyclo[2.2.1]octane",
+        "tricyclo[2.2.1.0]heptane",
+        "spiro[7]octane",
+        "spiro[4.5]nonane",
+        &many,
+    ] {
+        let refused = refusal(name, &Options::default());
+        assert!(!matches!(refused, Refusal::LimitReached(_)), "{name}");
+    }
+}

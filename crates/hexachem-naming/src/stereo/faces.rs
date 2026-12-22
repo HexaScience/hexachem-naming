@@ -9,6 +9,7 @@ use crate::locant::Locant;
 use crate::molecule::{Element, StereoGroup, Turn};
 use crate::reading::Refusal;
 use crate::tree::groups::FaceAtom;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::FaceSide;
 
 /// A side of a ring system, and what is needed to know the sides.

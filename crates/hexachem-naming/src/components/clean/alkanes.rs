@@ -7,6 +7,7 @@ use crate::reading::Refusal;
 use crate::tree::arena::{Node, NodeId, Tree};
 use crate::tree::groups::{Group, GroupKind, GroupSubkind, GroupTrait, Labels, Notation};
 use crate::tree::part::Part;
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::{AlkaneShape, LocantStyle};
 
 /// Adds up the numbers of a name such as `do-dec`.

@@ -16,6 +16,7 @@ use crate::reading::{Doubt, Refusal};
 use crate::tree::arena::{Node, NodeId, Tree};
 use crate::tree::groups::FaceAtom;
 use crate::tree::part::{BracketOrigin, Part};
+use crate::tree::table_enum::TableValue as _;
 use crate::tree::terms::{
     Axial, BridgeSide, Certainty, ChiralSymbol, CisTrans, DoubleBondSymbol, FaceSide, Handed,
     IsotopeSystem, StereoTerm, WrittenStereo,

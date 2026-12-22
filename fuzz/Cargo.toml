@@ -1,0 +1,25 @@
+[package]
+name = "hexachem-naming-fuzz"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.97"
+license = "MPL-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# A workspace of its own: a fuzz target needs a nightly compiler and libFuzzer, so `make check`
+# does not compile it.
+[workspace]
+
+[dependencies]
+hexachem-naming = { path = "../crates/hexachem-naming" }
+libfuzzer-sys = "0.4.13"
+
+[[bin]]
+name = "read"
+path = "fuzz_targets/read.rs"
+test = false
+doc = false
+bench = false

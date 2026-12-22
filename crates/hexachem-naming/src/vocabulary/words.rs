@@ -32,6 +32,7 @@ impl Words {
         Self(entries)
     }
 
+    #[cfg(test)]
     pub(super) fn entries(&self) -> &[Entry] {
         &self.0
     }

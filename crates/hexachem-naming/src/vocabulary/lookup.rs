@@ -43,10 +43,6 @@ impl<'name> Spelling<'name> {
         }
     }
 
-    pub(crate) const fn written(&self) -> &'name str {
-        self.written
-    }
-
     /// The letters of a token that starts at `start`: those of the table for a word, those of the
     /// name for an expression, as in OPSIN.
     pub(crate) fn text(&self, start: usize, found: &Match) -> &str {
@@ -189,6 +185,16 @@ impl Vocabulary {
     #[cfg(test)]
     pub(super) fn tokens(&self) -> &[Token] {
         &self.tokens
+    }
+
+    /// The tokens of the lists, each with its spellings.
+    #[cfg(test)]
+    pub(crate) fn spellings(&self) -> Vec<(&Token, Vec<&str>)> {
+        let mut all: Vec<_> = self.tokens.iter().map(|token| (token, vec![])).collect();
+        for entry in self.words.entries() {
+            all[entry.token.0].1.push(entry.text.as_ref());
+        }
+        all
     }
 
     #[cfg(test)]
