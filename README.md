@@ -2,7 +2,7 @@
 
 Reads an English chemical name, such as `2-methylpropane`, and gives its structure. It is a Rust library made for [HexaChem](https://github.com/HexaScience), and it works offline.
 
-**State: in development.** 1,293 of the 1,466 names of the corpus give the right structure and none a wrong one. The others are refused: they are all names of cyclophanes. [docs/PLAN.md](docs/PLAN.md) says how the engine will be written.
+**State: in development.** All 1,466 names of the corpus give the right structure. [docs/PLAN.md](docs/PLAN.md) says how the engine will be written.
 
 ## Where it comes from
 

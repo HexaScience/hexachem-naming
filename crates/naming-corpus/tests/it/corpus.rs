@@ -6,7 +6,7 @@ use naming_corpus::report::{Outcome, Tally, read_family};
 
 /// The right structures so far. Raise it in the pull request that gives more. A lower number needs
 /// a reason, and so does every change of an expected number: see `make weakened-tests`.
-const RIGHT_STRUCTURES: usize = 1_293;
+const RIGHT_STRUCTURES: usize = 1_466;
 
 #[test]
 fn no_structure_is_wrong_and_none_is_lost() {

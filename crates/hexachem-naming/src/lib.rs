@@ -3,7 +3,7 @@
 //! The rules come from OPSIN, the name reader written in Java by Daniel Lowe and others (see
 //! `NOTICE`). This crate is written again in Rust from that source.
 //!
-//! **State: in development.** Names of cyclophanes are refused with [`Refusal::NotBuilt`].
+//! **State: in development.** Every stage is written, and the interface can still change.
 //! `docs/PLAN.md` says what comes next.
 //!
 //! A wrong structure is worse than a refusal, so a [`Reading`] has three outcomes and the caller
