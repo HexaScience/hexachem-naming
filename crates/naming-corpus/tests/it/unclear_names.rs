@@ -1,0 +1,43 @@
+//! Rules for names as chemists and databases write them, against the clear name of the same
+//! structure.
+
+use hexachem_naming::{Doubt, Molecule, NameReader, Options, Reading};
+use naming_corpus::identifier::inchi_of;
+
+fn read(name: &str) -> Reading {
+    let reader = NameReader::new().unwrap();
+    reader.read(name, &Options::default())
+}
+
+fn certain(name: &str) -> Molecule {
+    match read(name) {
+        Reading::Certain(molecule) => molecule,
+        other @ (Reading::Doubtful { .. } | Reading::Refused(_)) => panic!("{name}: {other:?}"),
+    }
+}
+
+/// Both names are certain and give the same atoms, hydrogens and configurations.
+fn assert_same(name: &str, clear: &str) {
+    let [found, expected] = [name, clear].map(|name| inchi_of(&certain(name)).unwrap());
+    assert_eq!(found, expected, "{name}");
+}
+
+#[test]
+fn cis_beside_configurations_is_about_the_same_ring() {
+    assert_same(
+        "cis-(1S,3R)-3-(2-methylcyclopropyl)cyclopentan-1-ol",
+        "(1S,3R)-3-(2-methylcyclopropyl)cyclopentan-1-ol",
+    );
+}
+
+#[test]
+fn trans_that_does_not_say_which_neighbours_it_compares_gives_a_doubt() {
+    let clear = certain("(1R,2S)-1-azido-1,2-dimethylcyclopropane");
+    match read("trans-(1R,2S)-1-azido-1,2-dimethylcyclopropane") {
+        Reading::Doubtful { molecule, doubts } => {
+            assert_eq!(inchi_of(&molecule).unwrap(), inchi_of(&clear).unwrap());
+            assert_eq!(doubts, [Doubt::StereoLeftOut("trans".to_owned())]);
+        }
+        other @ (Reading::Certain(_) | Reading::Refused(_)) => panic!("{other:?}"),
+    }
+}
