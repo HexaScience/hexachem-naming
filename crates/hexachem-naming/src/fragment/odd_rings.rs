@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use super::atoms::{AtomId, Conjugation};
+use super::atoms::{AtomId, AtomMark, Conjugation};
 use super::double_bonds::FULL_CARBON;
 use super::workshop::Workshop;
 use crate::budget::Budget;
@@ -12,6 +12,7 @@ use crate::reading::Refusal;
 const AZOLE_SIZE: usize = 5;
 /// The least neighbours in rings of a carbon that belongs to two rings.
 const SHARED_CARBON: usize = 3;
+const AROMATIC_SIZE: usize = 6;
 
 impl Workshop {
     /// The atoms that wait for a double bond, in the parts that saturated atoms leave of a ring
@@ -68,6 +69,126 @@ impl Workshop {
         Ok(best)
     }
 
+    /// Whether the name writes an indicated hydrogen in this ring system.
+    pub(super) fn has_written_hydrogen(&self, atoms: &[AtomId]) -> bool {
+        let mut atoms = atoms.iter().map(|atom| self.atom(*atom));
+        atoms.any(|atom| atom.has(AtomMark::IndicatedInName))
+    }
+
+    /// The atom without which the others can pair and that no aromatic ring needs, nitrogen
+    /// first: C7 in `5-oxo-6H-pyrrolo[3,4-b]pyrazine`, where pyrazine stays whole.
+    pub(super) fn best_beside_aromatic_rings(
+        &self,
+        part: &[AtomId],
+        budget: &mut Budget,
+    ) -> Result<Option<AtomId>, Refusal> {
+        let mut carbon = None;
+        for odd in part.iter().copied() {
+            budget.spend(u64::try_from(part.len()).unwrap_or(u64::MAX))?;
+            let others = part.iter().copied().filter(|atom| *atom != odd);
+            if self.is_in_waiting_ring(odd, budget)? || !self.can_pair(others) {
+                continue;
+            }
+            if self.atom(odd).element == Element::NITROGEN {
+                return Ok(Some(odd));
+            }
+            carbon = carbon.or(Some(odd));
+        }
+        Ok(carbon)
+    }
+
+    /// Whether an atom belongs to a ring of six atoms that all wait for a double bond.
+    fn is_in_waiting_ring(&self, atom: AtomId, budget: &mut Budget) -> Result<bool, Refusal> {
+        let mut paths = vec![vec![atom]];
+        while let Some(path) = paths.pop() {
+            budget.spend(1)?;
+            let Some(last) = path.last() else {
+                continue;
+            };
+            let next = self.partners(*last);
+            if path.len() == AROMATIC_SIZE {
+                if next.contains(&atom) {
+                    return Ok(true);
+                }
+                continue;
+            }
+            for other in next.into_iter().filter(|other| !path.contains(other)) {
+                let mut longer = path.clone();
+                longer.push(other);
+                paths.push(longer);
+            }
+        }
+        Ok(false)
+    }
+
+    /// The atoms that the double bonds left alone, when `hydro` in the name counts fewer hydrogens
+    /// than they need: `3,3-dimethyldihydrofuran` has four.
+    ///
+    /// A `hydro` at an atom that two groups have filled is about one of them. When the atoms beside
+    /// the oxo groups are odd in number, they need one hydrogen that many names leave out, as
+    /// `3,4-dihydrochromene` and `tetrahydropyridin-2-one`.
+    pub(super) fn more_than_written(&self, atoms: &[AtomId], alone: Vec<AtomId>) -> Vec<AtomId> {
+        let has_hydro = |atom: &AtomId| {
+            let atom = self.atom(*atom);
+            atom.has(AtomMark::HydroAtPosition) || atom.has(AtomMark::HydroSomewhere)
+        };
+        if !atoms.iter().any(has_hydro) {
+            return Vec::new();
+        }
+        let is_full = |atom: &&AtomId| {
+            self.atom(**atom).element == Element::CARBON
+                && self.neighbours(**atom).count() == FULL_CARBON
+        };
+        let unused = atoms.iter().filter(|atom| has_hydro(atom));
+        let unused = unused.filter(is_full).count();
+        let is_conjugated = |atom: &AtomId| {
+            has_hydro(atom)
+                || self.atom(*atom).has(AtomMark::IndicatedInName)
+                || self.atom(*atom).has(AtomMark::Conjugated)
+        };
+        let waiting = atoms.iter().copied().filter(is_conjugated);
+        let waiting = waiting.filter(|atom| {
+            self.can_have_double_bond_in_ring(*atom) && !self.has_double_bond_outwards(*atom)
+        });
+        let is_odd = waiting.count() % 2 == 1;
+        // `trihydrofuran-2-yl`: an odd number without positions does not count the hydrogen that
+        // the free valence has taken.
+        let spread = atoms
+            .iter()
+            .filter(|atom| self.atom(**atom).has(AtomMark::HydroSomewhere));
+        let is_uneven = spread.count() % 2 == 1;
+        let left_out = usize::from((is_odd || is_uneven) && !self.has_written_hydrogen(atoms));
+        let mut extra = alone;
+        extra.retain(|atom| {
+            let mut around = self.neighbours_in_system(*atom);
+            self.can_have_double_bond_in_ring(*atom)
+                && !around.any(|other| self.has_double_bond_outwards(other))
+        });
+        if extra.len() > unused + left_out {
+            extra
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// Whether an atom has a double bond in its ring when the ring has as many as it can. The
+    /// carbon between the oxygens of 1,3-dioxole has none.
+    fn can_have_double_bond_in_ring(&self, atom: AtomId) -> bool {
+        let is_open = |id: AtomId| {
+            let data = self.atom(id);
+            let bonds = self.neighbours_inside(id).count();
+            let is_kind = if data.element == Element::CARBON {
+                true
+            } else if data.element.is_chalcogen() {
+                data.charge > 0 && self.neighbours(id).count() < SHARED_CARBON
+            } else {
+                bonds < SHARED_CARBON
+            };
+            data.in_ring && is_kind
+        };
+        is_open(atom) && self.neighbours_in_system(atom).any(is_open)
+    }
+
     /// `4-quinolone` is quinolin-4(1H)-one: the hydrogen that the name leaves out goes to a ring
     /// nitrogen when every other atom keeps its double bond. OPSIN takes the carbon at 3, because
     /// it has one partner only.
@@ -112,7 +233,7 @@ impl Workshop {
 
     /// Whether a carbon of two rings carries a group, as in 4a-aminocinnolin-6-one. The group makes
     /// the ring odd there, and not the oxygen.
-    fn is_full_shared_atom(&self, atom: AtomId) -> bool {
+    pub(super) fn is_full_shared_atom(&self, atom: AtomId) -> bool {
         let in_rings = self
             .neighbours(atom)
             .filter(|other| self.atom(*other).in_ring);

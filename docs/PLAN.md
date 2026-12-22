@@ -91,6 +91,19 @@ These names are read in another way, or get a doubt, where OPSIN says nothing:
 - `l-` or `d-` directly behind a letter is no configuration, because in `2-hydroxyl-malic acid` it is the end of `hydroxyl`. OPSIN writes an L acid. For the same reason `tetral-lactamidyl` is refused, and `tetra-L-lactamidyl` is read.
 - A position before a row of rings with an ending of its own is not about the row, also for `1,1'-bi(cyclohexyl)-4-yl`. OPSIN refuses the wrong reading only without the inner bracket.
 - Each ring of a row keeps its own double bonds and its indicated hydrogen: `2,2'-bipyrrole` has two NH. OPSIN forgets the hydrogen of the second ring. It refuses this name, and puts a double bond between the rings of `3,3'-biindole`, `5,5'-bitetrazole` and `9,9'-bifluorene`.
+- Two groups on one full atom of a ring give a doubt, unless `hydro`, an indicated hydrogen or a number written twice explains them, as in `4-trimethylsilyl-1,2,5-tris(tert-butoxycarbonyl)-3,6-diureidosulfosalicylic acid`.
+- A number that `hydro` lists at an atom a group has filled is about the one atom left alone, when only one such atom exists. PubChem writes `2,2,6a,6b,9,12a-hexamethyl-1,3,4,5,6,6a,...-tetradecahydropicene`, with 6a twice, and means 12b. With two possible atoms the doubt stays.
+- `quinol` with a suffix, as in `quinol-2-one`, comes from quinoline, not from hydroquinone. The number before `hydro` and an acid counts hydrogens, so `dihydromaleate` is maleic acid.
+- `1-benzoxepine` says where its heteroatom is. A larger benzo ring without these positions gives a doubt when more than one place is possible.
+- A group before a parent in brackets gives a doubt when it may belong to the parent or to the group in front of it.
+- One `thio` for an acid with several kinds of oxygen, as in `tartarthioic acid`, gives a doubt.
+- `lambda` gives carbon at most 4 bonds and nitrogen at most 5. OPSIN draws any number.
+- `peroxy` with a group on a sugar is the group -O-O-R, as elsewhere. OPSIN fails.
+- Xanthone and its relatives need no hydrogen at 10, because the oxygen is there.
+- The usual place of a left out hydrogen on nitrogen, as in `4-quinolone`, is only for a name that writes no hydrogen. When a written one is not enough, as in `5-oxo-6H-pyrrolo[3,4-b]pyrazine` and `4H-pyridin-4-one`, the name gets a doubt, and the structure shown keeps the aromatic ring whole: the other hydrogen is at 7.
+- More hydrogens than `hydro` counts give a doubt, as in `3,3-dimethyldihydrofuran`, which would have four. Not counted are: a `hydro` at an atom that two groups have filled, the one hydrogen that a ring with an odd number of atoms needs, as in `3,4-dihydrochromene`, one beside an oxo group, and the one at the free valence of `trihydrofuran-2-yl`. OPSIN adds the hydrogens without a word.
+- The position in front of a group that binds at several atoms, as the 1 of `1-phthaloyl`, is a place on the next group and is never dropped.
+- A doubt about the structure ends the search for other words, unless the open charge or free valence is what is in doubt. OPSIN has no doubts, so it has no such rule.
 - With `Radicals::Accept`, open ends are allowed only when the whole name is one piece. OPSIN returns a bare radical beside a second compound.
 
 ### What package M gives to the others

@@ -100,6 +100,26 @@ pub(crate) enum AtomMark {
     Anomeric,
     /// Phosphorus of phosphonate and the like: its table draws more bonds than are usual.
     HigherValence,
+    /// The name puts a hydrogen here, as at 4 and 5 of `4,5-dihydro`.
+    HydroAtPosition,
+    /// A hydrogen came here for a prefix without positions, as in `tetrahydropyran`.
+    HydroSomewhere,
+    /// The name writes an indicated hydrogen here, as in `1H-indole`.
+    IndicatedInName,
+    /// The ring waited for a double bond here before the groups of the name were counted.
+    Conjugated,
+}
+
+impl AtomMark {
+    pub(crate) fn is_about_hydrogens(self) -> bool {
+        match self {
+            Self::HydroAtPosition
+            | Self::HydroSomewhere
+            | Self::IndicatedInName
+            | Self::Conjugated => true,
+            Self::Aldehyde | Self::Anomeric | Self::HigherValence => false,
+        }
+    }
 }
 
 /// The configuration of an atom, with the meaning of [`crate::Centre`].

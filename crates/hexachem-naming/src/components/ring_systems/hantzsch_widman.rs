@@ -77,6 +77,20 @@ fn build_one(
         let doubt = format!("the positions of the heteroatoms in {name}");
         draft.doubt(doubt);
     }
+    // `benzoxazole` and `benzodioxin` have one usual meaning, `benzazepine` has several.
+    let has_custom = match (draft.workshop.fragment(ring).atoms().len(), &*heteroatoms) {
+        (5, atoms) => {
+            atoms.len() <= 2 || atoms.iter().all(|atom| atom.element == Element::NITROGEN)
+        }
+        (6, [first, second]) => {
+            let is_usual = [Element::OXYGEN, Element::SULFUR].contains(&first.element);
+            is_usual && first.element == second.element
+        }
+        _ => false,
+    };
+    if heteroatoms.iter().any(|atom| atom.position.is_none()) && !has_custom {
+        draft.open_benzo_rings.insert(node);
+    }
     for prefix in prefixes {
         draft.tree.detach(prefix);
     }

@@ -66,24 +66,29 @@ pub(super) fn correct_middle_ring(tree: &mut Tree, node: NodeId) -> Result<(), R
     let Some(name) = suffix(tree, ending).map(|suffix| suffix.name) else {
         return Ok(());
     };
+    let is_xanthene = matches!(
+        text(tree, node),
+        "xanth" | "thioxanth" | "selenoxanth" | "telluroxanth"
+    );
     if name == SuffixName::One {
-        let mut hydrogen = Node::added(Part::AddedHydrogen);
-        hydrogen.locants = vec![Locant::from_normal("10")];
+        // The atom 10 of xanthone is the oxygen, and has no hydrogen.
+        let is_carbocycle = !is_xanthene && text(tree, node) != "xanthen";
+        let hydrogen = is_carbocycle.then(|| {
+            let mut hydrogen = Node::added(Part::AddedHydrogen);
+            hydrogen.locants = vec![Locant::from_normal("10")];
+            hydrogen
+        });
         let nine = Part::Locants {
             style: LocantStyle::Plain,
             at: vec![Locant::from_normal("9")],
         };
-        for new in [hydrogen, Node::added(nine)] {
+        for new in hydrogen.into_iter().chain([Node::added(nine)]) {
             let new = tree.add(new);
             tree.put_before(ending, new)?;
         }
         return Ok(());
     }
     // `xanthic acid` is an acid of carbon, oxygen and sulfur.
-    let is_xanthene = matches!(
-        text(tree, node),
-        "xanth" | "thioxanth" | "selenoxanth" | "telluroxanth"
-    );
     if is_xanthene && matches!(name, SuffixName::Ic | SuffixName::Ate) {
         let name = joined(tree, node, ending);
         return Err(contradiction(format!(

@@ -255,8 +255,11 @@ fn fuse_benzo_rings(
         };
         let benzene = draft.fragment_of(benzo)?;
         let system = fuse_benzo(&mut draft.workshop, benzene, part, budget)?;
-        place_heteroatoms(draft, unit, [benzo, ring], system.numbering, budget)?;
+        let numbers = place_heteroatoms(draft, unit, [benzo, ring], system.numbering, budget)?;
         finish(draft, ring, &[benzo]);
+        if numbers == HeteroatomNumbers::NotMeant && draft.open_benzo_rings.contains(&ring) {
+            draft.doubt_structure("the positions of the heteroatoms beside benzo".to_owned());
+        }
         groups.remove(place);
         orders.remove(place);
         if let Some(order) = orders.get_mut(place) {
@@ -268,19 +271,21 @@ fn fuse_benzo_rings(
 
 /// Uses the numbers in front of `benzo` when they are for the heteroatoms.
 /// `setBenzoHeteroatomPositioning`
+///
+/// Says whether they were.
 fn place_heteroatoms(
     draft: &mut Draft,
     unit: NodeId,
     [benzo, ring]: [NodeId; 2],
     numbering: Numbering,
     budget: &mut Budget,
-) -> Result<(), Refusal> {
+) -> Result<HeteroatomNumbers, Refusal> {
     let tree = &draft.tree;
     let Some(node) = tree.previous_sibling(benzo) else {
-        return Ok(());
+        return Ok(HeteroatomNumbers::NotMeant);
     };
     let Some(at) = positions(tree, node) else {
-        return Ok(());
+        return Ok(HeteroatomNumbers::NotMeant);
     };
     let suffixes = children(tree, unit, is_suffix);
     let free = suffixes
@@ -288,25 +293,23 @@ fn place_heteroatoms(
         .filter(|suffix| tree.node(**suffix).locants.is_empty());
     // The suffixes take the numbers first.
     if !at.iter().all(Locant::is_numeric) || free.count() == at.len() {
-        return Ok(());
+        return Ok(HeteroatomNumbers::NotMeant);
     }
     if let ([only], None) = (at, tree.previous_sibling(node))
         && is_ahead(draft, unit, only, budget)?
     {
         // `4-benzofuran-2-yl`
-        return Ok(());
+        return Ok(HeteroatomNumbers::NotMeant);
     }
     if let Numbering::Unsure(reason) = numbering {
         return Err(refused(format!("no numbers for a benzo ring: {reason}")));
     }
     let at = at.to_vec();
     let system = draft.fragment_of(ring)?;
-    match move_heteroatoms(&mut draft.workshop, system, &at)? {
-        HeteroatomNumbers::Used => {
-            other_numbers::doubt_benzo(draft, node, ring)?;
-            draft.tree.detach(node);
-        }
-        HeteroatomNumbers::NotMeant => {}
+    let numbers = move_heteroatoms(&mut draft.workshop, system, &at)?;
+    if numbers == HeteroatomNumbers::Used {
+        other_numbers::doubt_benzo(draft, node, ring)?;
+        draft.tree.detach(node);
     }
-    Ok(())
+    Ok(numbers)
 }

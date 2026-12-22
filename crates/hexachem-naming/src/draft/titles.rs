@@ -24,4 +24,11 @@ impl Draft {
     pub(crate) fn doubt(&mut self, reason: String) {
         self.doubts.push(Doubt::Ambiguous(reason));
     }
+
+    /// Notes a choice that the words of the name do not explain: another way to read them would be
+    /// no better.
+    pub(crate) fn doubt_structure(&mut self, reason: String) {
+        self.doubt(reason);
+        self.structure_doubts += 1;
+    }
 }

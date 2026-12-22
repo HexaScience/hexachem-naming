@@ -75,6 +75,14 @@ fn spread(
         let atom = atom_at(draft, fragment, first)?;
         draft.set_sites(node, Sites::Fixed(vec![atom]));
     }
+    // `tartarthioic acid` may have one sulfur atom or two. OPSIN takes two.
+    let is_thio = |copy: &Suffix| matches!(copy.infixes.as_slice(), [only] if only.replaces == InfixTarget::Either);
+    if is_thio(&copy) && !more.is_empty() {
+        let name = draft.tree.node(group).text.clone();
+        draft.doubt_structure(format!(
+            "which acids of {name} have another atom for oxygen"
+        ));
+    }
     for rank in more {
         budget.spend(1)?;
         let atom = atom_at(draft, fragment, *rank)?;

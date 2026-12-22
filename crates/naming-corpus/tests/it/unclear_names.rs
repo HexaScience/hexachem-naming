@@ -373,3 +373,28 @@ fn a_fused_ring_that_cannot_be_conjugated_is_never_certain() {
         assert!(!matches!(read(name), Reading::Certain(_)), "{name}");
     }
 }
+
+/// Phthaloyl binds at two atoms, so the 1 in front of it is a place on the next ring, and that ring
+/// can bind only one of them there.
+#[test]
+fn a_group_with_several_bonds_does_not_lose_its_position() {
+    for name in [
+        "1-phthaloylbenzene-2,3-dicarbonyl chloride",
+        "1-pyromellitoyl-1-oxacyclopropane-2,3-dicarbonyl chloride",
+    ] {
+        let reading = read(name);
+        assert!(
+            matches!(reading, Reading::Refused(_)),
+            "{name}: {reading:?}"
+        );
+    }
+}
+
+/// OPSIN drops the 4, and binds the sulfur beside the nitrogen or to it.
+#[test]
+fn sulfanilyl_binds_at_the_position_in_front_of_it() {
+    assert_same(
+        "(4-sulfanilylphenyl)amine",
+        "4-(4-aminobenzenesulfonyl)aniline",
+    );
+}

@@ -76,17 +76,14 @@ fn a_hydrogen_that_a_group_makes_necessary_gives_a_doubt() {
         "4,4-dimethyl-1,3-oxazole",
         "3H-1,3-oxazole",
         "2-(thiazol-3-yl)ethanol",
-        "2-(1-benzothiophen-3-ylidene)acetic acid",
     ] {
         assert_doubtful(name);
     }
-    for name in ["thiazol-3-yl", "5,2'-bibenzothiophen-3'-ylidene"] {
-        let reading = read_with_radicals(name);
-        assert!(
-            matches!(reading, Reading::Doubtful { .. }),
-            "{name}: {reading:?}"
-        );
-    }
+    let thiazolyl = read_with_radicals("thiazol-3-yl");
+    assert!(
+        matches!(thiazolyl, Reading::Doubtful { .. }),
+        "{thiazolyl:?}"
+    );
     for name in [
         "barbituric acid",
         "pyrimidine-2,4,6-trione",
@@ -104,6 +101,8 @@ fn a_hydrogen_that_a_group_makes_necessary_gives_a_doubt() {
         "3-methyl-2,3-dihydrothiazole",
         "1-methylimidazole",
         "2,2-dimethyl-1,3-dioxole",
+        "2-(1-benzothiophen-3-ylidene)acetic acid",
+        "methyl (2Z)-2-[7-methyl-4H-1,4-benzothiazin-3-ylidene]acetate",
     ] {
         certain(name);
     }

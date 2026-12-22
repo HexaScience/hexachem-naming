@@ -17,5 +17,7 @@ mod forbidden_calls;
 mod hostile;
 mod hydrogens;
 mod misread_names;
+mod open_structures;
 mod salts;
 mod unclear_names;
+mod written_hydrogens;
