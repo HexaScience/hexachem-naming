@@ -19,7 +19,11 @@ Ba = "Ba" # Barium.
 Nd = "Nd" # Neodymium.
 ane = "ane" # The end of `ethane`, as a token.
 ine = "ine" # The end of `amine` and of ring names.
+thi = "thi" # The infix of `ethanethioic acid`, as a token.
 Bracketting = "Bracketting" # In the name of a file of OPSIN.
 
 [default.extend-identifiers]
 BridgEnzo = "BridgEnzo" # A GitHub account.
+findSubstituableAtoms = "findSubstituableAtoms" # A method of OPSIN.
+findnAtomsForSubstitution = "findnAtomsForSubstitution" # A method of OPSIN.
+groupPrecededByElementThatBlocksPrefixReplacementInterpetation = "groupPrecededByElementThatBlocksPrefixReplacementInterpetation" # A method of OPSIN.

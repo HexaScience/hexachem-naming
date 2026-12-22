@@ -55,6 +55,10 @@ mod words;
 mod components;
 #[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod notation;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
+)]
 mod replacement;
 mod rings;
 #[cfg_attr(

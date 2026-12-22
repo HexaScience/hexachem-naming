@@ -1,8 +1,11 @@
 //! Ways from one atom to another.
 
+use std::collections::BTreeSet;
+
 use super::atoms::{AtomId, BondId};
 use super::workshop::Workshop;
 use crate::budget::Budget;
+use crate::locant::Locant;
 use crate::reading::Refusal;
 
 impl Workshop {
@@ -41,6 +44,31 @@ impl Workshop {
             }
         }
         Ok(ways)
+    }
+
+    /// The numbered atom that is met first on the way from an unnumbered one, as the carbon 1 from
+    /// an oxygen of ethanoic acid. `OpsinTools.depthFirstSearchForAtomWithNumericLocant`
+    pub(crate) fn numbered_atom_near(
+        &self,
+        start: AtomId,
+        budget: &mut Budget,
+    ) -> Result<Option<AtomId>, Refusal> {
+        let mut waiting = vec![start];
+        let mut seen = BTreeSet::new();
+        while let Some(atom) = waiting.pop() {
+            seen.insert(atom);
+            for neighbour in self.neighbours(atom) {
+                budget.spend(1)?;
+                if seen.contains(&neighbour) {
+                    continue;
+                }
+                if self.atom(neighbour).locants.iter().any(Locant::is_numeric) {
+                    return Ok(Some(neighbour));
+                }
+                waiting.push(neighbour);
+            }
+        }
+        Ok(None)
     }
 }
 
