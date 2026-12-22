@@ -12,6 +12,8 @@ mod brackets;
 #[cfg(test)]
 mod chain_cases;
 mod chains;
+#[cfg(test)]
+mod corpus;
 mod glycols;
 mod hydrides;
 mod hydrocarbons;

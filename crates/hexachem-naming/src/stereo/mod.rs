@@ -17,6 +17,5 @@ mod settle;
 mod survey;
 #[cfg(test)]
 mod tests;
-mod turns;
 
 pub(crate) use finish::finish;

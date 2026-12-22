@@ -20,7 +20,7 @@ use crate::tree::terms::{LocantStyle, Multiplier, MultiplierKind};
 use crate::tree::word_rules::{Word, WordGroup, WordKind, WordRule};
 use crate::vocabulary::Vocabulary;
 
-static VOCABULARY: LazyLock<Vocabulary> = LazyLock::new(|| Vocabulary::load().unwrap());
+pub(super) static VOCABULARY: LazyLock<Vocabulary> = LazyLock::new(|| Vocabulary::load().unwrap());
 
 pub(super) fn budget() -> Budget {
     Budget::new(&Limits::default())

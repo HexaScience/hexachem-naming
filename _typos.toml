@@ -17,12 +17,19 @@ extend-ignore-re = [
 [default.extend-words]
 Ba = "Ba" # Barium.
 Nd = "Nd" # Neodymium.
+aci = "aci" # A tautomer, as in `aci-nitro`.
+allo = "allo" # The configuration of allose.
 ane = "ane" # The end of `ethane`, as a token.
 ine = "ine" # The end of `amine` and of ring names.
 onn = "onn" # Which nitrogen of `ONN-azoxy` has the oxygen.
-thi = "thi" # Sulfur in `ethanethioic`, as a token.
+thi = "thi" # The infix of `ethanethioic acid`, as a token.
+ue = "ue" # The two letters of one Unicode sign.
+thre = "thre" # The stem of `threose` in the tables.
 Bracketting = "Bracketting" # In the name of a file of OPSIN.
 
 [default.extend-identifiers]
 BridgEnzo = "BridgEnzo" # A GitHub account.
 testMisTokenisedAlkane = "testMisTokenisedAlkane" # A test of OPSIN.
+findSubstituableAtoms = "findSubstituableAtoms" # A method of OPSIN.
+findnAtomsForSubstitution = "findnAtomsForSubstitution" # A method of OPSIN.
+groupPrecededByElementThatBlocksPrefixReplacementInterpetation = "groupPrecededByElementThatBlocksPrefixReplacementInterpetation" # A method of OPSIN.

@@ -230,6 +230,8 @@ table_enum! {
     Fischer {
         Right = "r",
         Left = "l",
+        /// Either side, as after `DL-`. No table has it.
+        Unknown = "?",
     }
 }
 

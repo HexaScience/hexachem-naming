@@ -202,8 +202,8 @@ fn a_family_has_a_smallest_and_a_largest_member() {
     };
     assert!(is_refused(rings(3)));
     // The rings of a long acene are all open in the middle of its text.
-    rings(99).clean().unwrap();
-    assert!(is_not_covered(rings(101)));
+    rings(98).clean().unwrap();
+    assert!(is_refused(rings(100)));
     let alone = Node::new(Part::HydrocarbonRings(HydrocarbonRings::Acene), "acen");
     assert!(is_refused(root([alone])));
 }

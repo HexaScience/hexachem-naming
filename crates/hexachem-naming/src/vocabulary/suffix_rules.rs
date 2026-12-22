@@ -41,8 +41,8 @@ pub(crate) enum SuffixStep {
     HydroxyToCations,
     /// Removes an oxygen that binds with this order. `removeTerminalOxygen`
     RemoveOxygen(BondOrder),
-    /// Moves the acid hydrogen to this element. `None` when the letters of
-    /// [`crate::tree::part::Part::AcidSymbols`] say which one. `setAcidicElement`
+    /// Moves the acid hydrogen to this element. `None` when the letters of the suffix say to which
+    /// ones, as in `ic s,s-acid`. `setAcidicElement`
     AcidicElement(Option<Element>),
 }
 

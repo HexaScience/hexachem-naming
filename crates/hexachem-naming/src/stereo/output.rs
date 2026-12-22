@@ -1,8 +1,8 @@
 //! The configurations of the workshop, as those of a [`crate::Molecule`].
 
 use super::survey::describe;
-use super::turns::with_lone_pair;
 use crate::fragment::atoms::{AtomId, DoubleBondSides, Place, WorkBond};
+use crate::fragment::turns::with_lone_pair;
 use crate::fragment::workshop::Workshop;
 use crate::molecule::{AtomIndex, Centre, DoubleBond, Neighbour};
 use crate::reading::Refusal;

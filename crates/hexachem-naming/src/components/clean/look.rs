@@ -90,11 +90,7 @@ pub(super) fn suffix(tree: &Tree, node: NodeId) -> Option<&Suffix> {
 }
 
 pub(super) fn suffix_mut(tree: &mut Tree, node: NodeId) -> Option<&mut Suffix> {
-    if let Part::Suffix(suffix) = &mut tree.node_mut(node).part {
-        Some(suffix)
-    } else {
-        None
-    }
+    tree.node_mut(node).part.suffix_mut()
 }
 
 /// The number of a multiplier.
