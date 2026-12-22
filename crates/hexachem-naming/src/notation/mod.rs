@@ -9,10 +9,12 @@
 //! - `-`, `=` or `#` at the start is an open end on the first atom, and at the end one on the last
 //!   atom outside of branches.
 
+mod apply;
 mod atom_text;
 mod centres;
 mod double_bonds;
 pub(crate) mod draw;
+mod heteroatoms;
 mod hydrogens;
 pub(crate) mod labels;
 #[cfg(test)]
