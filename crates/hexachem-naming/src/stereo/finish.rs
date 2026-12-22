@@ -139,7 +139,10 @@ impl Placing<'_> {
             StereoTerm::DoubleBond(symbol) => {
                 self.sides(term, position, Sides::Symbol(symbol), budget)?;
             }
-            StereoTerm::OpenDoubleBond => self.sides(term, position, Sides::Open, budget)?,
+            StereoTerm::OpenDoubleBond => {
+                self.sides(term, position, Sides::Open, budget)?;
+                self.leave_out(term);
+            }
             StereoTerm::CisTrans(word) => self.cis_or_trans(term, position, word, budget)?,
             StereoTerm::Face(side) => self.face(term, position, side, budget)?,
             StereoTerm::Handed(handed) => self.handed(term, handed, budget)?,
@@ -392,9 +395,7 @@ impl Placing<'_> {
             let shop = &mut self.draft.workshop;
             if self.survey.set_face(shop, (fragment, position), face)? {
                 if side == FaceSide::Xi {
-                    // The name says that nobody knows, and a structure alone cannot show it.
-                    let term = written(self.draft, term);
-                    self.draft.doubts.push(Doubt::StereoLeftOut(term));
+                    self.leave_out(term);
                 }
                 return Ok(());
             }
@@ -445,6 +446,13 @@ impl Placing<'_> {
         Ok(())
     }
 
+    /// Notes a term that the structure cannot show. After `xi` or `EZ` it looks like the one of a
+    /// name that says nothing.
+    fn leave_out(&mut self, term: NodeId) {
+        let term = written(self.draft, term);
+        self.draft.doubts.push(Doubt::StereoLeftOut(term));
+    }
+
     /// A direction of rotation says nothing about the structure. `(+/-)` was read as `rac`, which
     /// stands in front of it then, so nothing is left out.
     fn leave_rotation_out(&mut self, term: NodeId) {
@@ -454,8 +462,7 @@ impl Placing<'_> {
                 && tree.node(before).text == tree.node(term).text
         });
         if !is_racemic {
-            let term = written(self.draft, term);
-            self.draft.doubts.push(Doubt::StereoLeftOut(term));
+            self.leave_out(term);
         }
     }
 }
