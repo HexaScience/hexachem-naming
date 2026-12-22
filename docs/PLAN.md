@@ -47,6 +47,16 @@ The order of the steps is part of the rules in these places. Copy it, and say so
 4. The order of tokens in step 2 of the table above, and the stable sort in step 4.
 5. The order of atoms, open ends and substitutable positions in a fragment. "The first atom that can bind" is a rule. Use lists, never a hash map that somebody walks through.
 
+### What the shared types leave to the others
+
+Package A is written, and its types are in `tree/`, `fragment/`, `draft` and `locant`. The module of each type is part of its path, for example `crate::tree::part::Part`: a list of all types in `mod.rs` would give a warning for each one that has no user yet.
+
+- A `Part` holds only what the tables say. The letters of a text that a later step reads, such as `(2R,3S)`, are in `Node.text`, and the steps of `components` replace the `Written` parts by what they mean. A `Part` has no place for the position that some tokens bring with them: package B gives it beside the `Part`, and D writes it to `Node.locants`.
+- The next group is searched across words, and the one before it only inside its word rule. OPSIN does the same.
+- `Workshop` never labels an atom, places a double bond or writes a hydrogen by itself. These rules are about names, and belong to E, G and L.
+- The right-handed and left-handed terms of an axis, such as `(M)` and `(Ra)`, have a `Part`. `Molecule` cannot hold them, and OPSIN leaves them out of its InChI. Package M has to refuse them or give a doubt.
+- Not taken along, because the answer has no place for them: polymers, homology groups, bonds with an unclear end, and OPSIN's own numbers for atoms in its output.
+
 ## The kernel
 
 "Kernel" means the questions about atoms and bonds that are not about names. OPSIN carries its own, and it is small: about 3,000 lines. We need nothing more.
@@ -106,8 +116,8 @@ It is in the code already, and it is small: `NameReader::new`, `NameReader::read
 - `Reading::Certain`, `Reading::Doubtful` with its doubts, `Reading::Refused` with its reason. There is no function that gives a structure and hides a doubt.
 - Doubts are the two warnings of OPSIN: the name is ambiguous, or a stereo term was left out.
 - `Limits`: 2,048 bytes, 10,000,000 units of work, 4,096 atoms. One budget serves all trees of a name.
-- The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. Package A gives the walk, and package N tests it with a thread of 1 MB.
-- `Molecule` has no free valences yet. Package A adds them for `Radicals::Accept`, which OPSIN's tests need.
+- The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. The walk of `tree` does that, and package N tests it with a thread of 1 MB.
+- `Molecule::free_valences` lists the open ends that `Radicals::Accept` lets through. OPSIN's tests need them.
 - Before version 1.0 the interface may change with a new minor version.
 
 ## Licence
