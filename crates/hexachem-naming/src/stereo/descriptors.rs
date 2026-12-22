@@ -1,10 +1,10 @@
 //! `R` and `S` at an atom, `E` and `Z` at a double bond.
 
 use super::survey::{Survey, describe};
-use super::turns::with_lone_pair;
 use crate::budget::Budget;
 use crate::fragment::atoms::{AtomId, BondId, Configuration, DoubleBondSides, Place, WorkAtom};
 use crate::fragment::fragments::FragmentId;
+use crate::fragment::turns::with_lone_pair;
 use crate::fragment::workshop::Workshop;
 use crate::locant::Locant;
 use crate::molecule::{BondOrder, Element, Side, StereoGroup, Turn};
