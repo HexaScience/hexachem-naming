@@ -76,6 +76,10 @@ impl Workshop {
         for number in numbers {
             self.add_locant(new, number);
         }
+        // What the name says about the hydrogens of a ring atom stays true for its place.
+        let marks = self.atom(old).marks.iter().copied();
+        let marks: Vec<_> = marks.filter(|mark| mark.is_about_hydrogens()).collect();
+        self.atom_mut(new).marks.extend(marks);
         self.rename_in_configurations(old, new);
         for bond in self.atom(old).bonds.clone() {
             let data = *self.bond(bond);

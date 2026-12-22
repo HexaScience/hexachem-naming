@@ -100,6 +100,9 @@ These names are read in another way, or get a doubt, where OPSIN says nothing:
 - `lambda` gives carbon at most 4 bonds and nitrogen at most 5. OPSIN draws any number.
 - `peroxy` with a group on a sugar is the group -O-O-R, as elsewhere. OPSIN fails.
 - Xanthone and its relatives need no hydrogen at 10, because the oxygen is there.
+- The usual place of a left out hydrogen on nitrogen, as in `4-quinolone`, is only for a name that writes no hydrogen. When a written one is not enough, as in `5-oxo-6H-pyrrolo[3,4-b]pyrazine` and `4H-pyridin-4-one`, the name gets a doubt, and the structure shown keeps the aromatic ring whole: the other hydrogen is at 7.
+- More hydrogens than `hydro` counts give a doubt, as in `3,3-dimethyldihydrofuran`, which would have four. Not counted are: a `hydro` at an atom that two groups have filled, the one hydrogen that a ring with an odd number of atoms needs, as in `3,4-dihydrochromene`, one beside an oxo group, and the one at the free valence of `trihydrofuran-2-yl`. OPSIN adds the hydrogens without a word.
+- The position in front of a group that binds at several atoms, as the 1 of `1-phthaloyl`, is a place on the next group and is never dropped.
 - A doubt about the structure ends the search for other words, unless the open charge or free valence is what is in doubt. OPSIN has no doubts, so it has no such rule.
 - With `Radicals::Accept`, open ends are allowed only when the whole name is one piece. OPSIN returns a bare radical beside a second compound.
 

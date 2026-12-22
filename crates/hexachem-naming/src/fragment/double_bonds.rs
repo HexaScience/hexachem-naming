@@ -46,14 +46,19 @@ impl Workshop {
         let mut choices = Choices::default();
         for atom in &atoms {
             let was_pending = self.is_pending(*atom);
+            if was_pending {
+                self.atom_mut(*atom).marks.push(AtomMark::Conjugated);
+            }
             self.settle_conjugation(*atom, BondsCounted::All)?;
             if was_pending && self.has_second_group(*atom) {
                 choices.crowded.push(*atom);
             }
         }
+        let mut alone = Vec::new();
         for atom in &atoms {
             if self.is_pending(*atom) && self.partners(*atom).is_empty() {
                 self.atom_mut(*atom).conjugation = Conjugation::None;
+                alone.push(*atom);
                 if self.is_left_alone(*atom) {
                     choices.hydrogens.push(*atom);
                 }
@@ -63,6 +68,9 @@ impl Workshop {
             || choices.hydrogens.len() == 1 && self.is_spread_with_hydrogen(&atoms)
         {
             choices.hydrogens.clear();
+        }
+        if choices.hydrogens.is_empty() {
+            choices.hydrogens = self.more_than_written(&atoms, alone);
         }
         for system in self.systems(fragment, atoms, budget)? {
             self.place_in_system(fragment, &system, &mut choices, budget)?;
@@ -199,7 +207,14 @@ impl Workshop {
                         odd = self.best_that_leaves_pairs(&part, budget)?;
                     }
                     choices.hydrogens.extend(odd);
-                } else if !self.is_azole(atoms) {
+                } else if self.is_azole(atoms) {
+                    // Its hydrogen can only be on nitrogen.
+                } else if self.has_written_hydrogen(atoms) {
+                    // `5-oxo-6H-pyrrolo[3,4-b]pyrazine`: a name that writes one hydrogen would
+                    // write the other one too, so no custom decides.
+                    odd = self.best_beside_aromatic_rings(&part, budget)?.or(odd);
+                    choices.hydrogens.extend(odd);
+                } else {
                     choices.by_custom.extend(odd);
                 }
             }
@@ -304,7 +319,7 @@ impl Workshop {
 
     /// Whether an atom of a ring has a double bond to an atom beside the ring, or the free valence for
     /// one.
-    fn has_double_bond_outwards(&self, id: AtomId) -> bool {
+    pub(super) fn has_double_bond_outwards(&self, id: AtomId) -> bool {
         let atom = self.atom(id);
         let mut bonds = atom.bonds().iter().map(|bond| self.bond(*bond));
         let is_outside = |other: &WorkAtom| !other.in_ring || other.fragment() != atom.fragment();

@@ -46,6 +46,14 @@ impl Draft {
                     let known = &mut self.workshop.fragment_mut(fragment).indicated_hydrogens;
                     known.push(atom);
                 }
+                // Also the one of `quinolin-4(4H)-one`.
+                if matches!(
+                    self.tree.part(*node),
+                    Part::IndicatedHydrogen | Part::AddedHydrogen
+                ) {
+                    let marks = &mut self.workshop.atom_mut(atom).marks;
+                    marks.push(AtomMark::IndicatedInName);
+                }
                 self.tree.detach(*node);
             }
         }

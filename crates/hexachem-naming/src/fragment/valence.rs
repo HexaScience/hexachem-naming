@@ -201,7 +201,9 @@ impl Workshop {
             BondsCounted::InFragment => self.bond_sum_inside(id),
         };
         if i32::from(limit) + i32::from(atom.protons) - used < 1 {
-            self.atom_mut(id).conjugation = Conjugation::None;
+            let atom = self.atom_mut(id);
+            atom.conjugation = Conjugation::None;
+            atom.marks.push(AtomMark::Conjugated);
         }
         Ok(())
     }
