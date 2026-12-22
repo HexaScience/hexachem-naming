@@ -96,7 +96,7 @@ impl Draft {
         if is_metal || becomes_oxo || is_nitrogen && used == 4 && is_exact {
             self.workshop.atom_mut(oxido).neutralise();
             self.workshop.bond_mut(bond).order = BondOrder::Double;
-        } else if used == 3 && self.is_amide_ion(other) {
+        } else if is_nitrogen && used == 3 && self.is_amide_ion(other) {
             self.workshop.atom_mut(other).conjugation = Conjugation::None;
         } else if is_nitrogen && (used == 3 && is_pending || used == 4) {
             // `N-oxidopyridine`
