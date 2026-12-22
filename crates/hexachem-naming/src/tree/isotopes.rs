@@ -31,7 +31,7 @@ impl Isotopes {
             (None, IsotopeSystem::Boughton) => return Err(unknown()),
             // `1-14C` and `14C`: the term stands in brackets in front of the group.
             (Some((positions, isotope)), IsotopeSystem::Iupac) => (Some(positions), isotope),
-            (None, IsotopeSystem::Iupac) => (None, text),
+            (None, IsotopeSystem::Iupac) => split_heavy_carbon(text).unwrap_or((None, text)),
         };
         let nuclide = isotope.trim_end_matches(|last: char| last.is_ascii_digit());
         let count = isotope
@@ -68,6 +68,23 @@ impl Isotopes {
             locants,
         })
     }
+}
+
+/// `113C` for `1-13C`, as some programs write it. Carbon has no nuclide above 22, so the two last
+/// digits are the mass.
+fn split_heavy_carbon(text: &str) -> Option<(Option<&str>, &str)> {
+    let end = text.find('C')?;
+    let digits = text.get(..end)?;
+    let is_count = text
+        .get(end + 1..)?
+        .bytes()
+        .all(|sign| sign.is_ascii_digit());
+    let is_long = digits.len() > 2 && digits.bytes().all(|sign| sign.is_ascii_digit());
+    let split = end.checked_sub(2)?;
+    let (position, isotope) = text.split_at_checked(split)?;
+    let is_carbon =
+        isotope.starts_with("11") || isotope.starts_with("13") || isotope.starts_with("14");
+    (is_long && is_count && is_carbon).then_some((Some(position), isotope))
 }
 
 /// A label with `1A` corrected to `1a`. `OpsinTools.fixLocantCapitalisation`
@@ -124,6 +141,9 @@ mod tests {
             ("alpha,alpha,alpha-2H3", ("H", 2, 3, "alpha,alpha,alpha")),
             ("131I", ("I", 131, 1, "")),
             ("4a-36Cl", ("Cl", 36, 1, "4a")),
+            // Without its hyphen.
+            ("113C", ("C", 13, 1, "1")),
+            ("1214C", ("C", 14, 1, "12")),
         ];
         for (text, (symbol, mass, count, locants)) in cases {
             let expected = (symbol, mass, count, locants.to_owned());

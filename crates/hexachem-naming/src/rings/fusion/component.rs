@@ -177,6 +177,28 @@ impl Component {
         budget: &mut Budget,
     ) -> Result<FreeRow, Refusal> {
         let size = self.outline.len();
+        let mut rows = self
+            .free_rows(shop, joints, bonds, from, budget)?
+            .into_iter();
+        let Some(atoms) = rows.next().filter(|_| bonds < size) else {
+            return Err(broken(
+                "no free bond is left for a fusion without positions",
+            ));
+        };
+        let is_assumed = rows.next().is_some() && !self.is_uniform(shop, joints);
+        Ok(FreeRow { atoms, is_assumed })
+    }
+
+    /// Every row of free carbon atoms, in the order in which they are taken.
+    fn free_rows(
+        &self,
+        shop: &Workshop,
+        joints: &Joints,
+        bonds: usize,
+        from: SearchFrom,
+        budget: &mut Budget,
+    ) -> Result<Vec<Vec<AtomId>>, Refusal> {
+        let size = self.outline.len();
         budget.spend(units(size * (bonds + 1)))?;
         let row = |start: usize| -> Vec<AtomId> {
             let atoms = self.outline.iter().cycle().skip(start).take(bonds + 1);
@@ -198,14 +220,24 @@ impl Component {
             starts.reverse();
             starts.extend(around.into_iter().rev());
         }
-        let mut rows = starts.into_iter().map(row).filter(is_free);
-        let Some(atoms) = rows.next().filter(|_| bonds < size) else {
-            return Err(broken(
-                "no free bond is left for a fusion without positions",
-            ));
-        };
-        let is_assumed = rows.next().is_some() && !self.is_uniform(shop, joints);
-        Ok(FreeRow { atoms, is_assumed })
+        Ok(starts.into_iter().map(row).filter(is_free).collect())
+    }
+
+    /// Whether two equal rings can be fused to this one in one way only, each at a bond of its own:
+    /// `dibenzofuran` has the bonds b and d.
+    pub(super) fn has_one_place_for_two(
+        &self,
+        shop: &Workshop,
+        joints: &Joints,
+        budget: &mut Budget,
+    ) -> Result<bool, Refusal> {
+        let rows = self.free_rows(shop, joints, 1, SearchFrom::Start, budget)?;
+        budget.spend(units(rows.len() * rows.len()))?;
+        let pairs = rows.iter().enumerate().flat_map(|(place, one)| {
+            let others = rows.iter().skip(place + 1);
+            others.filter(|other| one.iter().all(|atom| !other.contains(atom)))
+        });
+        Ok(pairs.count() == 1)
     }
 
     /// Whether every atom is like the others, so that a position says nothing.

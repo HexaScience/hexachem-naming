@@ -262,6 +262,11 @@ fn a_name_without_positions_is_an_assumption() {
     // Every bond of benzene is the same, and imidazole has one between carbon atoms.
     let (_, _, system) = build(&[(1, "n1cncc1", "")], 1, BENZENE).unwrap();
     assert_eq!(system.positions, Positions::Known);
+    // Two rings on furan leave no choice, and two on naphthalene do.
+    let (_, _, system) = build(&[(2, BENZENE, "")], 1, FURAN).unwrap();
+    assert_eq!(system.positions, Positions::Known);
+    let (_, _, system) = build(&[(2, FURAN, "")], 1, BENZENE).unwrap();
+    assert_eq!(system.positions, Positions::Assumed);
 }
 
 #[test]
