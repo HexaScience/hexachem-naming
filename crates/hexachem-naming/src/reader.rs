@@ -1,0 +1,73 @@
+//! Puts the stages in order and chooses between the interpretations of a name.
+
+use crate::budget::Budget;
+use crate::draft::Draft;
+use crate::molecule::Molecule;
+use crate::options::Options;
+use crate::reading::{LoadError, Reading, Refusal};
+use crate::vocabulary::Vocabulary;
+use crate::{assembly, components, stereo, text, words};
+
+/// Reads names. Build it once and keep it: loading the tables is the slow part.
+///
+/// Several threads may use the same reader at the same time.
+#[derive(Debug)]
+pub struct NameReader {
+    vocabulary: Vocabulary,
+}
+
+impl NameReader {
+    /// Loads the tables of the crate.
+    ///
+    /// # Errors
+    ///
+    /// When a table inside the crate is wrong, which a test of this crate rules out.
+    pub fn new() -> Result<Self, LoadError> {
+        Ok(Self {
+            vocabulary: Vocabulary::load()?,
+        })
+    }
+
+    /// Reads one name.
+    #[must_use]
+    pub fn read(&self, name: &str, options: &Options) -> Reading {
+        self.best(name, options).unwrap_or_else(Reading::Refused)
+    }
+
+    /// The first interpretation without a doubt. Without one, the first that gives a structure,
+    /// and without any, the reason that the first one failed.
+    fn best(&self, name: &str, options: &Options) -> Result<Reading, Refusal> {
+        let text = text::prepare(name, &options.limits)?;
+        let mut budget = Budget::new(&options.limits);
+        let mut doubtful = None;
+        let mut reason = None;
+        for tree in words::interpretations(text, &self.vocabulary, &mut budget)? {
+            let mut draft = Draft::new(tree);
+            match self.build(&mut draft, &mut budget) {
+                Ok(molecule) if draft.doubts.is_empty() => return Ok(Reading::Certain(molecule)),
+                Ok(molecule) => {
+                    doubtful.get_or_insert(Reading::Doubtful {
+                        molecule,
+                        doubts: draft.doubts,
+                    });
+                }
+                // Another interpretation would spend from the same empty budget.
+                Err(refusal @ Refusal::LimitReached(_)) => return Err(refusal),
+                Err(refusal) => {
+                    reason.get_or_insert(refusal);
+                }
+            }
+        }
+        doubtful.ok_or_else(|| {
+            reason.unwrap_or_else(|| Refusal::Unknown {
+                rest: text.to_owned(),
+            })
+        })
+    }
+
+    fn build(&self, draft: &mut Draft, budget: &mut Budget) -> Result<Molecule, Refusal> {
+        components::resolve(draft, &self.vocabulary, budget)?;
+        assembly::join(draft, &self.vocabulary, budget)?;
+        stereo::finish(draft, budget)
+    }
+}

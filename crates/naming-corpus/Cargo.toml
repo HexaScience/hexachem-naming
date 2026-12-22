@@ -1,0 +1,19 @@
+[package]
+name = "naming-corpus"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Development tool: compares the structures of hexachem-naming with the corpus of OPSIN."
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+hexachem-naming = { path = "../hexachem-naming" }
+# The IUPAC InChI library, compiled from C. OPSIN's own tests compare structures through it too.
+# Exact version: an upgrade may change the texts.
+inchi = { version = "=0.1.4", default-features = false }
+thiserror.workspace = true

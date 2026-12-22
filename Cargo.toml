@@ -1,0 +1,167 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.97"
+license = "MPL-2.0"
+repository = "https://github.com/HexaScience/hexachem-naming"
+
+# Libraries that more than one manifest names, so that a version changes in one place.
+[workspace.dependencies]
+thiserror = "2.0.21"
+
+# Lints for every crate. `.cargo/config.toml` turns every warning into an error. No lint waits for
+# a clean-up here: a new one is either on or explained under "Permanent exceptions".
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+non_ascii_idents = "forbid" # Look-alike letters in names. Text and comments may use any letter.
+macro_use_extern_crate = "warn" # Import macros by path, like everything else.
+missing_debug_implementations = "warn" # Every public type can be printed in a log or a test.
+missing_docs = "warn" # The documentation is what people and assistants read first.
+unused_extern_crates = "warn" # Dead line.
+unused_import_braces = "warn" # Dead braces.
+unused_lifetimes = "warn" # Dead lifetime.
+unused_macro_rules = "warn" # Dead macro arm.
+ambiguous_negative_literals = "warn" # -1.0_f64.abs() is -1.0, not 1.0.
+elided_lifetimes_in_paths = "warn" # Shows that a type borrows.
+explicit_outlives_requirements = "warn" # Bound that the compiler already knows.
+impl_trait_redundant_captures = "warn" # use<..> that changes nothing in edition 2024.
+redundant_imports = "warn" # Import of a name already in scope.
+redundant_lifetimes = "warn" # Two names for one lifetime.
+trivial_numeric_casts = "warn" # `x as f64` when x is an f64.
+unit_bindings = "warn" # A variable that holds nothing.
+unnameable_types = "warn" # A public type that no other crate can name.
+unreachable_pub = "warn" # `pub` that means `pub(crate)`.
+unused_qualifications = "warn" # A long path for a name already imported.
+
+[workspace.lints.rustdoc]
+all = { level = "deny", priority = -1 } # A broken link or example is an error.
+
+[workspace.lints.cargo]
+unused_dependencies = "warn" # A library that no code of the crate uses. Not seen: one for tests only.
+unused_workspace_dependencies = "warn" # A version that no crate takes.
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 } # The whole group, as Clippy does on itself.
+
+# Permanent exceptions. Adding one takes a decision.
+struct_field_names = "allow" # `max_atoms` and `max_work` are the right names in `Limits`.
+
+# No crash in the user's hands
+exit = "warn" # A library never ends the program of its caller.
+panic = "warn" # Return an error instead.
+todo = "warn" # Unfinished code.
+unimplemented = "warn" # Unfinished code.
+unwrap_used = "warn" # Return an error, or expect() with a proof.
+expect_used = "warn" # Each one states why it cannot fail.
+string_slice = "warn" # &text[..2] panics in the middle of "é".
+unreachable = "warn" # Make the state impossible with a type.
+indexing_slicing = "warn" # x[i] panics.
+
+# No error lost, no case forgotten
+unused_result_ok = "warn" # `.ok();` hides an error.
+rest_pat_in_fully_bound_structs = "warn" # A new field would go unnoticed.
+let_underscore_must_use = "warn" # `let _ =` hides an error.
+map_err_ignore = "warn" # Keep the cause of the error.
+wildcard_enum_match_arm = "warn" # `_` hides a new variant.
+
+# Every exception says why, and goes away when it is no longer needed
+allow_attributes = "warn" # #[expect] complains when it is obsolete.
+allow_attributes_without_reason = "warn"
+
+# Nothing left behind
+cfg_not_test = "warn" # Code that tests cannot see.
+dbg_macro = "warn" # Debug output.
+print_stderr = "warn" # A library returns what it has to say.
+print_stdout = "warn" # A library returns what it has to say.
+
+# Memory and speed
+large_include_file = "warn" # An embedded file over 1 MB grows the program.
+large_stack_frames = "warn" # A frame over 512 kB can overflow the stack.
+mem_forget = "forbid" # Leaks memory.
+mutex_atomic = "warn" # An atomic is smaller and never blocks.
+rc_buffer = "warn" # Rc<[T]> instead of Rc<Vec<T>>.
+rc_mutex = "warn" # A lock around data that one thread owns.
+clear_with_drain = "warn" # clear() is faster.
+collection_is_never_read = "warn" # A list that is filled and never used.
+iter_with_drain = "warn" # into_iter() is faster.
+mutex_integer = "warn" # Same reason as mutex_atomic.
+needless_pass_by_ref_mut = "warn" # &mut that nothing changes.
+or_fun_call = "warn" # A default computed when it is not needed.
+redundant_clone = "warn" # A copy for nothing.
+set_contains_or_insert = "warn" # Two searches instead of one.
+significant_drop_in_scrutinee = "warn" # A lock held during a whole match can block.
+unnecessary_struct_initialization = "warn" # A copy for nothing.
+
+# The same result on every machine and at every run
+lossy_float_literal = "warn" # A constant that is not the number written.
+float_cmp_const = "warn" # Same reason as float_cmp.
+host_endian_bytes = "warn" # Files have a fixed byte order.
+iter_over_hash_type = "warn" # The order of a HashMap changes at every run.
+
+# Clear code
+excessive_nesting = "warn" # 0 at 8 levels.
+infinite_loop = "warn" # A loop that never ends returns `!`.
+as_underscore = "warn" # `as _` hides the target type.
+assertions_on_result_states = "warn" # The failed test then shows the error.
+branches_sharing_code = "warn" # The same lines copied in two branches.
+clone_on_ref_ptr = "warn" # Arc::clone(&x) shows that no data is copied.
+create_dir = "warn" # create_dir_all does not fail when the parent is missing.
+debug_assert_with_mut_call = "warn" # Release builds would skip the change.
+empty_drop = "warn" # Dead code.
+empty_enum_variants_with_brackets = "warn" # Dead brackets.
+empty_structs_with_brackets = "warn" # Dead brackets.
+equatable_if_let = "warn" # `==` instead of a pattern.
+fn_to_numeric_cast_any = "warn" # Almost always a forgotten call.
+literal_string_with_formatting_args = "warn" # The user would read "{name}".
+needless_raw_strings = "warn" # Dead r"".
+non_zero_suggestions = "warn" # Keeps the proof that a number is not 0.
+path_buf_push_overwrite = "warn" # push("/x") replaces the whole path.
+pathbuf_init_then_push = "warn" # join() in one expression.
+precedence_bits = "warn" # Parentheses around mixed bit operations.
+redundant_type_annotations = "warn" # A type written twice.
+str_to_string = "warn" # to_owned() for a copy, to_string() to format.
+string_lit_as_bytes = "warn" # b"..." instead of a conversion.
+string_lit_chars_any = "warn" # matches! instead of a search in a string.
+suspicious_xor_used_as_pow = "warn" # 2 ^ 8 is 10, not 256.
+trait_duplication_in_bounds = "warn" # A bound written twice.
+unnecessary_self_imports = "warn" # use std::fmt instead of use std::fmt::{self}.
+unused_peekable = "warn" # peekable() without peek().
+unused_rounding = "warn" # round() on a whole number.
+unused_trait_names = "warn" # `use Trait as _` when only its methods serve.
+use_self = "warn" # Self instead of the type name, so a rename is safe.
+useless_let_if_seq = "warn" # let x = if .. instead of a mutable variable.
+
+# Files: a folder has a mod.rs, and that mod.rs is only a table of contents
+definition_in_module_root = "warn"
+self_named_module_files = "warn"
+
+# Manifests
+negative_feature_names = "warn" # Features only add.
+redundant_feature_names = "warn" # pdf, not use-pdf.
+wildcard_dependencies = "warn" # A version is always written.
+
+# Left out on purpose:
+# - the groups restriction and nursery: Clippy advises against turning on either as a whole.
+# - get_unwrap: asks for x[i], which indexing_slicing refuses; unwrap_used covers it.
+# - verbose_file_reads: asks for fs::read, which has no size limit.
+# - imprecise_flops, suboptimal_flops: results may change with the system or get slower.
+# - missing_const_for_fn: Clippy warns that its advice can be wrong on stable Rust.
+# - redundant_pub_crate: asks for the opposite of unreachable_pub.
+# - multiple_inherent_impl: would forbid splitting a type over several files.
+# - cognitive_complexity: Clippy says that it misleads; excessive_nesting replaces it.
+# - multiple_crate_versions: cargo-deny does it.
+
+# Keep the file and the line in a backtrace, and nothing else.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# The C library of naming-corpus is only used by tests and tools.
+[profile.dev.package.inchi-sys]
+opt-level = 2
