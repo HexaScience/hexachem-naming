@@ -108,7 +108,7 @@ Where we differ from OPSIN on purpose:
 - `r-1,t-2,c-4-`: the term stays, and its positions follow as `Locants`;
 - `alpha` and `beta` in front of a sugar are `Locants`. With a number, as in `3beta`, or in a bracket they are a `StereoTerm::Face`.
 
-The rings of `cyclo`, von Baeyer and spiro names are texts on the tree here. `rings/` has the same three steps on fragments, from before this package. Only one of the two is needed: whoever joins the steps takes the texts, or removes the three steps from `steps.rs`.
+The rings of `cyclo`, von Baeyer and spiro names are texts on the tree here, and the steps after it use these. `rings/` has the same three steps on fragments, from before this package, and nothing calls them.
 
 The test `components/clean/corpus.rs` cleans every tree of the 1,466 names. Each name keeps at least one. It does not say that the one that is left is right.
 
@@ -122,6 +122,18 @@ Where we differ from OPSIN on purpose:
 - An element that Hantzsch-Widman names do not know is refused in a chain of two elements in turn. OPSIN fails there with an error of its own.
 - `3a-N`, primes behind a capital letter and superscripts with other elements than nitrogen have one normal form.
 
+### What package G gives to the others
+
+`components::resolve(draft, vocabulary, budget)` is the whole stage: it cleans the tree and then takes the steps of `components/steps.rs`, in the order of `ComponentProcessor.processParse`. `components/place` has the positions, multipliers and brackets, and `components/ring_systems` finds the parts of a name that are one ring system. `components/samples.rs` reads a name up to this stage in a test, and draws the tree in one line.
+
+`FragmentTools` and `AmbiguityChecker` are in `fragment/` and not in `components/place`, because `suffixes`, `replacement` and `assembly` ask the same questions.
+
+Where we differ from OPSIN on purpose:
+
+- Refused: a row of three or more rings without positions, a polymer unit with four or more open ends, and positions in front of a group that the tables do not allow there. OPSIN chooses atoms, or passes over the positions.
+- A fusion or a Hantzsch-Widman name without the positions of its heteroatoms is unclear when more than one place is possible, as in `thienopyridine`. OPSIN says nothing for the fusion.
+- `naphtho[...:4,5-b'c']` may have a prime behind each letter.
+
 ### What the core of package J leaves to others
 
 The core is written in `rings/`, before package E, because it needs only fragments: fused systems and their numbers, benzo rings, Hantzsch-Widman rings, von Baeyer and spiro descriptors, rings that share an atom, bridges, rows of equal rings, phanes, and the texts of hydrocarbon families. Each function takes fragments that are already drawn, and the pieces of the name as text or as positions.
@@ -132,15 +144,7 @@ Three answers need a decision of the caller:
 - `Positions::Assumed`: the name left out where the rings or the heteroatoms are, and more than one place is possible. `benzofuran` is such a case and is clear by convention, `thienopyridine` is not.
 - the unclear labels of a phane, such as `12` for both an atom of the large ring and an atom in the ring at 1. The name is ambiguous when it uses one of them.
 
-Still open in package J, because it needs clean trees (F), the order of the steps (G) or the tables (B):
-
-- which groups of a name form one ring system, and the removal of their brackets, numbers and multipliers from the tree;
-- what the parts beside a ring say about its double bonds: the `ene` after a cycloalkane or a partly saturated Hantzsch-Widman ring in a fusion name, the added hydrogens in `spiro[isoquinoline-2(1H),2'-...]`, and the delta convention;
-- when the numbers in front of `benzo` are for something else, as in `4-benzofuran-2-yl`;
-- the look at the suffix for names such as `thiol` and `seleninic` (`NameRule`), and the charge of `dithiazolium`;
-- the choice of an atom when the name gives no position in a spiro name, a bridge or a row of rings;
-- features of a component that must be used before it is copied, and the check that no component of a ring is left alone;
-- the skeleton of a phane from its multiplier, and the bridges that are written as an alkane, such as `methano`.
+The part that walks through the tree is in `components/ring_systems`, by package G. Two things are open: the skeleton of a phane from its multiplier, which `components/pending.rs` refuses, and `rings/`'s own steps for `cyclo`, von Baeyer and spiro descriptors, which nothing calls because package F writes these rings as texts.
 
 Where we differ from OPSIN on purpose:
 

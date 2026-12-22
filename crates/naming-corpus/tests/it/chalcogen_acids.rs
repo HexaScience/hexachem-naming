@@ -6,7 +6,7 @@ use hexachem_naming::{BondOrder, Molecule, NameReader, Options, Reading};
 use naming_corpus::fixtures::{CHALCOGEN_ACIDS, lines};
 
 /// The right names so far. Raise it in the pull request that gives more.
-const RIGHT_ACIDS: usize = 0;
+const RIGHT_ACIDS: usize = 26;
 
 /// The atoms with one bond, such as `=O OH SH`, sorted.
 fn ends_of(molecule: &Molecule) -> String {

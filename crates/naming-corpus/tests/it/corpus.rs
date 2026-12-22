@@ -1,12 +1,12 @@
 //! What the library must do with the names of OPSIN's tests.
 
-use hexachem_naming::{NameReader, Options, Reading};
+use hexachem_naming::{NameReader, Options, Radicals, Reading};
 use naming_corpus::fixtures::{AMBIGUOUS, FAMILIES, Family, UNAMBIGUOUS, UNINTERPRETABLE, lines};
 use naming_corpus::report::{Outcome, Tally, read_family};
 
 /// The right structures so far. Raise it in the pull request that gives more. A lower number needs
 /// a reason, and so does every change of an expected number: see `make weakened-tests`.
-const RIGHT_STRUCTURES: usize = 0;
+const RIGHT_STRUCTURES: usize = 1_293;
 
 #[test]
 fn no_structure_is_wrong_and_none_is_lost() {
@@ -43,5 +43,26 @@ fn a_name_without_a_meaning_is_refused() {
     for name in lines(UNINTERPRETABLE) {
         let reading = reader.read(name, &Options::default());
         assert!(matches!(reading, Reading::Refused(_)), "{name}");
+    }
+}
+
+/// `AmbiguityDetectionTest` of OPSIN. A refusal is an answer too, but never a certain structure.
+#[test]
+fn an_unclear_name_is_never_certain() {
+    let reader = NameReader::new().unwrap();
+    for name in lines(AMBIGUOUS) {
+        let reading = reader.read(name, &options());
+        assert!(!matches!(reading, Reading::Certain(_)), "{name}");
+    }
+    for name in lines(UNAMBIGUOUS) {
+        let reading = reader.read(name, &options());
+        assert!(matches!(reading, Reading::Certain(_)), "{name}");
+    }
+}
+
+fn options() -> Options {
+    Options {
+        radicals: Radicals::Accept,
+        ..Options::default()
     }
 }
