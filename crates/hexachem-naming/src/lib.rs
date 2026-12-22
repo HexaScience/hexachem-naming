@@ -3,8 +3,8 @@
 //! The rules come from OPSIN, the name reader written in Java by Daniel Lowe and others (see
 //! `NOTICE`). This crate is written again in Rust from that source.
 //!
-//! **State: in development.** Every stage is written, and the interface can still change.
-//! `docs/PLAN.md` says what comes next.
+//! **State: in development.** Every stage is written, and the interface can still change before
+//! version 1.0. `docs/PLAN.md` says what is left out.
 //!
 //! A wrong structure is worse than a refusal, so a [`Reading`] has three outcomes and the caller
 //! has to look at them:
@@ -20,6 +20,18 @@
 //! }
 //! # Ok::<(), hexachem_naming::LoadError>(())
 //! ```
+//!
+//! # Use it in a program
+//!
+//! - Make one [`NameReader`] and keep it, for example in a [`std::sync::LazyLock`]. Loading the
+//!   tables takes about a tenth of a second, a name far less than a hundredth. Several threads can
+//!   use the same reader.
+//! - Show the doubts of [`Reading::Doubtful`] before anybody uses its structure, or refuse it.
+//! - A text from outside needs no other protection: [`Limits`] ends the reading of a hostile one,
+//!   and a stack of 1 MiB is enough. The reason of a refusal can repeat the text, so shorten it
+//!   before you show it.
+//! - [`Molecule::to_smiles`] gives the structure to a program that reads SMILES. It is an error
+//!   when SMILES cannot say everything, for example that a centre is racemic.
 //!
 //! The library reads no file, opens no connection, starts no thread and looks at no clock.
 
@@ -57,7 +69,7 @@ mod reader;
 
 pub use molecule::{
     Atom, AtomIndex, Bond, BondOrder, Centre, DoubleBond, Element, FreeValence, InvalidMolecule,
-    Molecule, Neighbour, Parts, Side, StereoGroup, Turn,
+    Molecule, Neighbour, NotInSmiles, Parts, Side, StereoGroup, Turn,
 };
 pub use options::{Limits, Options, Radicals};
 pub use reader::NameReader;

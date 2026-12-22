@@ -2,7 +2,7 @@
 
 Reads an English chemical name, such as `2-methylpropane`, and gives its structure. It is a Rust library made for [HexaChem](https://github.com/HexaScience), and it works offline.
 
-**State: in development.** All 1,466 names of the corpus give the right structure. [docs/PLAN.md](docs/PLAN.md) says how the engine will be written.
+**State: in development.** Every stage is written, and all 1,466 names of the corpus give the right structure. The interface can still change. [docs/PLAN.md](docs/PLAN.md) says how the engine works and what it leaves out.
 
 ## Where it comes from
 
@@ -17,7 +17,7 @@ use hexachem_naming::{NameReader, Options, Reading};
 
 let reader = NameReader::new()?;
 match reader.read("2-methylpropane", &Options::default()) {
-    Reading::Certain(molecule) => println!("{} atoms", molecule.atoms().len()),
+    Reading::Certain(molecule) => println!("{}", molecule.to_smiles()?), // CC(C)C
     Reading::Doubtful { doubts, .. } => println!("not sure: {doubts:?}"),
     Reading::Refused(reason) => println!("refused: {reason}"),
 }
@@ -25,12 +25,17 @@ match reader.read("2-methylpropane", &Options::default()) {
 
 A wrong structure is worse than a refusal, so an unclear name never gives a plain answer. The library does not panic, and the length, the work and the size of the structure have limits.
 
+Make one `NameReader` and keep it: loading the tables takes about 0.1 s, and half of the names are read in about 0.1 ms. Several threads can share it.
+
+A `Molecule` has atoms, bonds with alternating double bonds, charges, isotopes and configurations, but no coordinates. `to_smiles` writes all of it, or says what SMILES cannot hold, such as a racemic centre.
+
 ## Work on it
 
 ```sh
 git config --local core.hooksPath .githooks
 make check     # every check
 make corpus    # equal, refused and different structures over 1,466 names
+make measure   # time and work of loading, of the corpus and of hostile names
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) lists the tools to install and the steps.
