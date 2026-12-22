@@ -91,6 +91,19 @@ impl Element {
         self.number
     }
 
+    /// Whether it is fluorine or one of the elements below it.
+    pub(crate) const fn is_halogen(self) -> bool {
+        matches!(self.number, 9 | 17 | 35 | 53 | 85)
+    }
+
+    /// Whether it is a metal. The elements on the border from boron to tellurium are not.
+    pub(crate) const fn is_metal(self) -> bool {
+        !matches!(
+            self.number,
+            1 | 2 | 5..=10 | 14..=18 | 32..=36 | 52..=54 | 85 | 86 | 117 | 118
+        )
+    }
+
     /// The symbol, such as `Cl`.
     #[must_use]
     pub const fn symbol(self) -> &'static str {

@@ -65,6 +65,8 @@ mod sugars;
 mod assembly;
 mod stereo;
 
+mod salts;
+
 mod reader;
 
 pub use molecule::{

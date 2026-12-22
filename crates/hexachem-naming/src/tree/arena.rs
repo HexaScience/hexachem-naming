@@ -18,6 +18,17 @@ pub(crate) struct Tree {
     places: Vec<Place>,
     /// What a wrong number finds.
     nowhere: Place,
+    pub(crate) surroundings: Surroundings,
+}
+
+/// What stands around the text of a tree.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Surroundings {
+    /// The text is the whole name.
+    Alone,
+    /// The text is one part of a salt such as `dipotassium;sulfate`, and the others are read by
+    /// themselves. Words that need another compound beside them have one.
+    InSalt,
 }
 
 #[derive(Debug)]
@@ -98,6 +109,7 @@ impl Tree {
                 name,
             ))],
             nowhere: Place::detached(Node::added(Part::Hyphen)),
+            surroundings: Surroundings::Alone,
         }
     }
 

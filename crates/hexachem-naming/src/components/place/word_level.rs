@@ -4,9 +4,10 @@ use super::outer_positions::{are_for_word, unused};
 use super::parts::{children, group, is_locants, multiplier, positions, refused};
 use crate::budget::Budget;
 use crate::draft::Draft;
+use crate::molecule::Element;
 use crate::reading::Refusal;
-use crate::tree::arena::{NodeId, Tree};
-use crate::tree::groups::GroupKind;
+use crate::tree::arena::{NodeId, Surroundings, Tree};
+use crate::tree::groups::{GroupKind, GroupSubkind};
 use crate::tree::part::Part;
 use crate::tree::word_rules::WordRule;
 
@@ -36,7 +37,8 @@ pub(in crate::components) fn write_out(
     let at = positions_of_copies(draft, unit, count, rule, budget)?;
     let tree = &draft.tree;
     expect_nine(tree, times)?;
-    if words == 1 && !(count == 1 && is_before_element(tree, times)) {
+    let is_clear = count == 1 && is_before_element(tree, times) || counts_ions(draft, unit);
+    if words == 1 && !is_clear {
         let reason = "a multiplier starts the name, as in triphosgene, which may be another name";
         return Err(refused(reason));
     }
@@ -69,6 +71,43 @@ pub(in crate::components) fn write_out(
         draft.tree.prepend(unit, part)?;
     }
     Ok(())
+}
+
+/// Whether the multiplier in front of a part of a salt says how often that part is there, as in
+/// `dichloride`, `trisodium`, `dihydrate` and `bis(acetic acid)`. Any other word keeps its doubt:
+/// `triphosgene` is not three molecules of phosgene.
+fn counts_ions(draft: &Draft, unit: NodeId) -> bool {
+    let tree = &draft.tree;
+    if tree.surroundings == Surroundings::Alone {
+        return false;
+    }
+    if matches!(tree.part(unit), Part::Bracket(_)) {
+        return true;
+    }
+    let fragments = tree.groups(unit).filter_map(|group| draft.fragment(group));
+    let charge: i32 = fragments
+        .map(|fragment| draft.workshop.charge_of(fragment))
+        .sum();
+    let mut groups = tree.groups(unit);
+    let (Some(only), None) = (groups.next(), groups.next()) else {
+        return charge != 0;
+    };
+    let kinds = group(tree, only).map(|group| (group.kind, group.subkind));
+    let atoms = draft
+        .fragment(only)
+        .map(|fragment| draft.workshop.fragment(fragment).atoms());
+    let lone_atom = match atoms {
+        Some([atom]) => draft.workshop.atom(*atom).element.known(),
+        _ => None,
+    };
+    charge != 0
+        || match kinds {
+            Some((_, GroupSubkind::SaltComponent)) => true,
+            Some((GroupKind::ElementaryAtom, _)) => lone_atom.is_some_and(Element::is_metal),
+            // `hydrochloride`
+            Some((GroupKind::SimpleGroup, _)) => lone_atom.is_some_and(Element::is_halogen),
+            _ => false,
+        }
 }
 
 /// One position for each copy, as in `O,S-dimethyl phosphorothioate`, with its node.

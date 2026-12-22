@@ -15,4 +15,5 @@ mod comparison;
 mod corpus;
 mod forbidden_calls;
 mod hostile;
+mod salts;
 mod unclear_names;
