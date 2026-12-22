@@ -190,7 +190,31 @@ A package owns its files, and nobody else changes them while it is in progress. 
 | M | Configurations | `stereo`, `fragment/symmetry`, `tree/isotopes` | `StereochemistryHandler`, `StereoAnalyser`, `CipSequenceRules`, `IsotopeSpecificationParser` | 2,000 | 1,700 | E |
 | N | Finish | `reader`, tests, fuzz target | `NameToStructure`, and what is left of the corpus | | 700 | all |
 
-The sum for Rust is about 24,650. `ComponentProcessor` has 4,903 lines and is shared by F, G, J and K. Before F, G, J and K start, the person who did E writes the list of its methods with the package of each, so that none is forgotten.
+The sum for Rust is about 24,650. `ComponentProcessor` has 4,903 lines and is shared by F, G, J and K. The list below names the package of each of its methods, so that none is forgotten.
+
+### Who takes each method of `ComponentProcessor`
+
+The methods in the order of the Java file. G calls the methods of the others from the list of steps in `components/steps.rs`. A step whose module is not written goes through `components/pending.rs` and is refused.
+
+| Package | Methods |
+| --- | --- |
+| G, steps | `processParse` |
+| G, groups | `resolveGroup`, `processXyleneLikeNomenclature`, `locantAreAcceptableForXyleneLikeNomenclatures`, `setFragmentDefaultInAtomIfSpecified`, `setFragmentFunctionalAtomsIfSpecified`, `applyTraditionalAlkaneNumberingIfAppropriate`, `suffixPlacesAcidGroupOnAttachedAtom`, `processChargeAndOxidationNumberSpecification`, `handleGroupIrregularities`, `assignElementSymbolLocants`, `applyLambdaConvention`, `checkRingComponentsWereCombined` |
+| G, prefixes that belong to another group | `removeAndMoveToAppropriateGroupIfHydroSubstituent`, `removeAndMoveToAppropriateGroupIfSubtractivePrefix`, `removeAndMoveToAppropriateGroupIfRingBridge`, `containsCyclicAtoms`, `moveSubstituentDetachableHetAtomRepl` |
+| G, meaning of positions | `determineLocantMeaning`, `assignOlideLocantPair`, `checkSpecialLocantUses`, `detectMultiplicativeNomenclature`, `matchLocantsToDirectFeatures`, `assignSingleLocantsToAdjacentFeatures`, `checkLocantPresentOnPotentialRoot`, `matchLocantsToIndirectFeatures`, `isLoneSubstituentOnUnsuffixedSymmetricParent`, `findLocantsThatCouldBeIndirectLocants`, `findElementsMissingIndirectLocants`, `assignImplicitLocantsToDiTerminalSuffixes`, `isATerminalSuffix`, `moveErroneouslyPositionedLocantsAndMultipliers`, `assignLocantsToMultipliedRootIfPresent`, `assignLocantsAndMultipliers`, `locantsToDebugString`, `wordLevelLocantsAllowed`, `hasBiochemicalLinkageDescriptor`, `normalisePhenoneLocants` (two) |
+| G, multipliers | `processMultipliers`, `handleMultiRadicals`, `unsuitableForFormingChainMultiradical`, `calculateOutAtomsToBeAddedFromInlineSuffixes`, `processWordLevelMultiplierIfApplicable`, `checkForNonConfusedWithNona`, `isMonoFollowedByElement` |
+| G, implied brackets | `addImplicitBracketsToAminoAcids`, `implicitlyBracketToPreviousSubstituentIfAppropriate`, `substituentsAreEndToEndAlkyls`, `fragHasLocants`, `isPotentialAlkyl`, `isSimpleAlkyl`, `isSimpleAlkane`, `multipliedPrefixBelongsToMononuclearParent`, `implicitBracketWouldPreventAdditiveBonding`, `implicitBracketWouldPreventConnectionToAmineSuffix`, `determineSubstituentForMultiSubstituentImplicitBracketting`, `locantedEsterImplicitBracketSpecialCase`, `addImplicitBracketsWhenFirstSubstituentHasTwoMultipliers`, `addImplicitBracketsWhenSubstituentHasTwoLocants`, `getLocantsAtStartOfSubstituent`, `locantsAreSingular` |
+| G, conjunctive names and linkages | `detectConjunctiveSuffixGroups`, `processConjunctiveNomenclature`, `processBiochemicalLinkageDescriptors`, `isSubBracketOrRoot`, `checkAndApplyFirstLocantOfBiochemicalLinkage` |
+| G, D and L | `applyDLPrefixes`, `applyDlStereochemistryToAminoAcid`, `applyDlStereochemistryToCarbohydrate`, `applyDlStereochemistryToCarbohydrateConfigurationalPrefix`. They act before the sugars and before the fragments are joined, so not in `stereo`, which comes later |
+| H, before the rings | `preliminaryProcessSuffixes`, `applyDefaultLocantsToSuffixesIfApplicable`, `processSuffixAppliesTo`, `resolveGroupAddingSuffixes`, `processRemovalOfHydroxyGroupsRules`, `addFunctionalAtomsToHydroxyGroups`, `chargeHydroxyGroups`, `convertHydroxyGroupsToOutAtoms`, `convertHydroxyGroupsToPositiveCharge`, `processSuffixPrefixes` |
+| J, Hantzsch-Widman | `addSpecialHwRing`, `processHW` |
+| J, the same ring in a row | `processRingAssemblies`, `convertSuperscriptRingAssemblyLocants`, `addSuperscriptLocantsToRingAssembly`, `determineElementsToResolveIntoRingAssembly` |
+| J, spiro | `processPolyCyclicSpiroNomenclature`, `processNonIdenticalPolyCyclicSpiro`, `processOldMethodPolyCyclicSpiro`, `processSpiroBiOrTer`, `processDispiroter`, `determineFeaturesToResolveInSingleComponentSpiro`, `resolveFeaturesOntoGroup` |
+| J, bridges | `processFusedRingBridges` (two), `getLocantNumber`, `getHighestNumericLocant` |
+| K | `processCarbohydrates`, `applyUnspecifiedRingSizeCyclisationIfPresent`, `processUloseSuffix`, `cycliseCarbohydrateAndApplyAlphaBetaStereo`, `applyAlphaBetaStereoToCyclisedCarbohydrate`, `processAldoseDiSuffix`, `getAnomericReferenceAtom`, `applyAnomerStereochemistryIfPresent`, `getDeterministicAtomRefs4ForReferenceAtom`, `getDeterministicAtomRefs4ForAnomericAtom` |
+| nobody | `applyHomologyGroupLabelsIfSpecified`: homology groups are left out |
+
+M has none of them: its terms are used after the fragments are joined.
 
 What each package delivers, and how it is proved:
 
