@@ -7,6 +7,7 @@
 pub(crate) mod arena;
 pub(crate) mod functions;
 pub(crate) mod groups;
+pub(crate) mod isotopes;
 pub(crate) mod part;
 pub(crate) mod suffix_names;
 pub(crate) mod suffixes;
