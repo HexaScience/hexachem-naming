@@ -18,23 +18,23 @@ use crate::tree::terms::{Multiplier, MultiplierKind};
 use crate::tree::word_rules::{Word, WordGroup, WordKind, WordRule};
 
 /// A draft and the budget that it is built with.
-pub(super) struct Sample {
-    pub(super) draft: Draft,
-    pub(super) budget: Budget,
+pub(crate) struct Sample {
+    pub(crate) draft: Draft,
+    pub(crate) budget: Budget,
 }
 
 /// The kinds that make a group act as a table entry of that kind does.
-pub(super) const CHAIN: (GroupKind, GroupSubkind) = (GroupKind::Chain, GroupSubkind::AlkaneStem);
-pub(super) const RING: (GroupKind, GroupSubkind) = (GroupKind::Ring, GroupSubkind::Ring);
-pub(super) const ELEMENT: (GroupKind, GroupSubkind) =
+pub(crate) const CHAIN: (GroupKind, GroupSubkind) = (GroupKind::Chain, GroupSubkind::AlkaneStem);
+pub(crate) const RING: (GroupKind, GroupSubkind) = (GroupKind::Ring, GroupSubkind::Ring);
+pub(crate) const ELEMENT: (GroupKind, GroupSubkind) =
     (GroupKind::ElementaryAtom, GroupSubkind::None);
-pub(super) const SUBSTITUENT: (GroupKind, GroupSubkind) =
+pub(crate) const SUBSTITUENT: (GroupKind, GroupSubkind) =
     (GroupKind::Substituent, GroupSubkind::SimpleSubstituent);
-pub(super) const PHOSPHO: (GroupKind, GroupSubkind) =
+pub(crate) const PHOSPHO: (GroupKind, GroupSubkind) =
     (GroupKind::Substituent, GroupSubkind::Phospho);
 
 impl Sample {
-    pub(super) fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             draft: Draft::new(Tree::new("a sample")),
             budget: Budget::new(&Limits::default()),
@@ -45,12 +45,12 @@ impl Sample {
         self.draft.tree.append_new(parent, node).unwrap()
     }
 
-    pub(super) fn words(&mut self, rule: WordRule) -> NodeId {
+    pub(crate) fn words(&mut self, rule: WordRule) -> NodeId {
         let words = WordGroup { rule, amount: None };
         self.append(Tree::root(), Node::added(Part::Words(words)))
     }
 
-    pub(super) fn word(&mut self, words: NodeId, kind: WordKind, text: &str) -> NodeId {
+    pub(crate) fn word(&mut self, words: NodeId, kind: WordKind, text: &str) -> NodeId {
         let word = Word {
             kind,
             is_salt: false,
@@ -58,12 +58,12 @@ impl Sample {
         self.append(words, Node::new(Part::Word(word), text))
     }
 
-    pub(super) fn bracket(&mut self, parent: NodeId, origin: BracketOrigin) -> NodeId {
+    pub(crate) fn bracket(&mut self, parent: NodeId, origin: BracketOrigin) -> NodeId {
         self.append(parent, Node::added(Part::Bracket(origin)))
     }
 
     /// A substituent or a root with a group, which `structure` draws. The atoms are numbered.
-    pub(super) fn unit(
+    pub(crate) fn unit(
         &mut self,
         parent: NodeId,
         part: Part,
@@ -83,7 +83,7 @@ impl Sample {
         unit
     }
 
-    pub(super) fn root(
+    pub(crate) fn root(
         &mut self,
         parent: NodeId,
         kind: (GroupKind, GroupSubkind),
@@ -92,20 +92,20 @@ impl Sample {
         self.unit(parent, Part::Root, kind, structure)
     }
 
-    pub(super) fn substituent(&mut self, parent: NodeId, structure: &str) -> NodeId {
+    pub(crate) fn substituent(&mut self, parent: NodeId, structure: &str) -> NodeId {
         self.unit(parent, Part::Substituent, SUBSTITUENT, structure)
     }
 
-    pub(super) fn phospho(&mut self, parent: NodeId) -> NodeId {
+    pub(crate) fn phospho(&mut self, parent: NodeId) -> NodeId {
         self.unit(parent, Part::Substituent, PHOSPHO, "-P(=O)O")
     }
 
-    pub(super) fn group(&self, unit: NodeId) -> NodeId {
+    pub(crate) fn group(&self, unit: NodeId) -> NodeId {
         self.draft.tree.group_in(unit).unwrap()
     }
 
     /// Makes a group join several others, as the tables say for `oxy` and `carbonyl`.
-    pub(super) fn joins_several(&mut self, unit: NodeId) {
+    pub(crate) fn joins_several(&mut self, unit: NodeId) {
         let node = self.group(unit);
         let group = self.draft.tree.node_mut(node).part.group_mut().unwrap();
         group.joined_ends = Some(2);
@@ -113,19 +113,19 @@ impl Sample {
     }
 
     /// Makes the atoms with these numbers, from 0, acid sites.
-    pub(super) fn acid(&mut self, unit: NodeId, sites: &[usize]) {
+    pub(crate) fn acid(&mut self, unit: NodeId, sites: &[usize]) {
         let fragment = self.draft.fragment(self.group(unit)).unwrap();
         let fragment = self.draft.workshop.fragment_mut(fragment);
         fragment.acid_sites = sites.iter().map(|site| fragment.atoms()[*site]).collect();
     }
 
-    pub(super) fn at(&mut self, node: NodeId, locants: &[&str]) {
+    pub(crate) fn at(&mut self, node: NodeId, locants: &[&str]) {
         let locants = locants.iter().map(|text| Locant::from_normal(text));
         self.draft.tree.node_mut(node).locants = locants.collect();
     }
 
     /// Puts a multiplier in front of a part.
-    pub(super) fn times(&mut self, node: NodeId, count: u16) {
+    pub(crate) fn times(&mut self, node: NodeId, count: u16) {
         self.draft.tree.node_mut(node).copies = Some(count);
         let multiplier = self.multiplier(count);
         self.draft.tree.prepend(node, multiplier).unwrap();
@@ -138,7 +138,7 @@ impl Sample {
     }
 
     /// A word such as `ether` or `dioxide`.
-    pub(super) fn function(
+    pub(crate) fn function(
         &mut self,
         words: NodeId,
         kind: FunctionalGroupKind,
@@ -160,38 +160,38 @@ impl Sample {
         term
     }
 
-    pub(super) fn part(&mut self, parent: NodeId, part: Part, locants: &[&str]) -> NodeId {
+    pub(crate) fn part(&mut self, parent: NodeId, part: Part, locants: &[&str]) -> NodeId {
         let node = self.append(parent, Node::added(part));
         self.at(node, locants);
         node
     }
 
     /// A word such as `glycol`, which stands for no group of its own.
-    pub(super) fn class(&mut self, words: NodeId, class: FunctionalClass, text: &str) {
+    pub(crate) fn class(&mut self, words: NodeId, class: FunctionalClass, text: &str) {
         let word = self.word(words, WordKind::FunctionalTerm, text);
         self.append(word, Node::new(Part::FunctionalClass(class), text));
     }
 
     /// The structure, whatever is doubtful about it, and the number of doubts.
-    pub(super) fn doubtful_structure(mut self) -> (String, usize) {
+    pub(crate) fn doubtful_structure(mut self) -> (String, usize) {
         let molecule = self.finish(Radicals::Refuse).unwrap();
         (describe(&molecule), self.draft.doubts.len())
     }
 
-    pub(super) fn finish(&mut self, radicals: Radicals) -> Result<Molecule, Refusal> {
+    pub(crate) fn finish(&mut self, radicals: Radicals) -> Result<Molecule, Refusal> {
         join(&mut self.draft, &mut self.budget)?;
         let shop = &self.draft.workshop;
         molecule(shop, &Numbering::new(shop), Placed::default(), radicals)
     }
 
     /// The structure, which has to be certain.
-    pub(super) fn structure(mut self) -> String {
+    pub(crate) fn structure(mut self) -> String {
         let molecule = self.finish(Radicals::Refuse).unwrap();
         assert!(self.draft.doubts.is_empty(), "{:?}", self.draft.doubts);
         describe(&molecule)
     }
 
-    pub(super) fn refusal(mut self) -> Refusal {
+    pub(crate) fn refusal(mut self) -> Refusal {
         self.finish(Radicals::Refuse).unwrap_err()
     }
 }
@@ -199,7 +199,7 @@ impl Sample {
 /// Each atom with its hydrogens, its charge and its neighbours, the same text for each order of the
 /// atoms: `CH3(-C)`. The neighbours have theirs too, down to three bonds away, which tells the
 /// small molecules of these tests apart.
-pub(super) fn describe(molecule: &Molecule) -> String {
+pub(crate) fn describe(molecule: &Molecule) -> String {
     let atoms = molecule.atoms().iter();
     let mut texts: Vec<String> = atoms
         .map(|atom| {
@@ -248,7 +248,7 @@ pub(super) fn describe(molecule: &Molecule) -> String {
 }
 
 /// The text of [`describe`] for a SMILES text, one fragment for each part between the dots.
-pub(super) fn smiles(text: &str) -> String {
+pub(crate) fn smiles(text: &str) -> String {
     let mut sample = Sample::new();
     for part in text.split('.') {
         let shop = &mut sample.draft.workshop;

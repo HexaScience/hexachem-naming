@@ -23,7 +23,7 @@ mod parts;
 mod peptide;
 mod results;
 #[cfg(test)]
-mod samples;
+pub(crate) mod samples;
 mod special;
 mod stoichiometry;
 mod substitution;

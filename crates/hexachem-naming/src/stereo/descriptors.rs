@@ -25,13 +25,16 @@ pub(crate) enum Sides {
     Symbol(DoubleBondSymbol),
     /// By the hydrogens. It fits only a bond with one at each end.
     Word(CisTrans),
+    /// The name says that both forms are possible. The bond is used up and has no configuration.
+    Open,
 }
 
 impl Sides {
-    const fn of_highest(self) -> Side {
+    const fn of_highest(self) -> Option<Side> {
         match self {
-            Self::Symbol(DoubleBondSymbol::Z) | Self::Word(CisTrans::Cis) => Side::Same,
-            Self::Symbol(DoubleBondSymbol::E) | Self::Word(CisTrans::Trans) => Side::Opposite,
+            Self::Symbol(DoubleBondSymbol::Z) | Self::Word(CisTrans::Cis) => Some(Side::Same),
+            Self::Symbol(DoubleBondSymbol::E) | Self::Word(CisTrans::Trans) => Some(Side::Opposite),
+            Self::Open => None,
         }
     }
 }
@@ -74,7 +77,7 @@ impl Survey {
     }
 
     /// `StereochemistryHandler.applyStereoChemistryToStereoCentre`
-    fn set_chirality_at(
+    pub(super) fn set_chirality_at(
         &mut self,
         shop: &mut Workshop,
         atom: AtomId,
@@ -122,7 +125,7 @@ impl Survey {
         let fits = |bond: &BondId| {
             self.open_double_bonds.contains(bond)
                 && match wanted {
-                    Sides::Symbol(_) => true,
+                    Sides::Symbol(_) | Sides::Open => true,
                     Sides::Word(_) => self.has_hydrogens(shop, *bond),
                 }
         };
@@ -149,13 +152,17 @@ impl Survey {
         wanted: Sides,
         budget: &mut Budget,
     ) -> Result<(), Refusal> {
-        let [from, to] = shop.bond(bond).ends();
-        let before = self.highest(shop, [from, to], budget)?;
-        let after = self.highest(shop, [to, from], budget)?;
-        shop.bond_mut(bond).configuration = Some(DoubleBondSides {
-            path: [before, from, to, after],
-            side: wanted.of_highest(),
-        });
+        let configuration = match wanted.of_highest() {
+            Some(side) => {
+                let [from, to] = shop.bond(bond).ends();
+                let before = self.highest(shop, [from, to], budget)?;
+                let after = self.highest(shop, [to, from], budget)?;
+                let path = [before, from, to, after];
+                Some(DoubleBondSides { path, side })
+            }
+            None => None,
+        };
+        shop.bond_mut(bond).configuration = configuration;
         self.open_double_bonds.remove(&bond);
         Ok(())
     }
