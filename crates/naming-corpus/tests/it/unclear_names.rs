@@ -178,3 +178,26 @@ fn indicated_hydrogens_of_porphyrin_are_the_only_ones_on_nitrogen() {
     certain("22H,23H-porphyrin");
 }
 
+#[test]
+fn a_hydrogen_that_only_the_program_chose_gives_a_doubt() {
+    assert_doubt(
+        "2,3-dihydroselenochromene",
+        "3,4-dihydro-2H-selenochromene",
+        &[ambiguous("the hydrogen at 4")],
+    );
+    for name in ["indene", "chromene", "purino[7,8-a]pyrrole"] {
+        certain(name);
+    }
+}
+
+#[test]
+fn one_group_on_the_sulfur_of_a_ring_gives_a_doubt() {
+    let doubt = ambiguous("the group on the sulfur at 1");
+    assert_doubt(
+        "1-methylthiophene",
+        "1-methyl-1H-1lambda4-thiophene",
+        &[doubt],
+    );
+    certain("1,1-dimethylthiane");
+    certain("1-methylthian-1-ium");
+}
