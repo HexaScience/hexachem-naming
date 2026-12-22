@@ -75,6 +75,28 @@ fn a_row_of_rings_in_a_bracket_binds_at_its_own_position() {
     }
 }
 
+/// `phenyl` ends in an open end, and `-yl` behind it is about both rings.
+#[test]
+fn biphenyl_without_positions_takes_an_ending() {
+    for (name, clear) in [
+        (
+            "1-(4-biphenylyl)ethanone",
+            "1-([1,1'-biphenyl]-4-yl)ethanone",
+        ),
+        (
+            "4-(4'-methylbiphenyl-4-yl)butanoic acid",
+            "4-(4'-methyl[1,1'-biphenyl]-4-yl)butanoic acid",
+        ),
+        (
+            "4-biphenylyl ethyl amine",
+            "N-ethyl-[1,1'-biphenyl]-4-amine",
+        ),
+        ("biphenyl-2-ol", "[1,1'-biphenyl]-2-ol"),
+    ] {
+        assert_same(name, clear);
+    }
+}
+
 #[test]
 fn a_row_of_rings_before_a_second_word_is_bound_to_it() {
     for (name, clear) in [

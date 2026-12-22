@@ -2,7 +2,7 @@
 
 use super::positions::{read_pairs, use_features, use_suffixes};
 use crate::budget::Budget;
-use crate::components::place::parts::{children, group, is_group, next_of, refused};
+use crate::components::place::parts::{children, is_group, next_of, refused};
 use crate::draft::Draft;
 use crate::locant::Locant;
 use crate::molecule::BondOrder;
@@ -147,8 +147,10 @@ fn take_component(
     }
     let mut parts = Vec::new();
     let mut is_behind = false;
-    let main = group(tree, ring);
-    let mut has_suffix = main.is_some_and(|main| !main.open_ends.is_empty());
+    // `phenyl` has an open end of its own, so in `biphenyl-4-yl` the ending is about both rings.
+    let ends = draft.fragment(ring);
+    let ends = ends.map(|ring| &draft.workshop.fragment(ring).open_ends);
+    let mut has_suffix = ends.is_some_and(|ends| !ends.is_empty());
     for part in after {
         if is_behind {
             let is_placed = !tree.node(part).locants.is_empty();
