@@ -158,6 +158,10 @@ fn a_word_for_the_whole_compound_is_one_part() {
 #[test]
 fn two_brackets_may_be_two_forms_of_one_compound() {
     assert_eq!(bracket("(R)-and(S)-"), [":R rac"]);
+    // The other cases of `StereochemistryTest.testBracketNormalisation`.
+    assert_eq!(bracket("(R,S)-and(S,R)-"), [":R rac", ":S rac"]);
+    assert_eq!(bracket("(2R,3S)-and(2S,3S)-"), ["2:R rac", "3:S"]);
+    assert_eq!(bracket("(2R,3S)-or(2S,3S)-"), ["2:R rel", "3:S"]);
     assert_eq!(bracket("(S)-and-(R)"), [":S rac"]);
     assert_eq!(bracket("(2R,4S)-or-(2S,4S)"), ["2:R rel", "4:S"]);
     assert_eq!(bracket("(E)-and(Z)"), [":EZ"]);
