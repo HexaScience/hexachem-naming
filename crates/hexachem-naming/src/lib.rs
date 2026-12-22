@@ -31,7 +31,10 @@ mod reading;
 mod options;
 
 mod budget;
-#[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
+)]
 mod draft;
 #[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod fragment;
@@ -52,9 +55,17 @@ mod words;
 mod components;
 #[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod notation;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
+)]
 mod replacement;
 #[expect(dead_code, reason = "the packages of docs/PLAN.md use it")]
 mod rings;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
+)]
 mod suffixes;
 #[cfg_attr(
     not(test),

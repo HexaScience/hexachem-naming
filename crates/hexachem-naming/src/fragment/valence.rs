@@ -24,7 +24,7 @@ pub(crate) enum BondsCounted {
 }
 
 /// The number of electron pairs of a bond.
-pub(super) const fn pairs(order: BondOrder) -> i32 {
+pub(crate) const fn pairs(order: BondOrder) -> i32 {
     match order {
         BondOrder::Single => 1,
         BondOrder::Double => 2,

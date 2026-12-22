@@ -226,7 +226,7 @@ Recommended: MPL-2.0 for our files, and the MIT notice of OPSIN with every copy 
 
 - **Corpus.** The 32 families of OPSIN, 1,466 names, are in `crates/naming-corpus/fixtures/`. They are compared as OPSIN does it: InChI with fixed hydrogens, then the layers up to the isotopes. An InChI without its fixed hydrogens cannot tell some tautomers apart, so an equal answer is not a full proof.
 - **The comparison itself is tested.** 1,409 of the expected structures go from InChI to `Molecule` and back without a change. The 57 others hold deuterium or tritium, which the `inchi` crate does not always give back. One molecule drawn by hand covers that case.
-- **Lists.** 77 texts must be refused, and that test runs now. 39 names must give the doubt "ambiguous" and 65 must not: package N turns these on. The 26 chalcogen acids belong to package I.
+- **Lists.** 77 texts must be refused, and that test runs now. 39 names must give the doubt "ambiguous" and 65 must not: package N turns these on. The 26 chalcogen acids belong to package I, which proves 25 of them on the parts of the name. `RIGHT_ACIDS` in `chalcogen_acids.rs` counts the whole names, and goes up with the packages that read them.
 - **Unit tests of OPSIN.** Its Java tests hold many small cases for one step each. The package that writes a step takes the cases of that step along, and names the Java test.
 - **A wrong structure is worse than a refusal.** `make test` fails when one structure of the corpus is different, and `RIGHT_STRUCTURES` in `corpus.rs` goes up with each package.
 - **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it comes after the first milestone (decision 0005). Results would be stored as fixtures, and the tool would stay out of the library.
@@ -245,8 +245,8 @@ A package owns its files, and nobody else changes them while it is in progress. 
 | E | First slice | `components/mod.rs`, `components/{groups,chains}`, `suffixes/mod.rs`, `assembly/mod.rs`, `assembly/{bonds,finish}`, first `stereo` | the parts of the big classes that simple names use | | 1,500 | C, D |
 | F | Clean trees | `components/clean/` | `ComponentGenerator` | 2,860 | 2,300 | E |
 | G | Positions and brackets | `components/place/` | `ComponentProcessor` (brackets, locants, multipliers, amino acids, missing spaces), `FragmentTools`, `WordRulesOmittedSpaceCorrector`, `AmbiguityChecker` | 4,400 | 3,300 | E |
-| H | Suffixes | `suffixes/` | `SuffixApplier`, `SuffixRules` | 760 | 800 | E |
-| I | Replacement | `replacement` | `FunctionalReplacement` | 940 | 900 | H |
+| H | Suffixes | `suffixes/`, `fragment/{ambiguity,characteristic,substitution}` with G | `SuffixApplier`, `SuffixRules` | 760 | 800 | E |
+| I | Replacement | `replacement/` | `FunctionalReplacement` | 940 | 900 | H |
 | J | Rings | `rings` | `FusedRingBuilder`, `FusedRingNumberer`, `PhaneAmplifier`, and the bridged, spiro and Hantzsch-Widman parts of `ComponentProcessor` | 3,500 | 2,900 | E |
 | K | Sugars | `sugars` | the carbohydrate part of `ComponentProcessor` | 800 | 800 | G |
 | L | Joining and word rules | `assembly/` | `StructureBuilder`, `StructureBuildingMethods` | 4,370 | 3,700 | E |

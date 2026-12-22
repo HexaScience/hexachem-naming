@@ -205,4 +205,12 @@ impl Part {
             None
         }
     }
+
+    pub(crate) fn suffix_mut(&mut self) -> Option<&mut Suffix> {
+        if let Self::Suffix(suffix) = self {
+            Some(suffix)
+        } else {
+            None
+        }
+    }
 }

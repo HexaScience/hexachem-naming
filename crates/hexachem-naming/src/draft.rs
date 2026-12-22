@@ -21,6 +21,8 @@ pub(crate) struct Draft {
     /// What was unclear. The reader prefers an interpretation without doubts.
     pub(crate) doubts: Vec<Doubt>,
     owned: BTreeMap<NodeId, Owned>,
+    /// The fragment of each suffix that is not joined to its group yet.
+    waiting: BTreeMap<NodeId, FragmentId>,
     chosen: BTreeMap<NodeId, Sites>,
     mirror_groups: u16,
 }
@@ -48,6 +50,7 @@ impl Draft {
             workshop: Workshop::default(),
             doubts: Vec::new(),
             owned: BTreeMap::new(),
+            waiting: BTreeMap::new(),
             chosen: BTreeMap::new(),
             mirror_groups: 0,
         }
@@ -89,6 +92,22 @@ impl Draft {
         let missing = || refused("a suffix has no group before it");
         let owned = self.owned.get_mut(&group).ok_or_else(missing)?;
         Ok(&mut owned.suffixes)
+    }
+
+    /// The fragment of one suffix. `None` for a suffix that adds no atoms, and when its atoms are
+    /// already a part of the group. `suffix.getFrag`
+    pub(crate) fn suffix_fragment(&self, suffix: NodeId) -> Option<FragmentId> {
+        self.waiting.get(&suffix).copied()
+    }
+
+    /// Says which fragment holds the atoms of a suffix. The list of the group is not changed: see
+    /// [`Draft::suffixes_mut`].
+    pub(crate) fn set_suffix_fragment(&mut self, suffix: NodeId, fragment: Option<FragmentId>) {
+        if let Some(fragment) = fragment {
+            self.waiting.insert(suffix, fragment);
+        } else {
+            self.waiting.remove(&suffix);
+        }
     }
 
     /// The atoms that were chosen for a part.
@@ -152,6 +171,10 @@ impl Draft {
             let suffixes = owned.suffixes.iter().map(of).collect::<Result<_, _>>()?;
             self.owned.insert(copy, Owned { main, suffixes });
         }
+        if let Some(suffix) = self.waiting.get(&original) {
+            let suffix = copies.fragment(*suffix).ok_or_else(missing)?;
+            self.waiting.insert(copy, suffix);
+        }
         let of = |atom: &AtomId| copies.atom(*atom).ok_or_else(missing);
         let sites = match self.chosen.get(&original) {
             None => return Ok(()),
@@ -180,6 +203,8 @@ mod tests {
     use crate::tree::arena::Node;
     use crate::tree::groups::{Group, GroupKind, GroupSubkind, Notation};
     use crate::tree::part::{BracketOrigin, Part};
+    use crate::tree::suffix_names::SuffixName;
+    use crate::tree::suffixes::{Suffix, SuffixKind, SuffixShape};
 
     fn budget() -> Budget {
         Budget::new(&Limits::default())
@@ -224,12 +249,16 @@ mod tests {
             .workshop
             .add_locant(nitrogen, Locant::from_normal("N"));
         draft.suffixes_mut(first).unwrap().push(suffix);
+        let part = Suffix::new(SuffixKind::Root, SuffixShape::Usual, SuffixName::Amine);
+        let part = Node::new(Part::Suffix(Box::new(part)), "amine");
+        let suffix_node = draft.tree.append_new(bracket, part).unwrap();
+        draft.set_suffix_fragment(suffix_node, Some(suffix));
         draft.set_sites(second, Sites::Fixed(vec![carbon]));
 
         let copy = draft.copy(bracket, 1, &mut budget()).unwrap();
         assert_eq!(draft.tree.parent(copy), None);
-        let [new_first, new_second] = draft.tree.children(copy)[..] else {
-            panic!("two groups");
+        let [new_first, new_second, new_node] = draft.tree.children(copy)[..] else {
+            panic!("two groups and a suffix");
         };
         let new_fragment = draft.fragment(new_first).unwrap();
         assert_ne!(Some(new_fragment), draft.fragment(first));
@@ -243,6 +272,7 @@ mod tests {
         let [new_suffix] = draft.suffixes(new_first) else {
             panic!("one suffix");
         };
+        assert_eq!(draft.suffix_fragment(new_node), Some(*new_suffix));
         let nitrogen = shop.atom_at(*new_suffix, &Locant::from_normal("N"));
         assert!(nitrogen.is_some());
         let sites = Sites::Fixed(vec![new_carbon]);
