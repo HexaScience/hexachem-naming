@@ -98,6 +98,7 @@ Where we differ from OPSIN on purpose:
 - `rac` or `rel` for a compound with several open centres, or with none, is left out with a doubt. OPSIN says nothing.
 - `D` or `L` that fits more than one centre is refused. OPSIN takes the first one.
 - A direction of rotation such as `(+)` gives a doubt, because the structure does not say it.
+- `cis` or `trans` beside `R` or `S` is checked against these centres. OPSIN gives it to another ring without configurations. When it does not say which neighbours it compares, it is left out with a doubt; OPSIN refuses the name.
 
 ### What package F leaves to others
 
@@ -133,6 +134,11 @@ Where we differ from OPSIN on purpose:
 - Refused: a row of three or more rings without positions, a polymer unit with four or more open ends, and positions in front of a group that the tables do not allow there. OPSIN chooses atoms, or passes over the positions.
 - A fusion or a Hantzsch-Widman name without the positions of its heteroatoms is unclear when more than one place is possible, as in `thienopyridine`. OPSIN says nothing for the fusion.
 - `naphtho[...:4,5-b'c']` may have a prime behind each letter.
+- `2-furfuryl` is furan-2-ylmethyl: the 2 repeats where the ring binds. OPSIN refuses it.
+- In `1-imidazolylmethyl` the 1 is about the ring, because one carbon needs no position. Two parts with a 1, as in `1-azido-1-cyclobutylmethanimine`, are on the carbon. OPSIN calls the first name ambiguous and binds the ring at its first free place.
+- `4-quinolone` has its hydrogen on nitrogen when the other atoms can still pair. OPSIN puts it on the first carbon that is free.
+- `dibenzofuran` is clear, because all places for its two equal rings give the same system.
+- `113C` is `1-13C`. OPSIN writes an atom of the mass 113.
 - A ring in a phane with a double bond or a hydrogen of its own, such as `cyclohex-2-ena`, is refused, and so is a phane without rings. OPSIN passes over such a part, and the double bond goes into the large ring.
 - Only a number between the places of a ring and the ring counts the rings. OPSIN also takes one in front of the places.
 

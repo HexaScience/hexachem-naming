@@ -1,5 +1,7 @@
 //! Places the double bonds that the atoms of conjugated rings wait for.
 
+use std::collections::BTreeSet;
+
 use super::atoms::{AtomId, Conjugation};
 use super::fragments::FragmentId;
 use super::valence::BondsCounted;
@@ -36,7 +38,9 @@ impl Workshop {
         let hydrogen = self.use_indicated_hydrogens(fragment);
         let count = atoms.iter().filter(|atom| self.is_pending(**atom)).count();
         if count % 2 == 1 {
-            let odd = hydrogen.or_else(|| self.best_without_double_bond(&atoms));
+            let odd = hydrogen
+                .or_else(|| self.nitrogen_without_double_bond(&atoms))
+                .or_else(|| self.best_without_double_bond(&atoms));
             let odd = odd.ok_or_else(|| broken("no atom of a ring can take a hydrogen"))?;
             self.atom_mut(odd).conjugation = Conjugation::None;
         }
@@ -108,6 +112,41 @@ impl Workshop {
                     && self.is_pending(*other)
                     && self.atom(*other).charge == 0
             })
+    }
+
+    /// `4-quinolone` is quinolin-4(1H)-one: the hydrogen that the name leaves out goes to a ring
+    /// nitrogen when every other atom keeps its double bond. OPSIN takes the carbon at 3, because
+    /// it has one partner only.
+    fn nitrogen_without_double_bond(&self, atoms: &[AtomId]) -> Option<AtomId> {
+        let waiting = atoms.iter().copied().filter(|atom| self.is_pending(*atom));
+        let can_bind = |atom: AtomId| {
+            let data = self.atom(atom);
+            data.element == Element::NITROGEN && data.charge == 0 && data.in_ring
+        };
+        waiting
+            .clone()
+            .filter(|atom| can_bind(*atom) && self.neighbours_inside(*atom).count() == 2)
+            .find(|nitrogen| self.can_pair(waiting.clone().filter(|atom| atom != nitrogen)))
+    }
+
+    /// Whether these atoms can be joined in pairs. An atom with one partner goes first, so a false
+    /// answer for a system of odd rings may be wrong, and a true one is not.
+    fn can_pair(&self, atoms: impl Iterator<Item = AtomId>) -> bool {
+        let mut left: BTreeSet<_> = atoms.collect();
+        while !left.is_empty() {
+            let partners = |atom: AtomId| {
+                let inside = self.neighbours_inside(atom);
+                inside.filter(|other| left.contains(other))
+            };
+            let next = left.iter().min_by_key(|atom| partners(**atom).count());
+            let pair = next.and_then(|atom| Some((*atom, partners(*atom).next()?)));
+            let Some((atom, partner)) = pair else {
+                return false;
+            };
+            left.remove(&atom);
+            left.remove(&partner);
+        }
+        true
     }
 
     /// `findBestAtomToRemoveSpareValencyFrom`
@@ -243,6 +282,20 @@ mod tests {
         let (fragment, atoms) = conjugated(&mut shop, "C1CNCC1", &[1, 2, 3, 4, 5]);
         shop.place_double_bonds(fragment, &mut budget()).unwrap();
         assert_eq!(doubled(&shop, &atoms, fragment), [[1, 2], [4, 5]]);
+    }
+
+    /// The rest of a pyridine with a carbonyl group at 4: N1, C2, C3, C5 and C6.
+    #[test]
+    fn a_left_out_hydrogen_goes_to_nitrogen_when_the_rest_stays_paired() {
+        let mut shop = Workshop::default();
+        let (fragment, atoms) = conjugated(&mut shop, "N1CCCCC1", &[1, 2, 3, 5, 6]);
+        shop.place_double_bonds(fragment, &mut budget()).unwrap();
+        assert_eq!(doubled(&shop, &atoms, fragment), [[2, 3], [5, 6]]);
+        // With the carbonyl group at 3, carbon 2 would be left alone.
+        let mut shop = Workshop::default();
+        let (fragment, atoms) = conjugated(&mut shop, "N1CCCCC1", &[1, 2, 4, 5, 6]);
+        shop.place_double_bonds(fragment, &mut budget()).unwrap();
+        assert_eq!(doubled(&shop, &atoms, fragment), [[1, 6], [4, 5]]);
     }
 
     #[test]

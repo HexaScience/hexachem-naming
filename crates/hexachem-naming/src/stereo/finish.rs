@@ -1,5 +1,7 @@
 //! Uses the terms of a name one after the other, and gives the finished molecule.
 
+use std::collections::BTreeSet;
+
 use super::descriptors::{Chirality, Sides, axial};
 use super::faces::Face;
 use super::output::configurations;
@@ -17,7 +19,7 @@ use crate::molecule::{Molecule, StereoGroup, Turn};
 use crate::options::Radicals;
 use crate::reading::{Doubt, Refusal};
 use crate::sugars::prefixes;
-use crate::tree::arena::NodeId;
+use crate::tree::arena::{NodeId, Tree};
 use crate::tree::part::Part;
 use crate::tree::terms::{Certainty, CisTrans, FaceSide, Handed, StereoTerm};
 
@@ -44,12 +46,14 @@ fn place_terms(draft: &mut Draft, budget: &mut Budget) -> Result<(), Refusal> {
     if terms.is_empty() && !has_configurations(&draft.workshop) {
         return Ok(());
     }
+    let beside_chirality = words_beside_chirality(&draft.tree, &terms.unplaced);
     let survey = Survey::new(&mut draft.workshop, budget)?;
     let mut placing = Placing {
         draft,
         survey,
         racemic: None,
         relative: None,
+        beside_chirality,
     };
     for term in &terms.placed {
         placing.use_term(*term, budget)?;
@@ -72,6 +76,22 @@ fn place_terms(draft: &mut Draft, budget: &mut Budget) -> Result<(), Refusal> {
     Ok(())
 }
 
+/// The parts of a name with `R` or `S` and one word such as `cis`. A second word is not about the
+/// same two atoms, so such parts are not here.
+fn words_beside_chirality(tree: &Tree, terms: &[NodeId]) -> BTreeSet<NodeId> {
+    let is_chirality =
+        |node: &NodeId| matches!(tree.part(*node), Part::Stereo(StereoTerm::Chiral { .. }));
+    let is_word = |node: &NodeId| matches!(tree.part(*node), Part::Stereo(StereoTerm::CisTrans(_)));
+    let is_beside = |term: &NodeId| {
+        let beside = tree.parent(*term).map(|parent| tree.children(parent));
+        beside.is_some_and(|beside| {
+            let words = beside.iter().filter(|part| is_word(part));
+            beside.iter().any(is_chirality) && words.count() == 1
+        })
+    };
+    terms.iter().copied().filter(is_beside).collect()
+}
+
 fn has_configurations(shop: &Workshop) -> bool {
     shop.fragments().any(|fragment| {
         let fragment = shop.fragment(fragment);
@@ -92,6 +112,8 @@ pub(super) struct Placing<'draft> {
     racemic: Option<u16>,
     /// The group of every `(R*)` and of `rel`.
     relative: Option<u16>,
+    /// The words `cis` and `trans` that share their part of the name with `R` or `S`.
+    beside_chirality: BTreeSet<NodeId>,
 }
 
 impl Placing<'_> {
@@ -235,7 +257,14 @@ impl Placing<'_> {
         budget: &mut Budget,
     ) -> Result<(), Refusal> {
         let is_alone = position.is_none();
-        if is_alone && self.ring_sides(term, word, KnownPairs::Skip, budget)? {
+        // In `cis-(1S,3R)-` both terms are about the same two atoms, and not about a later ring.
+        // OPSIN looks for a pair without configurations first.
+        let known = if self.is_beside_chirality(term) {
+            KnownPairs::Check
+        } else {
+            KnownPairs::Skip
+        };
+        if is_alone && self.ring_sides(term, word, known, budget)? {
             return Ok(());
         }
         if self.try_sides(term, position, Sides::Word(word), budget)? {
@@ -244,7 +273,20 @@ impl Placing<'_> {
         if is_alone && self.ring_sides(term, word, KnownPairs::Check, budget)? {
             return Ok(());
         }
+        // `trans-(1R,2S)-1-azido-1,2-dimethylcyclopropane`: the atoms have their configurations,
+        // and the word does not say which of two neighbours it counts from.
+        if is_alone && self.is_beside_chirality(term) {
+            let term = written(self.draft, term);
+            self.draft.doubts.push(Doubt::StereoLeftOut(term));
+            return Ok(());
+        }
         Err(self.fits_nothing(term))
+    }
+
+    /// Whether `R` or `S` stood in the same part of the name. These terms are used first and leave
+    /// the tree, so the count comes from before.
+    fn is_beside_chirality(&self, term: NodeId) -> bool {
+        self.beside_chirality.contains(&term)
     }
 
     /// `StereochemistryHandler.assignCisTransOnRing`
