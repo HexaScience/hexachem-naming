@@ -98,7 +98,7 @@ impl Draft {
             let Some(site) = sites.get(index).copied() else {
                 continue;
             };
-            let backbone = self.workshop.numbered_atom(site, budget)?;
+            let backbone = self.workshop.numbered_atom_near(site, budget)?;
             if backbone.is_some_and(|atom| self.workshop.has_locant(atom, locant)) {
                 sites.remove(index);
                 return Ok(site);

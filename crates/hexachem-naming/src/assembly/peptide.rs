@@ -70,7 +70,7 @@ impl Draft {
                 return Err(refused(format!("\"{letters}\" can only be at N")));
             }
             let acid = self.main_group_of(*acid)?;
-            let carbon = self.last_free_carbon(self.fragment_of(acid)?);
+            let carbon = self.workshop.last_free_carbon(self.fragment_of(acid)?);
             let carbon = carbon.ok_or_else(|| {
                 let title = self.title(acid);
                 refused(format!("\"{title}\" has no carbon that can bind"))

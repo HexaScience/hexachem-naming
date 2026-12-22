@@ -2,7 +2,6 @@
 
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::doubt::are_alike;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::{AtomId, AtomRole, Conjugation};
 use crate::fragment::fragments::FragmentId;
@@ -54,9 +53,6 @@ impl Draft {
         hydrogens: &[NodeId],
         budget: &mut Budget,
     ) -> Result<(), Refusal> {
-        let is_pending = |draft: &Self, atom: AtomId| {
-            draft.workshop.atom(atom).conjugation == Conjugation::Pending
-        };
         let atoms = self.workshop.fragment(fragment).atoms().to_vec();
         budget.spend(atoms.len().try_into().unwrap_or(u64::MAX))?;
         // Atoms that can take a hydrogen, and whether they still have a double bond to lose when
@@ -68,9 +64,9 @@ impl Draft {
             }
             self.workshop
                 .settle_conjugation(atom, BondsCounted::InFragment)?;
-            if is_pending(self, atom) {
+            if self.workshop.is_pending(atom) {
                 self.workshop.settle_conjugation(atom, BondsCounted::All)?;
-                able.push((atom, is_pending(self, atom)));
+                able.push((atom, self.workshop.is_pending(atom)));
             }
         }
         let is_perhydro = |node: &NodeId| *self.tree.part(*node) == Part::Hydro(Hydro::Perhydro);
@@ -86,7 +82,7 @@ impl Draft {
         }
         let needs_one = |(atom, is_open): &(AtomId, bool)| {
             let mut around = self.workshop.neighbours_inside(*atom);
-            *is_open && around.any(|other| is_pending(self, other))
+            *is_open && around.any(|other| self.workshop.is_pending(other))
         };
         let (mut first, last): (Vec<_>, Vec<_>) = able.into_iter().partition(needs_one);
         let sure = first.len();
@@ -101,8 +97,8 @@ impl Draft {
         }
         // One atom that is left alone gets its hydrogen anyway.
         if sure > count + 1 {
-            let sure_atoms = atoms.get(..sure).unwrap_or_default();
-            if count != 1 || !are_alike(&self.workshop, sure_atoms, budget)? {
+            let sure_atoms = atoms.iter().take(sure).copied().collect();
+            if count != 1 || !self.workshop.are_equivalent(&sure_atoms, budget)? {
                 let title = self.title_of(fragment);
                 self.doubt(format!("the positions of the hydrogens on {title}"));
             }

@@ -2,10 +2,10 @@
 
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::doubt::is_ambiguous;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::{AtomId, WorkAtom};
 use crate::fragment::fragments::FragmentId;
+use crate::fragment::substitution::Demand;
 use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
 use crate::tree::arena::NodeId;
@@ -74,7 +74,9 @@ impl Draft {
         let count = usize::from(term.count);
         let is_hydrogen = term.element == Element::HYDROGEN;
         let mut atoms = if is_hydrogen {
-            self.places_on(fragment, count, BondOrder::Single, budget)?
+            let demand = Demand::usual(count, BondOrder::Single);
+            let found = self.workshop.atoms_for(fragment, demand, budget)?;
+            found.unwrap_or_default()
         } else {
             let atoms = self.workshop.fragment(fragment).atoms().iter().copied();
             atoms
@@ -88,7 +90,7 @@ impl Draft {
             return Err(refused(reason));
         }
         let is_usual = is_hydrogen && count == 1 && self.has_one_kind(fragment, &atoms);
-        if is_ambiguous(&self.workshop, &atoms, count, budget)? && !is_usual {
+        if self.workshop.is_ambiguous(&atoms, count, budget)? && !is_usual {
             let title = self.title_of(fragment);
             self.doubt(format!("the positions of the isotopes on {title}"));
         }

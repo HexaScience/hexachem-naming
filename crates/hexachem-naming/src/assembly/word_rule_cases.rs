@@ -215,6 +215,24 @@ fn an_oxidation_number_gives_the_charge() {
 }
 
 #[test]
+fn a_metal_binds_up_to_its_usual_oxidation_state() {
+    // tetramethyltin, and pentamethyltin
+    let tin = |count: u16| {
+        let (mut sample, words) = sample(WordRule::Simple);
+        let word = sample.word(words, WordKind::Full, "");
+        let methyl = sample.substituent(word, "-C");
+        sample.times(methyl, count);
+        let metal = sample.root(word, ELEMENT, "[Sn]");
+        let fragment = sample.draft.fragment(sample.group(metal)).unwrap();
+        let fragment = sample.draft.workshop.fragment_mut(fragment);
+        fragment.usual_oxidation = Some(4);
+        sample
+    };
+    assert_eq!(tin(4).structure(), smiles("C[Sn](C)(C)C"));
+    assert_contradiction(tin(5));
+}
+
+#[test]
 fn a_ratio_in_the_name_is_kept() {
     // ethane--water (1/2)
     let mut sample = Sample::new();

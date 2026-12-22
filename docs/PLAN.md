@@ -63,12 +63,14 @@ Package A is written, and its types are in `tree/`, `fragment/`, `draft` and `lo
 
 The joining and all word rules are in `assembly`. The rules that only ask or change one group are not, because package G and package J need them for conjunctive names and bridges, and may not use a later module:
 
-- `draft/` has the search for a position (`scope`), the atoms that can bind (`choose`), whether a choice is clear (`doubt`), open ends, bridges such as `epoxy`, and what `hydro`, `deoxy`, `en` and isotopes change on their own group.
+- `draft/` has the search for a position (`scope`), open ends, bridges such as `epoxy`, and what `hydro`, `deoxy`, `en` and isotopes change on their own group.
 - `notation/` has the replacement prefixes such as `oxa`, because each of them is a SMILES text, and `apply`, which uses all these parts in the order of OPSIN.
 
 A module of its own between `notation` and `rings` would be the better place. That changes `MODULES`, which needs an accepted decision, so it is left as a question.
 
 `assembly::join` leaves the fragments apart. `stereo::finish` then makes the `Survey`, uses the terms, and gives the numbers of `assembly::output::Numbering` to `stereo::output::configurations`. `assembly::output::molecule` checks everything once more and makes the `Molecule`. It needs `Options::radicals`.
+
+Who draws the fragment of a metal has to set `Fragment::usual_oxidation` to the last of the common states in `Group::oxidation`. Without it a name such as `tetramethyltin` is refused.
 
 Differences from OPSIN: `oxa` or `deoxy` prefixes of several kinds without positions are used in the order of the name, where OPSIN follows a hash map. Polymers are refused.
 

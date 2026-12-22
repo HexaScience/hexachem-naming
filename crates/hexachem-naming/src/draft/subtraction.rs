@@ -4,7 +4,6 @@ use std::collections::BTreeSet;
 
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::doubt::is_ambiguous;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::{AtomId, Conjugation};
 use crate::fragment::fragments::{FragmentId, FragmentKind};
@@ -99,10 +98,12 @@ impl Draft {
         budget: &mut Budget,
     ) -> Result<(), Refusal> {
         let shop = &self.workshop;
-        let atoms = shop.fragment(fragment).atoms().iter().copied();
+        let atoms = shop.fragment(fragment).atoms();
         let found = match prefix {
-            Subtraction::Deoxy(element) => shop.hydroxy_like(atoms, element),
+            Subtraction::Deoxy(element) => shop.single_ends(atoms, element),
             Subtraction::Heteroatom(element) => atoms
+                .iter()
+                .copied()
                 .filter(|atom| shop.atom(*atom).element == element)
                 .collect(),
             Subtraction::Anhydro | Subtraction::Dehydro => Vec::new(),
@@ -111,7 +112,7 @@ impl Draft {
             let title = self.title_of(fragment);
             return Err(refused(format!("{title} has too few atoms to take away")));
         }
-        if is_ambiguous(shop, &found, count, budget)? {
+        if shop.is_ambiguous(&found, count, budget)? {
             self.doubt(format!("what is taken from {}", self.title_of(fragment)));
         }
         for atom in found.into_iter().take(count) {
@@ -133,7 +134,7 @@ impl Draft {
     ) -> Result<(), Refusal> {
         let [from, to] = [self.atom_at(fragment, from)?, self.atom_at(fragment, to)?];
         let gone = self.end_beside(fragment, from, Element::OXYGEN)?;
-        self.workshop.remove_terminal(gone);
+        self.workshop.remove_end(gone);
         let bridge = self.end_beside(fragment, to, Element::OXYGEN)?;
         self.workshop.add_bond(from, bridge, BondOrder::Single)?;
         Ok(())
@@ -145,8 +146,8 @@ impl Draft {
         atom: AtomId,
         element: Element,
     ) -> Result<AtomId, Refusal> {
-        let around = self.workshop.neighbours(atom);
-        let found = self.workshop.hydroxy_like(around, element);
+        let around: Vec<_> = self.workshop.neighbours(atom).collect();
+        let found = self.workshop.single_ends(&around, element);
         found.first().copied().ok_or_else(|| {
             let title = self.title_of(fragment);
             refused(format!("{title} has no {element} there to take away"))
@@ -163,7 +164,7 @@ impl Draft {
             let fragment = shop.atom(atom).fragment();
             shop.fragment_mut(fragment).acid_sites.push(neighbour);
         }
-        shop.remove_terminal(atom);
+        shop.remove_end(atom);
     }
 
     fn make_carbon(&mut self, atom: AtomId) {
@@ -195,7 +196,7 @@ impl Draft {
                 raised_twice.push(*atom);
             }
         }
-        let is_pending = |atom: AtomId| shop.atom(atom).conjugation == Conjugation::Pending;
+        let is_pending = |atom: AtomId| shop.is_pending(atom);
         let is_alone = |atom: &AtomId| !shop.neighbours(*atom).any(is_pending);
         if raised.iter().any(is_alone) {
             return Err(self.no_dehydro(fragment));

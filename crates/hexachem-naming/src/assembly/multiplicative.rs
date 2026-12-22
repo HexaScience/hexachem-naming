@@ -4,11 +4,10 @@ use super::parts::Pass;
 use super::results::Results;
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::choose::Wanted;
-use crate::draft::doubt::is_ambiguous;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::FragmentId;
+use crate::fragment::substitution::Demand;
 use crate::locant::Locant;
 use crate::molecule::BondOrder;
 use crate::reading::Refusal;
@@ -120,7 +119,7 @@ impl Draft {
                 Some(places) if !self.is_multiradical(target) => {
                     let to = self.root_atom(target, places, end.order, primes, budget)?;
                     let atom = self.atom_of_end(&end, budget)?;
-                    self.workshop.remove_end(place);
+                    self.workshop.close_end(place);
                     self.workshop.add_bond(atom, to, end.order)?;
                 }
                 Some(RootPlaces::Given(_)) => {
@@ -239,7 +238,7 @@ impl Draft {
         let Some(first) = found.first().copied() else {
             return Err(refused(format!("no atom of \"{title}\" can bind")));
         };
-        if is_ambiguous(&self.workshop, &found, 1, budget)? {
+        if self.workshop.is_ambiguous(&found, 1, budget)? {
             let reason = format!("Connection to multiplied group: {title}");
             self.doubt(reason);
         }
@@ -266,11 +265,12 @@ impl Draft {
             && is_multiplied
             && let Some(end) = self.far_end(fragment, primes)
         {
-            let wanted = Wanted::new(1, order).starting_at(Some(end));
-            let found = self.places_for(data.atoms(), wanted, budget)?;
+            let demand = Demand::usual(1, order);
+            let shop = &self.workshop;
+            let found = shop.atoms_among(data.atoms(), Some(end), demand, budget)?;
             return Ok(found.unwrap_or_default());
         }
-        self.places_on(fragment, 1, order, budget)
+        self.workshop.atoms_for_one(fragment, order, budget)
     }
 
     /// The last atom of the chain that starts at `1`, when it has more than one.

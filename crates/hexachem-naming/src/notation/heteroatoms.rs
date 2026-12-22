@@ -2,7 +2,6 @@
 
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::doubt::are_alike;
 use crate::draft::open_ends::is_chain_stem;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::{AtomId, AtomRole, Valence};
@@ -72,7 +71,8 @@ impl Draft {
                 && found.first() == first.as_ref();
             if found.len() > count && !is_usual {
                 let all_or_one = count == 1 || count + 1 == found.len();
-                if !(all_or_one && are_alike(&self.workshop, &found, budget)?) {
+                let different = found.iter().copied().collect();
+                if !(all_or_one && self.workshop.are_equivalent(&different, budget)?) {
                     let title = self.title_of(fragment);
                     self.doubt(format!("the replaced atoms of {title}"));
                 }

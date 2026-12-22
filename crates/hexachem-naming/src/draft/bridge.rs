@@ -2,11 +2,10 @@
 
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::choose::Wanted;
-use crate::draft::doubt::is_ambiguous;
 use crate::draft::titles::refused;
-use crate::fragment::atoms::{AtomId, Conjugation};
+use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::{FragmentId, OpenEnd};
+use crate::fragment::substitution::Demand;
 use crate::molecule::BondOrder;
 use crate::reading::Refusal;
 
@@ -41,8 +40,7 @@ impl Draft {
         }
         // A bridge such as `azeno` leaves open which of its bonds is the double one. On a
         // saturated group it is this one.
-        let is_pending =
-            |atom: AtomId| self.workshop.atom(atom).conjugation == Conjugation::Pending;
+        let is_pending = |atom| self.workshop.is_pending(atom);
         let order = if is_pending(second_end.atom) && !is_pending(second) {
             BondOrder::Double
         } else {
@@ -67,14 +65,16 @@ impl Draft {
         let index = atoms.iter().position(|atom| *atom == first).unwrap_or(0);
         let before = index.checked_sub(1).and_then(|before| atoms.get(before));
         let next = atoms.get(index + 1).or(before).copied();
-        let wanted = Wanted::new(1, BondOrder::Single).starting_at(next);
-        let mut places = self.places_for(atoms, wanted, budget)?.unwrap_or_default();
+        let demand = Demand::usual(1, BondOrder::Single);
+        let shop = &self.workshop;
+        let places = shop.atoms_among(atoms, next, demand, budget)?;
+        let mut places = places.unwrap_or_default();
         places.retain(|place| *place != first);
         let title = self.title_of(parent);
         let Some(place) = places.first().copied() else {
             return Err(refused(format!("{title} has no second atom for a bridge")));
         };
-        if is_ambiguous(&self.workshop, &places, 1, budget)? {
+        if self.workshop.is_ambiguous(&places, 1, budget)? {
             self.doubt(format!("the second end of the bridge on {title}"));
         }
         Ok(place)

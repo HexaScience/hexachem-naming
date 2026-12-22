@@ -40,7 +40,7 @@ A module may use only the modules above it in this table. `make arch` checks it,
 | `locant` | The label of a position, in its normal form |
 | `tree` | The parts of a name: what each one is, and how they are nested |
 | `fragment` | Atoms, bonds and fragments while they are being built, and the questions about them: rings, valence, conjugation, equivalent atoms, CIP priorities |
-| `draft` | One tree, its fragments and its doubts, the questions about them, such as which atom a substituent binds to, and what a prefix changes on its own group |
+| `draft` | One tree, its fragments and its doubts, how far its parts reach, and what a prefix changes on its own group |
 | `vocabulary` | The words and rules of `resources/`, as typed tables |
 | `grammar` | Which kinds of token may follow each other |
 | `text` | The spelling of the text |

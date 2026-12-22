@@ -2,13 +2,11 @@
 
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::choose::Wanted;
-use crate::draft::doubt::is_ambiguous;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::{EndOrigin, FragmentId, FragmentKind, OpenEnd};
-use crate::fragment::valence::{OpenEnds, pairs};
-use crate::fragment::workshop::Workshop;
+use crate::fragment::substitution::Demand;
+use crate::fragment::valence::OpenEnds;
 use crate::molecule::BondOrder;
 use crate::reading::Refusal;
 use crate::tree::groups::GroupSubkind;
@@ -35,19 +33,22 @@ impl Draft {
         budget: &mut Budget,
     ) -> Result<AtomId, Refusal> {
         let fragment = self.workshop.atom(end.atom).fragment();
-        let mut wanted = Wanted::new(1, end.order).starting_at(Some(end.atom));
-        wanted.open_ends = open_ends;
+        let demand = Demand {
+            open_ends,
+            ..Demand::usual(1, end.order)
+        };
         let data = self.workshop.fragment(fragment);
         let first_atom = data.first_atom();
         let is_stem = is_chain_stem(data.kind);
-        let places = self.places_for(data.atoms(), wanted, budget)?;
+        let shop = &self.workshop;
+        let places = shop.atoms_among(data.atoms(), Some(end.atom), demand, budget)?;
         let places = places.unwrap_or_default();
         let Some(place) = places.first().copied() else {
             let title = self.title_of(fragment);
             return Err(refused(format!("no atom of {title} can be the open end")));
         };
         let is_usual = is_stem && Some(place) == first_atom;
-        if !is_usual && is_ambiguous(&self.workshop, &places, 1, budget)? {
+        if !is_usual && self.workshop.is_ambiguous(&places, 1, budget)? {
             let title = self.title_of(fragment);
             self.doubt(format!("the atom of {title} with the open end"));
         }
@@ -73,21 +74,6 @@ impl Draft {
             }
         }
         Ok(())
-    }
-}
-
-impl Workshop {
-    /// Makes single open ends of a double or triple one, as `ylidene` read as `diyl`. The new ones
-    /// come last. `FragmentTools.splitOutAtomIntoValency1OutAtoms`
-    pub(crate) fn split_end(&mut self, fragment: FragmentId, index: usize) {
-        let ends = &mut self.fragment_mut(fragment).open_ends;
-        let Some(end) = ends.get_mut(index) else {
-            return;
-        };
-        let more = usize::try_from(pairs(end.order) - 1).unwrap_or(0);
-        end.order = BondOrder::Single;
-        let new = OpenEnd::new(end.atom, BondOrder::Single, end.origin);
-        ends.extend(std::iter::repeat_n(new, more));
     }
 }
 

@@ -184,7 +184,7 @@ impl Draft {
             let Some(end) = shop.end(place).cloned() else {
                 continue;
             };
-            shop.remove_end(place);
+            shop.close_end(place);
             let found = acetals.iter().enumerate().find_map(|(index, acetal)| {
                 let atom = acetal.place(shop, end.locant.as_ref())?;
                 Some((index, atom))

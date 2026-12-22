@@ -4,7 +4,6 @@ use std::collections::BTreeSet;
 
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::doubt::are_bonds_alike;
 use crate::draft::open_ends::is_chain_stem;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::{AtomId, AtomMark, AtomRole, BondId, Conjugation, Valence};
@@ -111,9 +110,10 @@ impl Draft {
         if bonds.len() > count && !is_usual {
             let is_sure = if others.len() >= count {
                 let all = [bonds.as_slice(), &others].concat();
-                count == 1 && are_bonds_alike(shop, &all, budget)?
+                count == 1 && shop.are_bonds_equivalent(&all, budget)?
             } else {
-                (count == 1 || count + 1 == bonds.len()) && are_bonds_alike(shop, &bonds, budget)?
+                (count == 1 || count + 1 == bonds.len())
+                    && shop.are_bonds_equivalent(&bonds, budget)?
             };
             if !is_sure {
                 self.doubt(format!("the raised bonds of {}", self.title_of(fragment)));

@@ -2,11 +2,10 @@
 
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::choose::{ValenceRule, Wanted};
-use crate::draft::doubt::{is_ambiguous, likely_places};
 use crate::draft::titles::refused;
 use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::FragmentId;
+use crate::fragment::substitution::{Demand, ValenceLimit};
 use crate::fragment::workshop::Workshop;
 use crate::molecule::{BondOrder, Element};
 use crate::reading::Refusal;
@@ -203,19 +202,19 @@ impl Draft {
             Vec::new()
         };
         if places.len() < count {
-            let found = self.places_in_reach(first, Wanted::new(count, order), budget)?;
+            let found = self.places_in_reach(first, Demand::usual(count, order), budget)?;
             places = found.unwrap_or_default();
         }
         let Some(place) = places.first().copied() else {
             let title = self.title(group);
             return Err(refused(format!("no atom can take \"{title}\"")));
         };
-        if is_ambiguous(&self.workshop, &places, count, budget)? {
+        if self.workshop.is_ambiguous(&places, count, budget)? {
             let parent = self.title_of(self.workshop.atom(place).fragment());
             let reason = format!("Connection of {} to {parent}", self.title(group));
             self.doubt(reason);
             if count > 1
-                && let Some(likely) = likely_places(&self.workshop, &places, count, budget)?
+                && let Some(likely) = self.workshop.plausible_atoms(&places, count, budget)?
             {
                 places = likely;
             }
@@ -235,14 +234,14 @@ impl Draft {
     fn places_in_reach(
         &self,
         unit: NodeId,
-        wanted: Wanted,
+        demand: Demand,
         budget: &mut Budget,
     ) -> Result<Option<Vec<AtomId>>, Refusal> {
         let reach = self.tree.groups_in_reach(unit);
         for groups in [&reach.likely, &reach.unlikely] {
-            for valence in [ValenceRule::Kept, ValenceRule::MayRise] {
-                let wanted = Wanted { valence, ..wanted };
-                let found = self.places_in(groups, wanted, budget)?;
+            for limit in [ValenceLimit::Present, ValenceLimit::Any] {
+                let demand = Demand { limit, ..demand };
+                let found = self.places_in(groups, demand, budget)?;
                 if found.is_some() {
                     return Ok(found);
                 }
@@ -254,7 +253,7 @@ impl Draft {
     fn places_in(
         &self,
         groups: &[NodeId],
-        wanted: Wanted,
+        demand: Demand,
         budget: &mut Budget,
     ) -> Result<Option<Vec<AtomId>>, Refusal> {
         let is_root = |group: &NodeId| {
@@ -279,7 +278,8 @@ impl Draft {
                     }
                 }
             }
-            let found = self.places_for(&atoms, wanted.starting_at(data.entry), budget)?;
+            let shop = &self.workshop;
+            let found = shop.atoms_among(&atoms, data.entry, demand, budget)?;
             if found.is_some() {
                 return Ok(found);
             }
@@ -307,6 +307,7 @@ fn hydroxy_beside(shop: &Workshop, target: AtomId) -> AtomId {
     if shop.atom(target).element == Element::OXYGEN {
         return target;
     }
-    let found = shop.hydroxy_like(shop.neighbours(target), Element::OXYGEN);
+    let around: Vec<_> = shop.neighbours(target).collect();
+    let found = shop.single_ends(&around, Element::OXYGEN);
     found.first().copied().unwrap_or(target)
 }

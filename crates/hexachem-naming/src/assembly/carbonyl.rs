@@ -181,7 +181,7 @@ impl Draft {
         budget: &mut Budget,
     ) -> Result<(), Refusal> {
         let shop = &mut self.workshop;
-        let Some(backbone) = shop.numbered_atom(oxygen, budget)? else {
+        let Some(backbone) = shop.numbered_atom_near(oxygen, budget)? else {
             return Ok(());
         };
         let number = shop.atom(backbone).locants().first().cloned();
@@ -242,7 +242,7 @@ impl Draft {
                 continue;
             }
             if !locants.is_empty() {
-                let backbone = shop.numbered_atom(*atom, budget)?;
+                let backbone = shop.numbered_atom_near(*atom, budget)?;
                 let has_one = |atom| locants.iter().any(|locant| shop.has_locant(atom, locant));
                 if !backbone.is_some_and(has_one) {
                     continue;

@@ -35,7 +35,7 @@ impl Draft {
         {
             if count == 1 {
                 // `4,4'-(benzylidene)dianiline`
-                self.workshop.split_end(fragment, 0);
+                self.workshop.split_open_end(fragment, 0);
             }
             return self.join_multiplied(group, next, budget);
         }
@@ -147,7 +147,8 @@ impl Draft {
                 break;
             }
             // In `hydroxy...phosphoryloxy` the oxygen has no room, and the search goes on.
-            if !self.places_on(*other, 1, order, budget)?.is_empty() {
+            let places = self.workshop.atoms_for_one(*other, order, budget)?;
+            if !places.is_empty() {
                 break;
             }
         }

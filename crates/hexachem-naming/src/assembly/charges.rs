@@ -306,8 +306,8 @@ impl Draft {
             return;
         };
         let shop = &mut self.workshop;
-        let atoms = shop.fragment(fragment).atoms().iter().copied();
-        let oxygens = shop.hydroxy_like(atoms, Element::OXYGEN).into_iter();
+        let atoms = shop.fragment(fragment).atoms();
+        let oxygens = shop.single_ends(atoms, Element::OXYGEN).into_iter();
         let mut on_phosphorus = oxygens.filter(|oxygen| {
             let mut around = shop.neighbours(*oxygen);
             around.any(|other| shop.atom(other).element == Element::PHOSPHORUS)

@@ -178,10 +178,6 @@ impl Workshop {
         self.atom_mut(atom).conjugation = Conjugation::None;
     }
 
-    fn is_pending(&self, atom: AtomId) -> bool {
-        self.atom(atom).conjugation == Conjugation::Pending
-    }
-
     fn pending_beside(&self, atom: AtomId) -> impl Iterator<Item = AtomId> {
         let around = self.neighbours_inside(atom);
         around.filter(|other| self.is_pending(*other))

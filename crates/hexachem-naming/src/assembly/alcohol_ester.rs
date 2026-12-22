@@ -3,7 +3,6 @@
 use super::results::Results;
 use crate::budget::Budget;
 use crate::draft::Draft;
-use crate::draft::doubt::are_alike;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::FragmentId;
@@ -128,9 +127,11 @@ impl Draft {
         if !chosen.is_empty() {
             return Err(refused("only some of the esters have a position"));
         }
+        let different = free.iter().copied().collect();
         let is_clear = free.len() == acids.len()
             || free.len() > acids.len()
-                && (are_alike(shop, &free, budget)? || self.title_of(alcohol) == "glycerol");
+                && (shop.are_equivalent(&different, budget)?
+                    || self.title_of(alcohol) == "glycerol");
         free.truncate(acids.len());
         Ok(is_clear.then_some(free))
     }

@@ -127,7 +127,7 @@ impl Workshop {
         fragment.open_ends.get_mut(place.index)
     }
 
-    pub(super) fn remove_end(&mut self, place: EndPlace) {
+    pub(super) fn close_end(&mut self, place: EndPlace) {
         let ends = &mut self.fragment_mut(place.fragment).open_ends;
         if place.index < ends.len() {
             ends.remove(place.index);
@@ -145,7 +145,7 @@ impl Draft {
     ) -> Result<AtomId, Refusal> {
         let (place, end) = results.end(&self.workshop, index)?;
         let atom = self.atom_of_end(&end, budget)?;
-        self.workshop.remove_end(place);
+        self.workshop.close_end(place);
         Ok(atom)
     }
 
@@ -154,7 +154,7 @@ impl Draft {
         for place in results.ends(&self.workshop) {
             let order = self.workshop.end(place).map(|end| end.order);
             if order.is_some_and(|order| order != BondOrder::Single) {
-                self.workshop.split_end(place.fragment, place.index);
+                self.workshop.split_open_end(place.fragment, place.index);
             }
         }
     }

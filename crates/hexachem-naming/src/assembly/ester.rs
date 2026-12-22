@@ -111,7 +111,7 @@ impl Draft {
                 let end = place.and_then(|place| Some((place, self.workshop.end(place)?.atom)));
                 let missing = || refused(format!("no open end has the position {locant}"));
                 let (place, atom) = end.ok_or_else(missing)?;
-                self.workshop.remove_end(place);
+                self.workshop.close_end(place);
                 atom
             }
         };
