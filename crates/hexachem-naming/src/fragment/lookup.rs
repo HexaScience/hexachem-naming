@@ -152,7 +152,7 @@ impl Workshop {
 
     /// Whether the atom with a label is reached without passing another labelled atom of a group.
     /// `OpsinTools.depthFirstSearchForNonSuffixAtomWithLocant`
-    fn leads_to(&self, start: AtomId, locant: &Locant) -> bool {
+    pub(crate) fn leads_to(&self, start: AtomId, locant: &Locant) -> bool {
         let mut seen = BTreeSet::from([start]);
         let mut waiting = vec![start];
         while let Some(atom) = waiting.pop() {

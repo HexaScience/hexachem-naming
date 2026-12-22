@@ -91,19 +91,24 @@ impl Workshop {
     fn rename_in_configurations(&mut self, old: AtomId, new: AtomId) {
         let neighbours: Vec<_> = self.neighbours(old).collect();
         for neighbour in neighbours {
-            if let Some(centre) = &mut self.atom_mut(neighbour).configuration {
-                for place in &mut centre.neighbours {
-                    if *place == Place::Atom(old) {
-                        *place = Place::Atom(new);
-                    }
+            self.rename_beside(neighbour, old, new);
+        }
+    }
+
+    /// The same for the configuration of one atom and those of its bonds.
+    pub(crate) fn rename_beside(&mut self, neighbour: AtomId, old: AtomId, new: AtomId) {
+        if let Some(centre) = &mut self.atom_mut(neighbour).configuration {
+            for place in &mut centre.neighbours {
+                if *place == Place::Atom(old) {
+                    *place = Place::Atom(new);
                 }
             }
-            for bond in self.atom(neighbour).bonds.clone() {
-                if let Some(sides) = &mut self.bond_mut(bond).configuration {
-                    for atom in &mut sides.path {
-                        if *atom == old {
-                            *atom = new;
-                        }
+        }
+        for bond in self.atom(neighbour).bonds.clone() {
+            if let Some(sides) = &mut self.bond_mut(bond).configuration {
+                for atom in &mut sides.path {
+                    if *atom == old {
+                        *atom = new;
                     }
                 }
             }

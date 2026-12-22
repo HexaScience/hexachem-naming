@@ -10,6 +10,7 @@
     reason = "a test stops at the first surprise"
 )]
 
+mod chalcogen_acids;
 mod comparison;
 mod corpus;
 mod forbidden_calls;
