@@ -97,6 +97,7 @@ Where we differ from OPSIN on purpose:
 - With two neighbours outside of a ring at an atom, only these two are compared for `cis` and `trans`. OPSIN compares all four, and fails when both ways around the ring are alike.
 - `rac` or `rel` for a compound with several open centres, or with none, is left out with a doubt. OPSIN says nothing.
 - `D` or `L` that fits more than one centre is refused. OPSIN takes the first one.
+- Two branches that are alike so far are read one after the other for the CIP rules, the higher one to its end. OPSIN reads both together, and then puts phenyl before some alkenyl groups.
 - A direction of rotation such as `(+)` gives a doubt, because the structure does not say it.
 - `cis` or `trans` beside `R` or `S` is checked against these centres. OPSIN gives it to another ring without configurations. When it does not say which neighbours it compares, it is left out with a doubt; OPSIN refuses the name.
 

@@ -131,6 +131,15 @@ fn neighbours_have_the_order_of_opsin() {
     }
 }
 
+/// Cyclohexenyl against phenyl. Both have two branches that are alike in the third sphere. In the
+/// fourth, the higher branch of cyclohexenyl has `(C,C,H)` and `(C,H,H)` and the one of phenyl
+/// `(C,C,H)` and a copy. OPSIN reads both branches together and puts phenyl first.
+#[test]
+fn a_higher_branch_is_read_to_its_end_before_the_next_one() {
+    let text = "C(O)(C1=CCCCC1C(C)C)C1=CC=CC=C1";
+    assert_eq!(drawn(text).order(1), [0, 12, 3, 2]);
+}
+
 /// `StereochemistryTest.testCipUnassignable`: both ways around the ring are the same.
 #[test]
 fn equal_branches_have_no_order() {

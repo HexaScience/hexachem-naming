@@ -42,7 +42,7 @@ pub(super) struct Rank {
 }
 
 /// The number of a node in its [`Digraph`].
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct NodeNumber(usize);
 
 /// An atom at the end of one way from the start.
