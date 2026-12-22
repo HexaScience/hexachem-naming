@@ -4,7 +4,7 @@ use crate::budget::Budget;
 use crate::draft::Draft;
 use crate::grammar::Grammar;
 use crate::molecule::Molecule;
-use crate::options::Options;
+use crate::options::{Options, Radicals};
 use crate::reading::{LoadError, Reading, Refusal};
 use crate::vocabulary::Vocabulary;
 use crate::{assembly, components, stereo, text, words};
@@ -54,7 +54,7 @@ impl NameReader {
         )?;
         for tree in trees {
             let mut draft = Draft::new(tree);
-            match self.build(&mut draft, &mut budget) {
+            match self.build(&mut draft, options.radicals, &mut budget) {
                 Ok(molecule) if draft.doubts.is_empty() => return Ok(Reading::Certain(molecule)),
                 Ok(molecule) => {
                     doubtful.get_or_insert(Reading::Doubtful {
@@ -72,9 +72,14 @@ impl NameReader {
         doubtful.ok_or_else(|| reason.unwrap_or(Refusal::Unknown { rest: text }))
     }
 
-    fn build(&self, draft: &mut Draft, budget: &mut Budget) -> Result<Molecule, Refusal> {
+    fn build(
+        &self,
+        draft: &mut Draft,
+        radicals: Radicals,
+        budget: &mut Budget,
+    ) -> Result<Molecule, Refusal> {
         components::resolve(draft, &self.vocabulary, budget)?;
         assembly::join(draft, budget)?;
-        stereo::finish(draft, budget)
+        stereo::finish(draft, radicals, budget)
     }
 }

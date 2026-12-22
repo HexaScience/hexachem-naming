@@ -1,18 +1,12 @@
 //! The configurations of the workshop, as those of a [`crate::Molecule`].
 
 use super::survey::describe;
+use crate::assembly::output::Placed;
 use crate::fragment::atoms::{AtomId, DoubleBondSides, Place, WorkBond};
 use crate::fragment::turns::with_lone_pair;
 use crate::fragment::workshop::Workshop;
 use crate::molecule::{AtomIndex, Centre, DoubleBond, Neighbour};
 use crate::reading::Refusal;
-
-/// The configurations of a molecule.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Configurations {
-    pub(crate) centres: Vec<Centre>,
-    pub(crate) double_bonds: Vec<DoubleBond>,
-}
 
 /// Translates every configuration of the workshop. `index` gives the place of an atom in the
 /// molecule.
@@ -22,8 +16,8 @@ pub(crate) struct Configurations {
 pub(crate) fn configurations(
     shop: &Workshop,
     index: impl Fn(AtomId) -> Option<AtomIndex>,
-) -> Result<Configurations, Refusal> {
-    let mut found = Configurations::default();
+) -> Result<Placed, Refusal> {
+    let mut found = Placed::default();
     let fragments = shop.fragments().map(|fragment| shop.fragment(fragment));
     for atom in fragments.flat_map(|fragment| fragment.atoms().iter().copied()) {
         let wrong = || {
