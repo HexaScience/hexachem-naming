@@ -71,7 +71,7 @@ impl NameReader {
 
     fn build(&self, draft: &mut Draft, budget: &mut Budget) -> Result<Molecule, Refusal> {
         components::resolve(draft, &self.vocabulary, budget)?;
-        assembly::join(draft, &self.vocabulary, budget)?;
+        assembly::join(draft, budget)?;
         stereo::finish(draft, budget)
     }
 }

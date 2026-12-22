@@ -57,6 +57,10 @@ mod rings;
 mod suffixes;
 mod sugars;
 
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "the packages of docs/PLAN.md use it")
+)]
 mod assembly;
 mod stereo;
 
