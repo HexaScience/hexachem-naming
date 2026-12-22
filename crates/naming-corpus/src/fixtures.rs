@@ -66,6 +66,9 @@ pub const FAMILIES: &[Family] = &[
 pub const AMBIGUOUS: &str = include_str!("../fixtures/lists/ambiguous.txt");
 /// Names that must not give that doubt.
 pub const UNAMBIGUOUS: &str = include_str!("../fixtures/lists/unambiguous.txt");
+/// Acids and an ester with the oxygen, sulfur, selenium and tellurium atoms at their ends, such as
+/// `=O OH SH`, after a tab.
+pub const CHALCOGEN_ACIDS: &str = include_str!("../fixtures/lists/chalcogenAcidLocants.txt");
 /// Names that must be refused.
 pub const UNINTERPRETABLE: &str = include_str!("../fixtures/lists/uninterpretable.txt");
 

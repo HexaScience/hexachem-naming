@@ -44,11 +44,22 @@ fn a_name_over_a_limit_is_refused() {
 #[test]
 fn a_stage_that_is_not_written_says_so() {
     let refused = refusal("ethane", &Options::default());
-    assert_eq!(refused, Refusal::NotBuilt(Stage::Words));
+    assert_eq!(refused, Refusal::NotBuilt(Stage::Components));
     assert_eq!(
         refused.to_string(),
-        "the splitting into tokens of this library is not written yet"
+        "the reading of components of this library is not written yet"
     );
+}
+
+/// `ParserTest.testParseThrowsWhenNameIsUninterpretable` and
+/// `NameToStructureConfigurationsTest.testAllowRadicals`
+#[test]
+fn a_refusal_says_what_is_wrong_with_the_words() {
+    let options = Options::default();
+    let rest = "|foo toluene".to_owned();
+    let refused = refusal("ethyl acet|foo toluene", &options);
+    assert_eq!(refused, Refusal::Unknown { rest });
+    assert_eq!(refusal("methyl", &options), Refusal::Radical);
 }
 
 #[test]

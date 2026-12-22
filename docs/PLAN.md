@@ -94,6 +94,54 @@ Where we differ from OPSIN on purpose:
 - Isotopes are compared with the atomic weight of the element, so 11C is lower than C. A mass number too near to that weight is refused.
 - With two neighbours outside of a ring at an atom, only these two are compared for `cis` and `trans`. OPSIN compares all four, and fails when both ways around the ring are alike.
 
+### What the core of package J leaves to others
+
+The core is written in `rings/`, before package E, because it needs only fragments: fused systems and their numbers, benzo rings, Hantzsch-Widman rings, von Baeyer and spiro descriptors, rings that share an atom, bridges, rows of equal rings, phanes, and the texts of hydrocarbon families. Each function takes fragments that are already drawn, and the pieces of the name as text or as positions.
+
+Three answers need a decision of the caller:
+
+- `Numbering::Unsure`: the rings are joined, but no rule here gives certain numbers. The system has no labels, so a position in it is refused by itself. The structure alone is right.
+- `Positions::Assumed`: the name left out where the rings or the heteroatoms are, and more than one place is possible. `benzofuran` is such a case and is clear by convention, `thienopyridine` is not.
+- the unclear labels of a phane, such as `12` for both an atom of the large ring and an atom in the ring at 1. The name is ambiguous when it uses one of them.
+
+Still open in package J, because it needs clean trees (F), the order of the steps (G) or the tables (B):
+
+- which groups of a name form one ring system, and the removal of their brackets, numbers and multipliers from the tree;
+- what the parts beside a ring say about its double bonds: the `ene` after a cycloalkane or a partly saturated Hantzsch-Widman ring in a fusion name, the added hydrogens in `spiro[isoquinoline-2(1H),2'-...]`, and the delta convention;
+- when the numbers in front of `benzo` are for something else, as in `4-benzofuran-2-yl`;
+- the look at the suffix for names such as `thiol` and `seleninic` (`NameRule`), and the charge of `dithiazolium`;
+- the choice of an atom when the name gives no position in a spiro name, a bridge or a row of rings;
+- features of a component that must be used before it is copied, and the check that no component of a ring is left alone;
+- the skeleton of a phane from its multiplier, and the bridges that are written as an alkane, such as `methano`.
+
+Where we differ from OPSIN on purpose:
+
+- All rings are turned the same way once. OPSIN turns them again for each ring where a drawing begins, and can then walk around some drawings the wrong way.
+- OPSIN draws some bonds of a ring with ten or more atoms on the opposite side. Both ways are tried here, and different numbers are `Unsure`.
+- Numberings that are equally good have to be the same by symmetry. OPSIN takes the first one. It also labels several atoms inside a system in the order of the text; here only a single one has a label.
+- Rings are searched with one more step (`fragment/rings`), because the order of the atoms could give a ring of 18 atoms in benzo[a]coronene.
+- `bifuro[2,3-b]pyridine` is read: OPSIN splits the bracket at its comma. Letters of sides that are not in a row, a bond that two components make twice, and two equally long ways between two positions are refused.
+- Two bridges with the same highest bridgehead, and the bridges after them, have no numbers. OPSIN keeps the order of the name.
+- A lambda valence without a position in a name such as `thiazole` is refused. OPSIN forgets it.
+
+### What the sugars leave to others
+
+Package K is written. Its four entries are `sugars::series::apply` for `D` and `L`, `sugars::stems::settle` for the chain, the ring and alpha or beta, `sugars::linkages::apply` for `(1->4)`, and `sugars::prefixes::apply` for `gluco` and the like.
+
+- The first three are called by package G at the places of `applyDLPrefixes`, `processCarbohydrates` and `processBiochemicalLinkageDescriptors`. The last one is called by `stereo`, after the terms with a position and before those without one, with the centres that no term was used for.
+- Package F gives alpha and beta before a sugar as `Part::Locants` with the labels `alpha` and `beta`, as OPSIN does, and not as `StereoTerm::Face`.
+- `deoxy`, `anhydro` and `dehydro` are applied in `StructureBuildingMethods`, so package L writes them. An atom that loses its hydroxy group keeps its configuration with `Place::DeoxyHydrogen`.
+- `-onic`, `-osonic` and `-uronic acid`, `-itol` and the lactones are suffix rules of package H. The sugars only give `-uronic`, `-itol`, `-yl` and `-oside` their position. `-ulose` in front of a ring, `-osulose`, `-odialdose` and `-aric acid` are finished here, and their suffix is taken out of the tree.
+
+Where we differ from OPSIN on purpose:
+
+- Refused: a ring at a carbon without a carbonyl group, where OPSIN oxidises the carbon; several ketones without positions, where OPSIN takes 2 and 3; alpha or beta when the prefixes behind it are of both series or there is none; alpha or beta of a ring that is counted from the other end, such as `6,2-pyranose`.
+- A glycosyl group binds with the carbon that the ring made anomeric, also when the name gives the ends of the ring. OPSIN takes the usual carbon.
+- `alpha-DL-` puts the anomeric carbon in the racemic group of the other centres.
+- `alpha-neuraminyl` can be read.
+
+The table of OPSIN gives the ring of `neuraminyl` wrong numbers: carbon 3 has none, carbon 4 is called 3 and its oxygen 4. We keep the table as it is, so a position 3 or 4 of `neuraminyl` must be refused or the table corrected before package L uses it.
+
 ## The kernel
 
 "Kernel" means the questions about atoms and bonds that are not about names. OPSIN carries its own, and it is small: about 3,000 lines. We need nothing more.
@@ -151,11 +199,26 @@ Package B gave the same comparison again with the code of the library, and these
 | States kept after the whole corpus | | about 1,000 states, 4 MB |
 | Work that the budget counts | 10,000,000 | 6,000 for half of the names, 177,000 at most |
 
+Package D measured the whole way from a text to its sorted trees, over the same names, with the spelling brought to one form and the name cut into words. Other builds ran on the computer at the same time and loading took about twice as long as above, so the times are upper bounds. The work does not depend on the computer:
+
+| Measure | Result |
+| --- | --- |
+| Trees of one name, nothing known before | 4.3 ms for half of them, 106 ms for the slowest |
+| The same when the states are known | 0.03 ms for half of them, 9.5 ms for the slowest |
+| Work that the budget counts | 8,700 for half of the names, 589,000 at most |
+| Names of the corpus with a tree | all 1,466 |
+
 The states that are kept have a limit of about 6 MB, and are thrown away after the name that goes over it. Two such caches wait for the next names, for two threads. The answer and the price in the budget are the same with a new cache, and a test compares them. A step costs the size of the state that it reaches, so the budget also limits the time and the memory of a hostile name.
 
 OPSIN reads a name a second time from right to left to say where it fails (`ReverseParseRules`). We do not: it needs a second grammar, and only for a message. The farthest place that the search reached gives the message.
 
-Things to keep in the search of step 2: annotation symbols are tried in ascending order, words of the tables are compared in lower case, the token expressions see the original letters, and the farthest accepted place is kept for the message of a refusal. OPSIN gives up above 128 results for one word, and so do we.
+Things to keep in the search of step 2: annotation symbols are tried in ascending order, words of the tables are compared in lower case, the token expressions see the original letters, and the farthest accepted place is kept for the message of a refusal. OPSIN gives up when a word has 129 results and gets another one, or when the words of a name can be combined in more than 128 ways, and so do we.
+
+Three things of the trees that package D writes:
+
+- The nodes `Substituent`, `Root` and `FunctionalTerm` have no letters of their own. The letters are in the tokens that they hold, and in the word.
+- A functional term that becomes a group is a `SimpleGroup`. OPSIN keeps the old type for a term that joins a substituent, as in `acetone 4-phenylsemicarbazone`, and no rule asks for it.
+- When the only word is a substituent and the caller refuses radicals, the reason is `Refusal::Radical`.
 
 ## The public interface
 
@@ -176,7 +239,7 @@ Recommended: MPL-2.0 for our files, and the MIT notice of OPSIN with every copy 
 
 - **Corpus.** The 32 families of OPSIN, 1,466 names, are in `crates/naming-corpus/fixtures/`. They are compared as OPSIN does it: InChI with fixed hydrogens, then the layers up to the isotopes. An InChI without its fixed hydrogens cannot tell some tautomers apart, so an equal answer is not a full proof.
 - **The comparison itself is tested.** 1,409 of the expected structures go from InChI to `Molecule` and back without a change. The 57 others hold deuterium or tritium, which the `inchi` crate does not always give back. One molecule drawn by hand covers that case.
-- **Lists.** 77 texts must be refused, and that test runs now. 39 names must give the doubt "ambiguous" and 65 must not: package N turns these on. The 26 chalcogen acids belong to package I.
+- **Lists.** 77 texts must be refused, and that test runs now. 39 names must give the doubt "ambiguous" and 65 must not: package N turns these on. The 26 chalcogen acids belong to package I, which proves 25 of them on the parts of the name. `RIGHT_ACIDS` in `chalcogen_acids.rs` counts the whole names, and goes up with the packages that read them.
 - **Unit tests of OPSIN.** Its Java tests hold many small cases for one step each. The package that writes a step takes the cases of that step along, and names the Java test.
 - **A wrong structure is worse than a refusal.** `make test` fails when one structure of the corpus is different, and `RIGHT_STRUCTURES` in `corpus.rs` goes up with each package.
 - **More names later.** With OPSIN running on a developer's computer, thousands of names could be compared. It needs a Java machine, so it comes after the first milestone (decision 0005). Results would be stored as fixtures, and the tool would stay out of the library.
@@ -195,8 +258,8 @@ A package owns its files, and nobody else changes them while it is in progress. 
 | E | First slice | `components/mod.rs`, `components/{groups,chains}`, `suffixes/mod.rs`, `assembly/mod.rs`, `assembly/{bonds,finish}`, first `stereo` | the parts of the big classes that simple names use | | 1,500 | C, D |
 | F | Clean trees | `components/clean/` | `ComponentGenerator` | 2,860 | 2,300 | E |
 | G | Positions and brackets | `components/place/` | `ComponentProcessor` (brackets, locants, multipliers, amino acids, missing spaces), `FragmentTools`, `WordRulesOmittedSpaceCorrector`, `AmbiguityChecker` | 4,400 | 3,300 | E |
-| H | Suffixes | `suffixes/` | `SuffixApplier`, `SuffixRules` | 760 | 800 | E |
-| I | Replacement | `replacement` | `FunctionalReplacement` | 940 | 900 | H |
+| H | Suffixes | `suffixes/`, `fragment/{ambiguity,characteristic,substitution}` with G | `SuffixApplier`, `SuffixRules` | 760 | 800 | E |
+| I | Replacement | `replacement/` | `FunctionalReplacement` | 940 | 900 | H |
 | J | Rings | `rings` | `FusedRingBuilder`, `FusedRingNumberer`, `PhaneAmplifier`, and the bridged, spiro and Hantzsch-Widman parts of `ComponentProcessor` | 3,500 | 2,900 | E |
 | K | Sugars | `sugars` | the carbohydrate part of `ComponentProcessor` | 800 | 800 | G |
 | L | Joining and word rules | `assembly/` | `StructureBuilder`, `StructureBuildingMethods` | 4,370 | 3,700 | E |

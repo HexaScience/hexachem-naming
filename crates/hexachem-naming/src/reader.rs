@@ -45,7 +45,14 @@ impl NameReader {
         let mut budget = Budget::new(&options.limits);
         let mut doubtful = None;
         let mut reason = None;
-        for tree in words::interpretations(text, &self.vocabulary, &self.grammar, &mut budget)? {
+        let trees = words::interpretations(
+            &text,
+            &self.vocabulary,
+            &self.grammar,
+            options.radicals,
+            &mut budget,
+        )?;
+        for tree in trees {
             let mut draft = Draft::new(tree);
             match self.build(&mut draft, &mut budget) {
                 Ok(molecule) if draft.doubts.is_empty() => return Ok(Reading::Certain(molecule)),
@@ -62,11 +69,7 @@ impl NameReader {
                 }
             }
         }
-        doubtful.ok_or_else(|| {
-            reason.unwrap_or_else(|| Refusal::Unknown {
-                rest: text.to_owned(),
-            })
-        })
+        doubtful.ok_or_else(|| reason.unwrap_or(Refusal::Unknown { rest: text }))
     }
 
     fn build(&self, draft: &mut Draft, budget: &mut Budget) -> Result<Molecule, Refusal> {
