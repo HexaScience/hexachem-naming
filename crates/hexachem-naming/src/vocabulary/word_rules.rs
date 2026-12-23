@@ -78,7 +78,7 @@ pub(crate) enum WordLetters {
     DiylOrYlene,
     /// The end `-amide`.
     Amide,
-    /// The end `-ol`.
+    /// The end `-ol`, or one of the [`PHENOLS`] without it.
     Ol,
     /// Another end than `-ic` and `-ous`.
     NotIcOrOus,
@@ -208,6 +208,10 @@ mod tests {
             (WordLetters::Amide, "amide}", true),
             (WordLetters::Ol, "ethanol", true),
             (WordLetters::Ol, "ethanoli", false),
+            (WordLetters::Ol, "hydroquinone", true),
+            (WordLetters::Ol, "hydroquinon", true),
+            (WordLetters::Ol, "Vanillin", true),
+            (WordLetters::Ol, "quinone", false),
             (WordLetters::NotIcOrOus, "ferric", false),
             (WordLetters::NotIcOrOus, "ferrOUS", false),
             (WordLetters::NotIcOrOus, "ferric)", true),

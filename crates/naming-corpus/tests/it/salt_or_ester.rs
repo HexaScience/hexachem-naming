@@ -5,25 +5,35 @@ use hexachem_naming::Reading;
 
 use super::unclear_names::{assert_same, certain, read};
 
+const ESTER_OR_SALT: &str = "forms an ester or a salt here";
+const NO_SALT: &str = "the compounds form no salt, and may be bound to each other";
+const ONE_OXYGEN_OR_TWO: &str = "the carbonate binds one oxygen or two";
+
+/// Each name has one doubt, and its text ends with `reason`.
 #[track_caller]
-fn assert_doubtful(names: &[&str]) {
+fn assert_doubtful(names: &[&str], reason: &str) {
     for name in names {
-        let reading = read(name);
-        assert!(
-            matches!(reading, Reading::Doubtful { .. }),
-            "{name}: {reading:?}"
-        );
+        match read(name) {
+            Reading::Doubtful { doubts, .. } => assert!(
+                matches!(doubts.as_slice(), [doubt] if doubt.to_string().ends_with(reason)),
+                "{name}: {doubts:?}"
+            ),
+            other @ (Reading::Certain(_) | Reading::Refused(_)) => panic!("{name}: {other:?}"),
+        }
     }
 }
 
 #[test]
 fn an_alcohol_with_an_amine_and_an_inorganic_acid_give_a_doubt() {
-    assert_doubtful(&[
+    let names = [
         "codeine phosphate",
         "codeine sulfate",
         "2-aminoethanol sulfate",
+        "2-(2-aminoethoxy)ethanol sulfate",
+        "2-[2-(2-aminoethoxy)ethoxy]ethanol phosphate",
         "(2R)-1-(isopropylamino)-3-(naphthalen-1-yloxy)propan-2-ol sulfate",
-    ]);
+    ];
+    assert_doubtful(&names, ESTER_OR_SALT);
 }
 
 #[test]
@@ -32,6 +42,7 @@ fn an_ester_with_a_position_or_without_an_amine_is_certain() {
         "adenosine triphosphate",
         "uridine 5'-phosphate",
         "propan-2-ol phosphate",
+        "2-(2-methoxyethoxy)ethanol sulfate",
     ] {
         certain(name);
     }
@@ -46,20 +57,25 @@ fn a_phenol_without_the_ending_of_an_alcohol_forms_an_ester() {
 
 #[test]
 fn a_carbonate_with_a_free_acid_gives_a_doubt() {
-    assert_doubtful(&["catechol carbonate"]);
+    assert_doubtful(
+        &["catechol carbonate", "ethanol carbonate"],
+        ONE_OXYGEN_OR_TWO,
+    );
 }
 
 #[test]
 fn neutral_compounds_that_form_no_salt_give_a_doubt() {
-    assert_doubtful(&[
+    let names = [
         "iodobenzene diacetate",
+        "benzo[1,2-b:4,5-b']dithiophene diacetate",
         "benzaldehyde diacetate",
         "salicylic acid acetate",
         "benzaldehyde oxime acetate",
         "anthracene-9,10-diol dicarbonate",
         "ethanol toluene",
         "acetone water",
-    ]);
+    ];
+    assert_doubtful(&names, NO_SALT);
 }
 
 #[test]

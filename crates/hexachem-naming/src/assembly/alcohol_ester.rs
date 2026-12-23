@@ -1,5 +1,7 @@
 //! `uridine 5'-phosphate`, which may be an ester or two compounds side by side.
 
+use std::collections::HashSet;
+
 use super::results::Results;
 use crate::budget::Budget;
 use crate::draft::Draft;
@@ -90,7 +92,8 @@ impl Draft {
             let says_charge = lost.is_some_and(|group| group.acid_sites_lost > 0);
             let sites = results.acid_sites(&self.workshop);
             if sites.len() > 1 && self.title(group).eq_ignore_ascii_case("carbon") {
-                // `catechol carbonate` is a ring, and the name does not say it.
+                // `catechol carbonate` is a ring, and `ethanol carbonate` may have one ethyl or
+                // two. The name does not say it.
                 let reason = "the carbonate binds one oxygen or two";
                 self.doubt(reason.to_owned());
             }
@@ -187,12 +190,18 @@ impl Draft {
     }
 
     /// Whether an alcohol has a nitrogen that takes the proton of an acid, as in triethanolamine.
+    /// It may be far from the main group, as in `2-(2-aminoethoxy)ethanol`. The acids are not bound
+    /// yet, so the bonds lead to the atoms of the alcohol only.
     fn has_amine(&self, alcohol: FragmentId) -> bool {
         let shop = &self.workshop;
-        let start = shop.fragment(alcohol).atoms().to_vec();
-        let around = start.iter().flat_map(|atom| shop.neighbours(*atom));
-        let mut atoms = start.iter().copied().chain(around);
-        atoms.any(|atom| {
+        let mut atoms = shop.fragment(alcohol).atoms().to_vec();
+        let mut seen: HashSet<AtomId> = atoms.iter().copied().collect();
+        let mut next = 0;
+        while let Some(atom) = atoms.get(next).copied() {
+            next += 1;
+            atoms.extend(shop.neighbours(atom).filter(|other| seen.insert(*other)));
+        }
+        atoms.into_iter().any(|atom| {
             let data = shop.atom(atom);
             let is_single = shop.bond_sum(atom) == i32::try_from(data.bonds().len()).unwrap_or(0);
             data.element == Element::NITROGEN

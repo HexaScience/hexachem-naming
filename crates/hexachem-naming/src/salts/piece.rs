@@ -95,15 +95,15 @@ impl Piece {
         if data.element.is_metal() {
             self.metals.push(data.element);
         }
-        let is_alone = graph.heavy(atom).next().is_none();
+        let is_compound = data.charge == 0 && graph.heavy(atom).next().is_none();
         let is_organic = matches!(data.element, Element::CARBON | Element::NITROGEN);
         let traits = [
             (Trait::Acid, graph.gives_proton(atom)),
             (Trait::WeakAcid, !is_organic && graph.has_hydroxy(atom)),
             (Trait::Base, graph.takes_proton(atom)),
             (Trait::Oxime, graph.is_oxime(atom)),
-            (Trait::Water, is_alone && data.element == Element::OXYGEN),
-            (Trait::Hydrohalic, is_alone && data.element.is_halogen()),
+            (Trait::Water, is_compound && data.element == Element::OXYGEN),
+            (Trait::Hydrohalic, is_compound && data.element.is_halogen()),
         ];
         let found = traits.iter().filter(|(_, is_there)| *is_there);
         self.traits.extend(found.map(|(found, _)| *found));
@@ -166,8 +166,7 @@ impl<'part> Graph<'part> {
         let Some(data) = self.molecule.atoms().get(atom.0) else {
             return false;
         };
-        let written = self.around(atom).count() - self.heavy(atom).count();
-        if data.charge != 0 || usize::from(data.hydrogens) + written == 0 {
+        if data.charge != 0 || !self.has_hydrogen(atom) {
             return false;
         }
         let mut heavy = self.heavy(atom);
@@ -207,10 +206,22 @@ impl<'part> Graph<'part> {
         has_double_bond || unsaturated < 2
     }
 
+    /// Whether an atom has a hydrogen, counted or written as in `(2H)`.
+    fn has_hydrogen(&self, atom: AtomIndex) -> bool {
+        let data = self.molecule.atoms().get(atom.0);
+        data.is_some_and(|data| data.hydrogens > 0)
+            || self
+                .around(atom)
+                .any(|other| other.element == Element::HYDROGEN)
+    }
+
     fn has_hydroxy(&self, atom: AtomIndex) -> bool {
         self.heavy(atom).any(|other| {
             let data = self.molecule.atoms().get(other.atom.0);
-            other.element == Element::OXYGEN && data.is_some_and(|data| data.hydrogens > 0)
+            other.element == Element::OXYGEN
+                && other.order == BondOrder::Single
+                && data.is_some_and(|data| data.charge == 0)
+                && self.has_hydrogen(other.atom)
         })
     }
 

@@ -39,8 +39,8 @@ pub(crate) fn is_unexplained(name: &str, molecule: &Molecule) -> bool {
     let mut pieces = Piece::all(molecule);
     let name = name.to_ascii_lowercase();
     let is_hydrate = name.contains("hydrat");
-    let is_list = [":", ";", " with ", " and ", " salt"];
-    let is_list = is_list.iter().any(|sign| name.contains(sign));
+    let is_list = ["; ", " with ", " and ", " salt"];
+    let is_list = is_list.iter().any(|sign| name.contains(sign)) || has_ratio(&name);
     pieces.retain(|piece| !(is_hydrate && piece.has(Trait::Water)));
     let has_reason = |piece: &Piece| {
         piece.charge != 0 || piece.has(Trait::Hydrohalic) || !piece.metals.is_empty()
@@ -57,4 +57,31 @@ pub(crate) fn is_unexplained(name: &str, molecule: &Molecule) -> bool {
         let mut others = pieces.iter().enumerate().filter(|(at, _)| *at != acid);
         others.any(|(_, other)| is_base(other))
     })
+}
+
+/// Whether a name counts its compounds in brackets, as in `(1:2)`. A colon also separates
+/// positions, as in `benzo[1,2-b:4,5-b']dithiophene`.
+fn has_ratio(name: &str) -> bool {
+    let is_count = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    let mut brackets = name.split(['(', ')', '[', ']']);
+    brackets.any(|text| text.contains(':') && text.split(':').all(is_count))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::has_ratio;
+
+    #[test]
+    fn a_ratio_is_not_a_list_of_positions() {
+        let cases = [
+            ("phenol acetate (1:2)", true),
+            ("phenol acetate [1:2:1]", true),
+            ("benzo[1,2-b:4,5-b']dithiophene diacetate", false),
+            ("phenol acetate", false),
+            ("phenol acetate (1:)", false),
+        ];
+        for (name, expected) in cases {
+            assert_eq!(has_ratio(name), expected, "{name}");
+        }
+    }
 }
