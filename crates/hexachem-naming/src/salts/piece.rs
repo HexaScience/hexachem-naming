@@ -1,6 +1,8 @@
 //! What each compound inside a part of a salt can do: carry a charge, give a proton, take one, bind
 //! a metal.
 
+use std::collections::BTreeSet;
+
 use crate::molecule::{Atom, AtomIndex, Bond, BondOrder, Element, Molecule};
 
 /// What a compound has for a metal, the least first.
@@ -15,12 +17,27 @@ pub(super) enum Ligand {
     Carbanion,
 }
 
+/// What a compound is or has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Trait {
+    /// The hydroxy group of an acid, or a hydrogen halide.
+    Acid,
+    /// OH on another atom than carbon and nitrogen, as in phosphorous acid.
+    WeakAcid,
+    /// A nitrogen that takes a proton.
+    Base,
+    /// `C=N-OH`
+    Oxime,
+    Water,
+    /// A halogen without another atom than hydrogen.
+    Hydrohalic,
+}
+
 /// Atoms that bonds hold together.
 #[derive(Debug, Default)]
 pub(super) struct Piece {
     pub(super) charge: i32,
-    pub(super) is_acid: bool,
-    pub(super) is_base: bool,
+    traits: BTreeSet<Trait>,
     pub(super) ligand: Ligand,
     pub(super) metals: Vec<Element>,
 }
@@ -66,6 +83,10 @@ impl Piece {
         pieces
     }
 
+    pub(super) fn has(&self, wanted: Trait) -> bool {
+        self.traits.contains(&wanted)
+    }
+
     fn take(&mut self, graph: &Graph<'_>, atom: AtomIndex) {
         let Some(data) = graph.molecule.atoms().get(atom.0) else {
             return;
@@ -74,8 +95,18 @@ impl Piece {
         if data.element.is_metal() {
             self.metals.push(data.element);
         }
-        self.is_acid |= graph.gives_proton(atom);
-        self.is_base |= graph.takes_proton(atom);
+        let is_alone = graph.heavy(atom).next().is_none();
+        let is_organic = matches!(data.element, Element::CARBON | Element::NITROGEN);
+        let traits = [
+            (Trait::Acid, graph.gives_proton(atom)),
+            (Trait::WeakAcid, !is_organic && graph.has_hydroxy(atom)),
+            (Trait::Base, graph.takes_proton(atom)),
+            (Trait::Oxime, graph.is_oxime(atom)),
+            (Trait::Water, is_alone && data.element == Element::OXYGEN),
+            (Trait::Hydrohalic, is_alone && data.element.is_halogen()),
+        ];
+        let found = traits.iter().filter(|(_, is_there)| *is_there);
+        self.traits.extend(found.map(|(found, _)| *found));
         self.ligand = self.ligand.max(graph.ligand(atom, *data));
     }
 }
@@ -174,6 +205,23 @@ impl<'part> Graph<'part> {
             }
         }
         has_double_bond || unsaturated < 2
+    }
+
+    fn has_hydroxy(&self, atom: AtomIndex) -> bool {
+        self.heavy(atom).any(|other| {
+            let data = self.molecule.atoms().get(other.atom.0);
+            other.element == Element::OXYGEN && data.is_some_and(|data| data.hydrogens > 0)
+        })
+    }
+
+    /// The nitrogen of `C=N-OH`, which an acid turns into an ester as well as into a salt.
+    fn is_oxime(&self, atom: AtomIndex) -> bool {
+        let data = self.molecule.atoms().get(atom.0);
+        data.is_some_and(|data| data.element == Element::NITROGEN)
+            && self.has_hydroxy(atom)
+            && self
+                .heavy(atom)
+                .any(|other| other.order == BondOrder::Double)
     }
 
     /// Whether an atom has a double bond to oxygen or sulfur, or is the carbon of a nitrile.

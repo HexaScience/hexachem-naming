@@ -12,5 +12,6 @@ mod salt;
 mod split;
 
 pub(crate) use counted::counted;
+pub(crate) use rule::is_unexplained;
 pub(crate) use salt::{Meaning, Salt};
 pub(crate) use split::split;

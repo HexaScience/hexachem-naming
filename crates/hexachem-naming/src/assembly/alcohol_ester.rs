@@ -67,7 +67,9 @@ impl Draft {
             can_be_ester = can_be_ester && self.forms_ester(*acid, results)?;
             let is_usual = self.is_usual_ester_acid(*acid)?;
             can_be_ester = can_be_ester && (is_usual || !is_cation);
-            may_be_salt = may_be_salt || !is_usual && has_amine;
+            // `codeine phosphate` is a salt, and `ethanolamine phosphate` an ester. OPSIN takes the
+            // ester for both. A position such as `5'-phosphate` leaves only the ester.
+            may_be_salt = may_be_salt || has_amine && self.word_position(*acid)?.is_none();
         }
         let oxygens = if can_be_ester {
             self.oxygens_for(fragment, acids, budget)?
@@ -87,6 +89,11 @@ impl Draft {
             let lost = self.tree.part(group).group();
             let says_charge = lost.is_some_and(|group| group.acid_sites_lost > 0);
             let sites = results.acid_sites(&self.workshop);
+            if sites.len() > 1 && self.title(group).eq_ignore_ascii_case("carbon") {
+                // `catechol carbonate` is a ring, and the name does not say it.
+                let reason = "the carbonate binds one oxygen or two";
+                self.doubt(reason.to_owned());
+            }
             if is_alone && !says_charge {
                 // A phosphate that is bound has hydroxy groups. With other compounds in the name,
                 // the balance of the charges decides.

@@ -18,6 +18,7 @@ mod hostile;
 mod hydrogens;
 mod misread_names;
 mod open_structures;
+mod salt_or_ester;
 mod salts;
 mod unclear_names;
 mod written_hydrogens;

@@ -309,7 +309,8 @@ It is in the code already, and it is small: `NameReader::new`, `NameReader::read
 
 - `Reading::Certain`, `Reading::Doubtful` with its doubts, `Reading::Refused` with its reason. There is no function that gives a structure and hides a doubt.
 - Doubts are the two warnings of OPSIN, that the name is ambiguous or that a stereo term was left out, and three of our own. `ConfigurationAssumed`: the name does not say a configuration, and the usual one was taken. `ChargeLeft` and `MetalWithoutBonds` are about salts with semicolons.
-- `Refusal::Mixture` and `Refusal::InPart` are about them too. The second one has the number and the text of the part, and its own reason.
+- A name with spaces such as `iodobenzene diacetate` can put neutral compounds side by side without a reason: no ion, no hydrohalide, no metal, and no acid beside a basic nitrogen. OPSIN gives them without a warning. We give an `Ambiguous` doubt, because they may be bound to each other (`salts::is_unexplained`). `codeine phosphate`, an alcohol with an amine beside any acid, gets one too.
+- `Refusal::Mixture` and `Refusal::InPart` are about salts with semicolons too. The second one has the number and the text of the part, and its own reason.
 - `Limits`: 2,048 bytes, 10,000,000 units of work, 4,096 atoms. One budget serves all trees of a name. [The measures](#time-and-limits) behind them are below.
 - The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. `hostile_names_end_on_a_small_stack` reads the texts of `naming-corpus/src/hostile.rs` on threads of 1 MiB.
 - `Molecule::free_valences` lists the open ends that `Radicals::Accept` lets through. OPSIN's tests need them.

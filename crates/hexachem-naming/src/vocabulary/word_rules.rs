@@ -91,6 +91,10 @@ const TRIYL_OR_MORE: [&str; 8] = [
     "triyl", "tetrayl", "pentayl", "hexayl", "heptayl", "octayl", "nonayl", "decayl",
 ];
 
+/// Phenols that do not end in `-ol`. OPSIN reads `hydroquinone diacetate` as three compounds, and
+/// nothing in them makes a salt.
+const PHENOLS: [&str; 3] = ["hydroquinone", "hydroquinon", "vanillin"];
+
 impl WordLetters {
     fn from_table(text: &str) -> Option<Self> {
         Some(match text {
@@ -118,7 +122,7 @@ impl WordLetters {
             Self::DiylOrMore => ends(&["diyl"]) || ends(&TRIYL_OR_MORE),
             Self::DiylOrYlene => ends(&["diyl", "ylen", "ylene"]),
             Self::Amide => ends(&["amid", "amide"]),
-            Self::Ol => ends(&["ol"]),
+            Self::Ol => ends(&["ol"]) || ends(&PHENOLS),
             Self::NotIcOrOus => !(word.ends_with("ic") || word.ends_with("ous")),
             Self::Diacetate => {
                 let acid = word.strip_prefix("n,n-").unwrap_or(&word);

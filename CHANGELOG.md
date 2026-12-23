@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a new minor version can change the interface.
 
+## Unreleased
+
+Names that OPSIN reads one way without a warning (#26):
+
+- `hydroquinone diacetate` and `vanillin acetate` are esters now, like `catechol diacetate`.
+- `codeine phosphate`, an alcohol with an amine beside an inorganic acid, gives a doubt: an ester or a salt.
+- `iodobenzene diacetate` and `ethanol toluene` give a doubt: the compounds form no salt, and may be bound to each other.
+- `catechol carbonate` gives a doubt: the carbonate binds one oxygen or two.
+
 ## 0.1.0 (2026-12-22)
 
 First version. It reads English chemical names and gives a structure, a structure with doubts, or a refusal with its reason.

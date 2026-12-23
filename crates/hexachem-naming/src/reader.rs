@@ -139,7 +139,15 @@ impl NameReader {
         for mut tree in trees {
             tree.surroundings = surroundings;
             let mut draft = Draft::new(tree);
-            match self.build(&mut draft, radicals, budget) {
+            let built = self.build(&mut draft, radicals, budget);
+            if surroundings == Surroundings::Alone
+                && let Ok(molecule) = &built
+                && salts::is_unexplained(text, molecule)
+            {
+                let reason = "the compounds form no salt, and may be bound to each other";
+                draft.doubt(reason.to_owned());
+            }
+            match built {
                 Ok(molecule) if draft.doubts.is_empty() => {
                     if doubtful
                         .as_ref()
