@@ -22,7 +22,7 @@ pub(super) enum Ligand {
 pub(super) enum Trait {
     /// The hydroxy group of an acid, or a hydrogen halide.
     Acid,
-    /// OH on another atom than carbon and nitrogen, as in phosphorous acid.
+    /// OH on another atom than carbon, nitrogen and oxygen, as in phosphorous acid.
     WeakAcid,
     /// A nitrogen that takes a proton.
     Base,
@@ -95,15 +95,24 @@ impl Piece {
         if data.element.is_metal() {
             self.metals.push(data.element);
         }
-        let is_compound = data.charge == 0 && graph.heavy(atom).next().is_none();
-        let is_organic = matches!(data.element, Element::CARBON | Element::NITROGEN);
+        let is_alone = data.charge == 0 && graph.heavy(atom).next().is_none();
+        let hydrogens = graph.hydrogens(atom);
+        let is_water = is_alone && data.element == Element::OXYGEN && hydrogens == 2;
+        let is_hydrohalic = is_alone && data.element.is_halogen() && hydrogens == 1;
+        let has_other_hydroxy = matches!(
+            data.element,
+            Element::CARBON | Element::NITROGEN | Element::OXYGEN | Element::HYDROGEN
+        );
         let traits = [
             (Trait::Acid, graph.gives_proton(atom)),
-            (Trait::WeakAcid, !is_organic && graph.has_hydroxy(atom)),
+            (
+                Trait::WeakAcid,
+                !has_other_hydroxy && graph.has_hydroxy(atom),
+            ),
             (Trait::Base, graph.takes_proton(atom)),
             (Trait::Oxime, graph.is_oxime(atom)),
-            (Trait::Water, is_compound && data.element == Element::OXYGEN),
-            (Trait::Hydrohalic, is_compound && data.element.is_halogen()),
+            (Trait::Water, is_water),
+            (Trait::Hydrohalic, is_hydrohalic),
         ];
         let found = traits.iter().filter(|(_, is_there)| *is_there);
         self.traits.extend(found.map(|(found, _)| *found));
@@ -166,7 +175,7 @@ impl<'part> Graph<'part> {
         let Some(data) = self.molecule.atoms().get(atom.0) else {
             return false;
         };
-        if data.charge != 0 || !self.has_hydrogen(atom) {
+        if data.charge != 0 || self.hydrogens(atom) == 0 {
             return false;
         }
         let mut heavy = self.heavy(atom);
@@ -206,13 +215,15 @@ impl<'part> Graph<'part> {
         has_double_bond || unsaturated < 2
     }
 
-    /// Whether an atom has a hydrogen, counted or written as in `(2H)`.
-    fn has_hydrogen(&self, atom: AtomIndex) -> bool {
+    /// The hydrogens of an atom, counted or written as in `(2H)`.
+    fn hydrogens(&self, atom: AtomIndex) -> usize {
         let data = self.molecule.atoms().get(atom.0);
-        data.is_some_and(|data| data.hydrogens > 0)
-            || self
-                .around(atom)
-                .any(|other| other.element == Element::HYDROGEN)
+        let counted = data.map_or(0, |data| usize::from(data.hydrogens));
+        let around = self.around(atom);
+        counted
+            + around
+                .filter(|other| other.element == Element::HYDROGEN)
+                .count()
     }
 
     fn has_hydroxy(&self, atom: AtomIndex) -> bool {
@@ -221,7 +232,8 @@ impl<'part> Graph<'part> {
             other.element == Element::OXYGEN
                 && other.order == BondOrder::Single
                 && data.is_some_and(|data| data.charge == 0)
-                && self.has_hydrogen(other.atom)
+                && self.hydrogens(other.atom) > 0
+                && self.heavy(other.atom).count() == 1
         })
     }
 
@@ -232,7 +244,7 @@ impl<'part> Graph<'part> {
             && self.has_hydroxy(atom)
             && self
                 .heavy(atom)
-                .any(|other| other.order == BondOrder::Double)
+                .any(|other| other.element == Element::CARBON && other.order == BondOrder::Double)
     }
 
     /// Whether an atom has a double bond to oxygen or sulfur, or is the carbon of a nitrile.

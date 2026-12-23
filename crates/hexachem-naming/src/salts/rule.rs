@@ -2,7 +2,9 @@
 
 use super::piece::{Piece, Trait};
 use super::salt::Component;
+use crate::budget::Budget;
 use crate::molecule::Molecule;
+use crate::reading::Refusal;
 
 /// Whether the parts form a salt. This is the whole rule of decision 0007, and one of these three
 /// is enough:
@@ -35,28 +37,41 @@ pub(super) fn is_salt(components: &[Component], pieces: &[Vec<Piece>]) -> bool {
 /// A reason is an ion, a hydrohalide, a metal, or an acid beside a basic nitrogen. `hydrate` is one
 /// too, and so is a sign in the name that counts or separates the compounds: `(1:1)`, `; ` or
 /// `compound with`.
-pub(crate) fn is_unexplained(name: &str, molecule: &Molecule) -> bool {
-    let mut pieces = Piece::all(molecule);
+pub(crate) fn is_unexplained(
+    name: &str,
+    molecule: &Molecule,
+    budget: &mut Budget,
+) -> Result<bool, Refusal> {
     let name = name.to_ascii_lowercase();
-    let is_hydrate = name.contains("hydrat");
     let is_list = ["; ", " with ", " and ", " salt"];
     let is_list = is_list.iter().any(|sign| name.contains(sign)) || has_ratio(&name);
+    if is_list || molecule.atoms().len() < 2 {
+        return Ok(false);
+    }
+    let size = molecule.atoms().len() + molecule.bonds().len();
+    budget.spend(u64::try_from(size).unwrap_or(u64::MAX))?;
+    let mut pieces = Piece::all(molecule);
+    let is_hydrate = name.contains("hydrat");
     pieces.retain(|piece| !(is_hydrate && piece.has(Trait::Water)));
     let has_reason = |piece: &Piece| {
         piece.charge != 0 || piece.has(Trait::Hydrohalic) || !piece.metals.is_empty()
     };
-    if pieces.len() < 2 || is_list || pieces.iter().any(has_reason) {
-        return false;
+    if pieces.len() < 2 || pieces.iter().any(has_reason) {
+        return Ok(false);
     }
-    let is_base = |piece: &Piece| piece.has(Trait::Base) && !piece.has(Trait::Oxime);
-    let mut acids = pieces
-        .iter()
-        .enumerate()
-        .filter(|(_, piece)| piece.has(Trait::Acid) || piece.has(Trait::WeakAcid));
-    !acids.any(|(acid, _)| {
-        let mut others = pieces.iter().enumerate().filter(|(at, _)| *at != acid);
-        others.any(|(_, other)| is_base(other))
-    })
+    let is_acid = |piece: &&Piece| piece.has(Trait::Acid) || piece.has(Trait::WeakAcid);
+    let is_base = |piece: &&Piece| piece.has(Trait::Base) && !piece.has(Trait::Oxime);
+    let acids = pieces.iter().filter(is_acid).count();
+    let bases = pieces.iter().filter(is_base).count();
+    let is_salt = match (acids, bases) {
+        (0, _) | (_, 0) => false,
+        // A compound that is both needs another one.
+        (1, 1) => !pieces
+            .iter()
+            .any(|piece| is_acid(&piece) && is_base(&piece)),
+        _ => true,
+    };
+    Ok(!is_salt)
 }
 
 /// Whether a name counts its compounds in brackets, as in `(1:2)`. A colon also separates

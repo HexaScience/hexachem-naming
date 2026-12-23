@@ -86,18 +86,15 @@ impl Draft {
             self.doubt(format!("{letters} forms an ester or a salt here"));
         }
         let is_alone = self.tree.word_groups().len() == 1;
+        let mut is_open_carbonate = false;
         for ((acid, results), oxygen) in acids.iter().zip(&results).zip(oxygens) {
             let group = self.main_group_of(*acid)?;
             let lost = self.tree.part(group).group();
             let says_charge = lost.is_some_and(|group| group.acid_sites_lost > 0);
             let sites = results.acid_sites(&self.workshop);
-            if sites.len() > 1 && self.title(group).eq_ignore_ascii_case("carbon") {
-                // `catechol carbonate` is a ring, and `ethanol carbonate` may have one ethyl or
-                // two. The name does not say it.
-                let reason = "the carbonate binds one oxygen or two";
-                self.doubt(reason.to_owned());
-            }
             if is_alone && !says_charge {
+                let is_carbonate = self.title(group).eq_ignore_ascii_case("carbon");
+                is_open_carbonate = is_open_carbonate || is_carbonate && sites.len() > 1;
                 // A phosphate that is bound has hydroxy groups. With other compounds in the name,
                 // the balance of the charges decides.
                 for site in sites.iter().skip(1) {
@@ -108,6 +105,11 @@ impl Draft {
             let site = results.take_acid_site(&mut self.workshop)?;
             self.workshop.atom_mut(site).neutralise();
             self.workshop.take_place_of(oxygen, site)?;
+        }
+        if is_open_carbonate {
+            // `catechol carbonate` is a ring, and `ethanol carbonate` may have one ethyl or two.
+            // The name does not say it.
+            self.doubt("the carbonate binds one oxygen or two".to_owned());
         }
         Ok(())
     }

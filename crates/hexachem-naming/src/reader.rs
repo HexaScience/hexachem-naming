@@ -142,7 +142,7 @@ impl NameReader {
             let built = self.build(&mut draft, radicals, budget);
             if surroundings == Surroundings::Alone
                 && let Ok(molecule) = &built
-                && salts::is_unexplained(text, molecule)
+                && salts::is_unexplained(text, molecule, budget)?
             {
                 let reason = "the compounds form no salt, and may be bound to each other";
                 draft.doubt(reason.to_owned());

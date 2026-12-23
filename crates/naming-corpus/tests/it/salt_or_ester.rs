@@ -30,6 +30,8 @@ fn an_alcohol_with_an_amine_and_an_inorganic_acid_give_a_doubt() {
         "codeine sulfate",
         "2-aminoethanol sulfate",
         "2-(2-aminoethoxy)ethanol sulfate",
+        "2-(piperidin-4-yl)ethanol sulfate",
+        "4-(aminomethyl)phenol phosphate",
         "2-[2-(2-aminoethoxy)ethoxy]ethanol phosphate",
         "(2R)-1-(isopropylamino)-3-(naphthalen-1-yloxy)propan-2-ol sulfate",
     ];
@@ -43,6 +45,7 @@ fn an_ester_with_a_position_or_without_an_amine_is_certain() {
         "uridine 5'-phosphate",
         "propan-2-ol phosphate",
         "2-(2-methoxyethoxy)ethanol sulfate",
+        "sodium ethanol carbonate",
     ] {
         certain(name);
     }
@@ -68,6 +71,8 @@ fn neutral_compounds_that_form_no_salt_give_a_doubt() {
     let names = [
         "iodobenzene diacetate",
         "benzo[1,2-b:4,5-b']dithiophene diacetate",
+        "benzene-1,2,4,5-tetracarboxylic acid 1,2;4,5-dianhydride toluene",
+        "pyridine tert-butyl hydroperoxide",
         "benzaldehyde diacetate",
         "salicylic acid acetate",
         "benzaldehyde oxime acetate",
@@ -82,6 +87,7 @@ fn neutral_compounds_that_form_no_salt_give_a_doubt() {
 fn a_salt_a_hydrate_and_counted_compounds_are_certain() {
     for name in [
         "pyridine acetate",
+        "4-(2-aminoethyl)benzene-1,2-diol phosphate",
         "aniline acetate",
         "caffeine citrate",
         "1,3,5-triazine-2,4,6-triamine phosphite",
@@ -93,5 +99,20 @@ fn a_salt_a_hydrate_and_counted_compounds_are_certain() {
         "ethane; toluene",
     ] {
         certain(name);
+    }
+}
+
+#[test]
+fn a_hydroxide_beside_a_hydrate_is_an_ion() {
+    match read("ethanol toluene hydroxide hydrate") {
+        Reading::Doubtful { doubts, .. } => {
+            assert!(
+                doubts
+                    .iter()
+                    .all(|doubt| !doubt.to_string().ends_with(NO_SALT)),
+                "{doubts:?}"
+            );
+        }
+        other @ (Reading::Certain(_) | Reading::Refused(_)) => panic!("{other:?}"),
     }
 }
