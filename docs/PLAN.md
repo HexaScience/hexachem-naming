@@ -79,7 +79,8 @@ These names are read in another way, or get a doubt, where OPSIN says nothing:
 
 - `oxido` on a nitrogen of a ring makes no second charge when the name gives one at another nitrogen and the rest of the ring can pair.
 - Ions that do not cancel, or a metal beside a whole acid, give a doubt. `trizinc diphosphate` is two phosphates, because that fits the metal.
-- A cation written with `ium` beside a halide or a sulfonate is a salt, not an acid halide or an ester. An amine with an alcohol gives a doubt, because it forms both.
+- A cation written with `ium` beside a halide or a sulfonate is a salt, not an acid halide or an ester.
+- An acid beside an alcohol or another compound can form an ester, a salt or neither. [These rules](#an-ester-a-salt-or-compounds-side-by-side) say when the name leaves it open.
 - The anhydride of a plain amino acid gives a doubt, because the name is also used for the cyclic dipeptide.
 - A hydrogen of a ring that neither the name nor a nitrogen decides gives a doubt when the ring is joined. This includes an atom that lost its partner to a group, as C2 of `3-methylthiazole`, but not one beside an oxo group, as in barbituric acid.
 - An atom with more bonds than usual that takes a hydrogen gives a doubt when neither `lambda`, a charge nor the table of the group says its valence, as in `thiophen-1-ol` and `3-thiaoct-2-ene`. The first reading of the words is kept.
@@ -309,13 +310,27 @@ It is in the code already, and it is small: `NameReader::new`, `NameReader::read
 
 - `Reading::Certain`, `Reading::Doubtful` with its doubts, `Reading::Refused` with its reason. There is no function that gives a structure and hides a doubt.
 - Doubts are the two warnings of OPSIN, that the name is ambiguous or that a stereo term was left out, and three of our own. `ConfigurationAssumed`: the name does not say a configuration, and the usual one was taken. `ChargeLeft` and `MetalWithoutBonds` are about salts with semicolons.
-- A name with spaces such as `iodobenzene diacetate` can put neutral compounds side by side without a reason: no ion, no hydrohalide, no metal, and no acid beside a basic nitrogen. OPSIN gives them without a warning. We give an `Ambiguous` doubt, because they may be bound to each other (`salts::is_unexplained`). `codeine phosphate`, an alcohol with an amine beside any acid, gets one too.
-- `Refusal::Mixture` and `Refusal::InPart` are about salts with semicolons too. The second one has the number and the text of the part, and its own reason.
+- `Refusal::Mixture` and `Refusal::InPart` are about them too. The second one has the number and the text of the part, and its own reason.
 - `Limits`: 2,048 bytes, 10,000,000 units of work, 4,096 atoms. One budget serves all trees of a name. [The measures](#time-and-limits) behind them are below.
 - The reader is `Send` and `Sync`. Reading uses little stack, because nested brackets are walked with a list. `hostile_names_end_on_a_small_stack` reads the texts of `naming-corpus/src/hostile.rs` on threads of 1 MiB.
 - `Molecule::free_valences` lists the open ends that `Radicals::Accept` lets through. OPSIN's tests need them.
 - `Molecule::to_smiles` writes charges, isotopes and configurations. What SMILES cannot say is an error: a racemic or relative centre, a free valence, or a double bond of unknown configuration between two that have one.
 - Before version 1.0 the interface may change with a new minor version.
+
+### An ester, a salt or compounds side by side
+
+In a name with spaces, the words do not always say what an acid does with the compound beside it. OPSIN reads such a name in one way and says nothing. `assembly` notes what the words leave open, in `Draft::open_compounds`. `salts::doubt_compounds` looks at the finished molecule, and gives an `Ambiguous` doubt when nothing in it answers the question.
+
+- An alcohol with an acid, as in `codeine phosphate`: the ester is drawn, and it may be a salt. The alcohol must have a nitrogen that takes a proton, as [decision 0007](decisions/0007-salts-with-semicolons.md) defines it. An aniline and a pyridine have one, an amide and an indole have none. So `4-aminophenol phosphate` gets the doubt, and `4-acetamidophenol sulfate` does not. A cation such as choline gets it too, unless another ion cancels its charge as in `choline acetate chloride`.
+- A position such as in `uridine 5'-phosphate` says that the acid is bound. The usual oxygen 5' of a nucleotide does the same for `adenosine phosphate`.
+- `quinolin-8-ol hemisulfate` is a salt, because `hemi` and `sesqui` count compounds. OPSIN forgets the word and draws an ester with a whole acid. Trifluoroacetates, picrates and ascorbates form no ester either. OPSIN draws ethers for the last two.
+- A carbonate with a proton left, as in `catechol carbonate`, binds one oxygen or two. Water and other neutral compounds do not answer this. A metal or another cation does, because it takes the proton: `sodium ethanol carbonate` is certain.
+- Neutral compounds side by side, as in `iodobenzene diacetate`, may be bound to each other. An acid in one word and a base in another one explain them, and so does a hydrohalide. Carnitine and other inner salts count as bases, and picric acid counts as an acid because the tables say so. These words and signs explain the compounds too: `hydrate`, `salt`, `and`, `compound with`, `; ` and a ratio such as `(1:1)`.
+- An ester behind a base, as in `tryptamine hydroquinone phosphate`, gets the same doubt, because the phosphate may be that of the amine.
+- `disulfate` is one acid or two. Read as one acid, `catechol disulfate` is two compounds side by side, and read as two it is an ester. A reading that leaves nothing side by side is drawn, with the same doubt. No other reading takes the place of the first: `pyridine pentaerythritol acetate` never becomes five molecules of erythritol.
+- `diphosphate` and `triphosphate` form an ester as one acid too. When the alcohol has a hydroxy group for each phosphate, as in `hydroquinone diphosphate`, OPSIN's single acid is drawn with a doubt. `adenosine diphosphate` is certain, because its oxygen 5' takes the whole acid.
+
+Urea and diphenylamine are no bases in decision 0007. So `urea nitrate` gets the doubt, although it is a known salt.
 
 ### Salts with semicolons
 

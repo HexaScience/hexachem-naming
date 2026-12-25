@@ -1,8 +1,6 @@
 //! What each compound inside a part of a salt can do: carry a charge, give a proton, take one, bind
 //! a metal.
 
-use std::collections::BTreeSet;
-
 use crate::molecule::{Atom, AtomIndex, Bond, BondOrder, Element, Molecule};
 
 /// What a compound has for a metal, the least first.
@@ -17,34 +15,20 @@ pub(super) enum Ligand {
     Carbanion,
 }
 
-/// What a compound is or has.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Trait {
-    /// The hydroxy group of an acid, or a hydrogen halide.
-    Acid,
-    /// OH on another atom than carbon, nitrogen and oxygen, as in phosphorous acid.
-    WeakAcid,
-    /// A nitrogen that takes a proton.
-    Base,
-    /// `C=N-OH`
-    Oxime,
-    Water,
-    /// A halogen without another atom than hydrogen.
-    Hydrohalic,
-}
-
 /// Atoms that bonds hold together.
 #[derive(Debug, Default)]
 pub(super) struct Piece {
+    pub(super) atoms: Vec<AtomIndex>,
     pub(super) charge: i32,
-    traits: BTreeSet<Trait>,
+    pub(super) is_acid: bool,
+    pub(super) is_base: bool,
     pub(super) ligand: Ligand,
     pub(super) metals: Vec<Element>,
 }
 
 /// A molecule with the bonds of each atom.
 #[derive(Debug)]
-struct Graph<'part> {
+pub(super) struct Graph<'part> {
     molecule: &'part Molecule,
     bonds: Vec<Vec<&'part Bond>>,
 }
@@ -83,45 +67,23 @@ impl Piece {
         pieces
     }
 
-    pub(super) fn has(&self, wanted: Trait) -> bool {
-        self.traits.contains(&wanted)
-    }
-
     fn take(&mut self, graph: &Graph<'_>, atom: AtomIndex) {
         let Some(data) = graph.molecule.atoms().get(atom.0) else {
             return;
         };
+        self.atoms.push(atom);
         self.charge += i32::from(data.charge);
         if data.element.is_metal() {
             self.metals.push(data.element);
         }
-        let is_alone = data.charge == 0 && graph.heavy(atom).next().is_none();
-        let hydrogens = graph.hydrogens(atom);
-        let is_water = is_alone && data.element == Element::OXYGEN && hydrogens == 2;
-        let is_hydrohalic = is_alone && data.element.is_halogen() && hydrogens == 1;
-        let has_other_hydroxy = matches!(
-            data.element,
-            Element::CARBON | Element::NITROGEN | Element::OXYGEN | Element::HYDROGEN
-        );
-        let traits = [
-            (Trait::Acid, graph.gives_proton(atom)),
-            (
-                Trait::WeakAcid,
-                !has_other_hydroxy && graph.has_hydroxy(atom),
-            ),
-            (Trait::Base, graph.takes_proton(atom)),
-            (Trait::Oxime, graph.is_oxime(atom)),
-            (Trait::Water, is_water),
-            (Trait::Hydrohalic, is_hydrohalic),
-        ];
-        let found = traits.iter().filter(|(_, is_there)| *is_there);
-        self.traits.extend(found.map(|(found, _)| *found));
+        self.is_acid |= graph.gives_proton(atom);
+        self.is_base |= graph.takes_proton(atom);
         self.ligand = self.ligand.max(graph.ligand(atom, *data));
     }
 }
 
 impl<'part> Graph<'part> {
-    fn new(molecule: &'part Molecule) -> Self {
+    pub(super) fn new(molecule: &'part Molecule) -> Self {
         let mut bonds = vec![Vec::new(); molecule.atoms().len()];
         for bond in molecule.bonds() {
             for end in bond.ends {
@@ -171,7 +133,7 @@ impl<'part> Graph<'part> {
     }
 
     /// The hydroxy group of an acid such as acetic, sulfuric or nitric acid, or a hydrogen halide.
-    fn gives_proton(&self, atom: AtomIndex) -> bool {
+    pub(super) fn gives_proton(&self, atom: AtomIndex) -> bool {
         let Some(data) = self.molecule.atoms().get(atom.0) else {
             return false;
         };
@@ -189,9 +151,15 @@ impl<'part> Graph<'part> {
         }
     }
 
+    /// A hydrogen halide, such as hydrogen chloride.
+    pub(super) fn is_hydrohalide(&self, atom: AtomIndex) -> bool {
+        let data = self.molecule.atoms().get(atom.0);
+        data.is_some_and(|data| data.element.is_halogen()) && self.gives_proton(atom)
+    }
+
     /// The nitrogen of an amine, an imine, a pyridine or a guanidine. The lone pair of an amide, a
     /// nitrile, a pyrrole or a diphenylamine is not free.
-    fn takes_proton(&self, atom: AtomIndex) -> bool {
+    pub(super) fn takes_proton(&self, atom: AtomIndex) -> bool {
         let data = self.molecule.atoms().get(atom.0);
         if !data.is_some_and(|data| data.element == Element::NITROGEN && data.charge == 0) {
             return false;
@@ -216,35 +184,34 @@ impl<'part> Graph<'part> {
     }
 
     /// The hydrogens of an atom, counted or written as in `(2H)`.
-    fn hydrogens(&self, atom: AtomIndex) -> usize {
+    pub(super) fn hydrogens(&self, atom: AtomIndex) -> usize {
         let data = self.molecule.atoms().get(atom.0);
         let counted = data.map_or(0, |data| usize::from(data.hydrogens));
-        let around = self.around(atom);
-        counted
-            + around
-                .filter(|other| other.element == Element::HYDROGEN)
-                .count()
+        counted + self.around(atom).count() - self.heavy(atom).count()
     }
 
-    fn has_hydroxy(&self, atom: AtomIndex) -> bool {
-        self.heavy(atom).any(|other| {
-            let data = self.molecule.atoms().get(other.atom.0);
-            other.element == Element::OXYGEN
-                && other.order == BondOrder::Single
-                && data.is_some_and(|data| data.charge == 0)
-                && self.hydrogens(other.atom) > 0
-                && self.heavy(other.atom).count() == 1
-        })
+    /// The nitrogen of `C=N-OH`.
+    pub(super) fn is_oxime(&self, atom: AtomIndex) -> bool {
+        let is = |atom: AtomIndex, element| {
+            let data = self.molecule.atoms().get(atom.0);
+            data.is_some_and(|data| data.element == element && data.charge == 0)
+        };
+        let has = |element, order| {
+            let mut heavy = self.heavy(atom);
+            heavy.find(|other| other.element == element && other.order == order)
+        };
+        let oxygen = has(Element::OXYGEN, BondOrder::Single);
+        is(atom, Element::NITROGEN)
+            && has(Element::CARBON, BondOrder::Double).is_some()
+            && oxygen.is_some_and(|other| self.hydrogens(other.atom) > 0)
     }
 
-    /// The nitrogen of `C=N-OH`, which an acid turns into an ester as well as into a salt.
-    fn is_oxime(&self, atom: AtomIndex) -> bool {
-        let data = self.molecule.atoms().get(atom.0);
-        data.is_some_and(|data| data.element == Element::NITROGEN)
-            && self.has_hydroxy(atom)
-            && self
-                .heavy(atom)
-                .any(|other| other.element == Element::CARBON && other.order == BondOrder::Double)
+    /// An anion whose cation is not beside it, as in the inner salt carnitine. The oxygen of a
+    /// nitro group and that of an N-oxide have their cation as a neighbour.
+    pub(super) fn is_free_anion(&self, atom: AtomIndex) -> bool {
+        let atoms = self.molecule.atoms();
+        let charge = |atom: AtomIndex| atoms.get(atom.0).map_or(0, |atom| atom.charge);
+        charge(atom) < 0 && self.around(atom).all(|other| charge(other.atom) <= 0)
     }
 
     /// Whether an atom has a double bond to oxygen or sulfur, or is the carbon of a nitrile.
