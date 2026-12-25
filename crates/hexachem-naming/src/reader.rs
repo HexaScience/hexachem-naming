@@ -20,15 +20,17 @@ pub struct NameReader {
     grammar: Grammar,
 }
 
-/// The first interpretation that gives a structure, when it has a doubt.
+/// The best interpretation so far, when it has a doubt.
 struct Doubtful {
     reading: Reading,
     has_open_charge: bool,
     /// Whether no valence is free.
     is_closed: bool,
+    /// [`Draft::side_by_side`]
+    side_by_side: Option<usize>,
 }
 
-/// Whether an interpretation without a doubt takes the place of an earlier one with a doubt. One
+/// Whether an interpretation with clear words takes the place of an earlier one with a doubt. One
 /// with a free valence does not, and neither does one that has made the ions of a salt neutral:
 /// `mercaptopurine dicyanamide` has no two molecules of cyanamide.
 fn is_better(molecule: &Molecule, first: &Doubtful) -> bool {
@@ -123,8 +125,11 @@ impl NameReader {
         }
     }
 
-    /// The first interpretation without a doubt. Without one, the first that gives a structure,
-    /// and without any, the reason that the first one failed.
+    /// The first interpretation without a doubt about its words. Without one, the first that gives a
+    /// structure, and without any, the reason that the first one failed.
+    ///
+    /// Compounds side by side give way to words that bind them. `disulfate` is one acid beside an
+    /// alcohol, or two that are bound to it.
     fn best(
         &self,
         text: &str,
@@ -132,40 +137,43 @@ impl NameReader {
         radicals: Radicals,
         budget: &mut Budget,
     ) -> Result<Reading, Refusal> {
-        let mut doubtful = None;
+        let mut doubtful: Option<Doubtful> = None;
         let mut reason = None;
         let trees =
             words::interpretations(text, &self.vocabulary, &self.grammar, radicals, budget)?;
         for mut tree in trees {
             tree.surroundings = surroundings;
             let mut draft = Draft::new(tree);
+            draft.side_by_side = doubtful.as_ref().and_then(|first| first.side_by_side);
             match self.build(&mut draft, radicals, budget) {
-                Ok(molecule) if draft.doubts.is_empty() => {
-                    if doubtful
-                        .as_ref()
-                        .is_none_or(|first| is_better(&molecule, first))
-                    {
-                        return Ok(Reading::Certain(molecule));
-                    }
-                }
                 Ok(molecule) => {
+                    let first = doubtful.as_ref();
+                    let is_better = first.is_none_or(|first| is_better(&molecule, first));
+                    let is_closed = molecule.free_valences().is_empty();
                     // The words are clear then, and another interpretation would be worse.
                     let is_assumed =
                         |doubt: &&Doubt| matches!(doubt, Doubt::ConfigurationAssumed(_));
                     let assumed = draft.doubts.iter().filter(is_assumed).count();
                     let is_clear = assumed + draft.structure_doubts == draft.doubts.len();
-                    let is_closed = molecule.free_valences().is_empty();
-                    let reading = Reading::Doubtful {
-                        molecule,
-                        doubts: draft.doubts,
+                    let reading = if draft.doubts.is_empty() {
+                        Reading::Certain(molecule)
+                    } else {
+                        Reading::Doubtful {
+                            molecule,
+                            doubts: draft.doubts,
+                        }
                     };
-                    if is_clear {
-                        return Ok(reading);
+                    if is_clear && is_better {
+                        if draft.side_by_side.is_none() {
+                            return Ok(reading);
+                        }
+                        doubtful = None;
                     }
                     doubtful.get_or_insert(Doubtful {
                         reading,
                         has_open_charge: draft.has_open_charge,
                         is_closed,
+                        side_by_side: draft.side_by_side,
                     });
                 }
                 // Another interpretation would spend from the same empty budget.
@@ -190,7 +198,9 @@ impl NameReader {
     ) -> Result<Molecule, Refusal> {
         components::resolve(draft, &self.vocabulary, budget)?;
         assembly::join(draft, budget)?;
-        stereo::finish(draft, radicals, budget)
+        let molecule = stereo::finish(draft, radicals, budget)?;
+        salts::doubt_compounds(draft, &molecule, budget)?;
+        Ok(molecule)
     }
 }
 

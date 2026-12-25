@@ -72,7 +72,7 @@ pub(super) fn children_are(tree: &Tree, words: &[NodeId], kind: WordKind) -> boo
 
 impl Draft {
     /// The letters of a word or of a word group.
-    pub(super) fn letters(&self, node: NodeId) -> String {
+    pub(crate) fn letters(&self, node: NodeId) -> String {
         if !self.title(node).is_empty() || !matches!(self.tree.part(node), Part::Words(_)) {
             return self.title(node).to_owned();
         }

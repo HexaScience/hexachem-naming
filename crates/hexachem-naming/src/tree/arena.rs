@@ -19,6 +19,8 @@ pub(crate) struct Tree {
     /// What a wrong number finds.
     nowhere: Place,
     pub(crate) surroundings: Surroundings,
+    /// Whether a sign such as `; ` or `compound with` separates the compounds of the name.
+    pub(crate) is_list: bool,
 }
 
 /// What stands around the text of a tree.
@@ -110,6 +112,7 @@ impl Tree {
             ))],
             nowhere: Place::detached(Node::added(Part::Hyphen)),
             surroundings: Surroundings::Alone,
+            is_list: false,
         }
     }
 

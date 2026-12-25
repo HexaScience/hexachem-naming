@@ -37,6 +37,8 @@ pub(super) fn write(
             compounds.push(Vec::new());
         }
     }
+    let separated = compounds.iter().filter(|words| !words.is_empty());
+    tree.is_list = separated.count() > 1;
     Ok((tree, compounds))
 }
 

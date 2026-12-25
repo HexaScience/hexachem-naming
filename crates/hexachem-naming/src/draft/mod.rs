@@ -7,6 +7,7 @@ mod acid_sites;
 pub(crate) mod bridge;
 mod hydrogens;
 pub(crate) mod isotopes;
+pub(crate) mod open_compounds;
 pub(crate) mod open_ends;
 mod ownership;
 pub(crate) mod scope;
