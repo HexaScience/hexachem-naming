@@ -63,8 +63,6 @@ struct Oxygens {
     /// Whether the name says which ones: by a position as in `uridine 5'-phosphate`, or by custom
     /// as in `adenosine triphosphate`.
     are_said: bool,
-    /// How many hydroxy groups there were to choose from.
-    choices: usize,
 }
 
 impl Draft {
@@ -108,7 +106,7 @@ impl Draft {
             // ester for both.
             self.open_compounds.alcohols.push(*alcohol);
             if let [acid] = acids {
-                self.doubt_counted_acid(*acid, oxygens.choices)?;
+                self.doubt_counted_acid(*alcohol, *acid, budget)?;
             }
         }
         let is_alone = self.tree.word_groups().len() == 1;
@@ -167,12 +165,10 @@ impl Draft {
             let usual = shop.atom_at(alcohol, &Locant::from_normal("O5'"));
             chosen.extend(usual.filter(|atom| free.contains(atom)));
         }
-        let choices = free.len();
         if chosen.len() == acids.len() {
             return Ok(Some(Oxygens {
                 atoms: chosen,
                 are_said: true,
-                choices,
             }));
         }
         if !chosen.is_empty() {
@@ -187,16 +183,28 @@ impl Draft {
         Ok(is_clear.then_some(Oxygens {
             atoms: free,
             are_said: false,
-            choices,
         }))
     }
 
     /// `hydroquinone diphosphate` is one acid with two phosphorus atoms, or two phosphates. OPSIN
     /// takes the one acid.
-    fn doubt_counted_acid(&mut self, acid: NodeId, choices: usize) -> Result<(), Refusal> {
+    fn doubt_counted_acid(
+        &mut self,
+        alcohol: NodeId,
+        acid: NodeId,
+        budget: &mut Budget,
+    ) -> Result<(), Refusal> {
         let title = self.title(self.main_group_of(acid)?).to_lowercase();
-        let is_it = |(name, needed): &(&str, usize)| *name == title && *needed <= choices;
-        if COUNTED_ACIDS.iter().any(is_it) {
+        let Some((_, needed)) = COUNTED_ACIDS.iter().find(|(name, _)| *name == title) else {
+            return Ok(());
+        };
+        // Each ring of `4,4'-(propane-2,2-diyl)diphenol` has one of the two hydroxy groups.
+        let mut count = 0;
+        for fragment in Results::new(self, alcohol).fragments() {
+            budget.spend(1)?;
+            count += self.workshop.hydroxy_groups(*fragment).len();
+        }
+        if count >= *needed {
             self.doubt_structure(format!("{title} is one acid here or several"));
         }
         Ok(())

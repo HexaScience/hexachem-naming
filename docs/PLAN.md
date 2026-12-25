@@ -328,7 +328,7 @@ In a name with spaces, the words do not always say what an acid does with the co
 - Neutral compounds side by side, as in `iodobenzene diacetate`, may be bound to each other. An acid in one word and a base in another one explain them, and so does a hydrohalide. Carnitine and other inner salts count as bases, and picric acid counts as an acid because the tables say so. These words and signs explain the compounds too: `hydrate`, `salt`, `and`, `compound with`, `; ` and a ratio such as `(1:1)`.
 - An ester behind a base, as in `tryptamine hydroquinone phosphate`, gets the same doubt, because the phosphate may be that of the amine.
 - `disulfate` is one acid or two. Read as one acid, `catechol disulfate` is two compounds side by side, and read as two it is an ester. A reading that leaves nothing side by side is drawn, with the same doubt. No other reading takes the place of the first: `pyridine pentaerythritol acetate` never becomes five molecules of erythritol.
-- `diphosphate` and `triphosphate` form an ester as one acid too. When the alcohol has a hydroxy group for each phosphate, as in `hydroquinone diphosphate`, OPSIN's single acid is drawn with a doubt. `adenosine diphosphate` is certain, because its oxygen 5' takes the whole acid.
+- `diphosphate` and `triphosphate` form an ester as one acid too. When the alcohol has a hydroxy group for each phosphate, as in `hydroquinone diphosphate`, OPSIN's single acid is drawn with a doubt. The hydroxy groups of the whole word count, so `4-hydroxyphenol diphosphate` gets it too. `adenosine diphosphate` is certain, because its oxygen 5' takes the whole acid.
 
 Urea and diphenylamine are no bases in decision 0007. So `urea nitrate` gets the doubt, although it is a known salt.
 

@@ -133,6 +133,24 @@ fn a_diphosphate_with_several_hydroxy_groups_gives_a_doubt() {
     ]);
 }
 
+/// `PubChem` has two phosphates for the first compound, under the name `bisphenol A diphosphate`.
+#[test]
+fn the_hydroxy_groups_of_the_whole_alcohol_count_for_a_diphosphate() {
+    let names = [
+        "4,4'-(propane-2,2-diyl)diphenol diphosphate",
+        "2,2'-oxydiethanol diphosphate",
+        "4-hydroxyphenol diphosphate",
+        "2,3-dihydroxypropan-1-ol triphosphate",
+    ];
+    assert_doubtful(&names, ONE_ACID_OR_SEVERAL);
+    assert_certain(&[
+        "2,3-dihydroxypropan-1-ol 1-diphosphate",
+        "4-hydroxybutan-1-ol triphosphate",
+        "4-(carboxymethyl)phenol diphosphate",
+        "4-methoxyphenol diphosphate",
+    ]);
+}
+
 #[test]
 fn a_phenol_without_the_ending_of_an_alcohol_forms_an_ester() {
     assert_same("hydroquinone diacetate", "benzene-1,4-diyl diacetate");
