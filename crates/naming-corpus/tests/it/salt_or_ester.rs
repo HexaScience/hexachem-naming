@@ -111,8 +111,9 @@ fn the_doubt_keeps_the_acid_of_the_name() {
     }
 }
 
-/// The substrate `hydroquinone diphosphate` has two phosphates. The two of `adenosine diphosphate`
-/// are one acid, and so are those of an alcohol with too few hydroxy groups.
+/// `menadiol diphosphate` has two phosphates in `PubChem`, and `hydroquinone diphosphate` can mean
+/// the same. That of `adenosine diphosphate` is one acid, and so is that of an alcohol with too few
+/// hydroxy groups.
 #[test]
 fn a_diphosphate_with_several_hydroxy_groups_gives_a_doubt() {
     let names = [
