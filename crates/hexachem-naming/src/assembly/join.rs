@@ -8,7 +8,8 @@ use crate::draft::titles::refused;
 use crate::fragment::atoms::AtomId;
 use crate::fragment::fragments::FragmentId;
 use crate::reading::Refusal;
-use crate::tree::arena::{NodeId, Tree};
+use crate::tree::arena::{NodeId, Surroundings, Tree};
+use crate::tree::groups::GroupSubkind;
 use crate::tree::part::Part;
 use crate::tree::word_rules::{WordKind, WordRule};
 
@@ -166,6 +167,9 @@ impl Draft {
     /// Makes the copies that the ratio of the compounds and their charges ask for.
     fn balance(&mut self, budget: &mut Budget) -> Result<(), Refusal> {
         let ratio = self.apply_amounts(budget)?;
+        if ratio == Ratio::Open {
+            self.note_unexplained_compounds(budget)?;
+        }
         let fractions = self.apply_fractions(ratio, budget)?;
         if *self.tree.part(Tree::root()) == (Part::Name { is_salt: true }) {
             self.deprotonate_for_metal();
@@ -177,5 +181,47 @@ impl Draft {
         self.double_for_fractions(&fractions, budget)?;
         self.doubt_charges();
         Ok(())
+    }
+
+    /// Notes the compounds that stand side by side when no word says why. A sign such as `; ` says
+    /// it, and so do the words `salt` and `hydrate`.
+    ///
+    /// It comes before the copies for `hemi`, and before the acids get their hydrogens back.
+    fn note_unexplained_compounds(&mut self, budget: &mut Budget) -> Result<(), Refusal> {
+        let tree = &self.tree;
+        let is_explained = tree.is_list
+            || tree.surroundings == Surroundings::InSalt
+            || *tree.part(Tree::root()) == (Part::Name { is_salt: true });
+        let mut compounds = tree.word_groups();
+        compounds.retain(|compound| !self.is_hydrate(*compound));
+        // `bis(ethanol) hydrate` says how often its only compound is there.
+        let is_one = if let [only] = compounds[..]
+            && let Part::Words(words) = tree.part(only)
+        {
+            words.rule == WordRule::Simple
+        } else {
+            false
+        };
+        if is_explained || is_one {
+            return Ok(());
+        }
+        self.open_compounds.unexplained = compounds;
+        for fragment in self.workshop.fragments() {
+            budget.spend(1)?;
+            let sites = self.workshop.fragment(fragment).acid_sites.iter().copied();
+            let sites = sites.filter(|site| self.workshop.is_acid_site(*site));
+            self.open_compounds.acid_sites.extend(sites);
+        }
+        Ok(())
+    }
+
+    /// Whether a group of words is `hydrate`, and not `water`.
+    fn is_hydrate(&self, compound: NodeId) -> bool {
+        let Some(group) = self.tree.main_group(compound) else {
+            return false;
+        };
+        let subkind = self.tree.part(group).group().map(|group| group.subkind);
+        subkind == Some(GroupSubkind::SaltComponent)
+            && self.title(group).to_lowercase().starts_with("hydrat")
     }
 }

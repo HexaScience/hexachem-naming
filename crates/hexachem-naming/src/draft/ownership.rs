@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::budget::Budget;
+use crate::draft::open_compounds::OpenCompounds;
 use crate::draft::titles::refused;
 use crate::fragment::atoms::AtomId;
 use crate::fragment::copy::Copies;
@@ -31,6 +32,10 @@ pub(crate) struct Draft {
     pub(crate) loosely_joined: BTreeSet<FragmentId>,
     /// Atoms whose configuration a table has and the name does not say, as in `proline`.
     pub(crate) assumed: BTreeSet<AtomId>,
+    pub(crate) open_compounds: OpenCompounds,
+    /// How many compounds stand side by side when nothing says why. The reader puts the number of
+    /// an earlier interpretation here.
+    pub(crate) side_by_side: Option<usize>,
     owned: BTreeMap<NodeId, Owned>,
     /// The fragment of each suffix that is not joined to its group yet.
     waiting: BTreeMap<NodeId, FragmentId>,
@@ -65,6 +70,8 @@ impl Draft {
             open_benzo_rings: BTreeSet::new(),
             loosely_joined: BTreeSet::new(),
             assumed: BTreeSet::new(),
+            open_compounds: OpenCompounds::default(),
+            side_by_side: None,
             owned: BTreeMap::new(),
             waiting: BTreeMap::new(),
             chosen: BTreeMap::new(),

@@ -80,7 +80,7 @@ fn trans_that_does_not_say_which_neighbours_it_compares_gives_a_doubt() {
 }
 
 /// Reads a name whose only doubts are these, and compares its structure with that of a clear name.
-fn assert_doubt(name: &str, clear: &str, expected: &[Doubt]) {
+pub(super) fn assert_doubt(name: &str, clear: &str, expected: &[Doubt]) {
     let clear = certain(clear);
     match read(name) {
         Reading::Doubtful { molecule, doubts } => {
@@ -141,7 +141,7 @@ fn capryloxy_may_come_from_two_acids() {
     certain("caprylyloxybenzene");
 }
 
-fn ambiguous(reason: &str) -> Doubt {
+pub(super) fn ambiguous(reason: &str) -> Doubt {
     Doubt::Ambiguous(reason.to_owned())
 }
 

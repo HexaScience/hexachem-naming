@@ -25,7 +25,7 @@ the first tree without a doubt gives the answer
 3. `components` moves the parts of the tree to their place, gives each group a fragment, and applies prefixes, rings, suffixes and positions.
 4. `assembly` joins the fragments, places the double bonds and checks the valences.
 5. `stereo` places the configurations.
-6. `reader` runs 3 to 5 on each tree. It takes the first structure without a doubt, else the first structure with its doubts, else the first reason to refuse.
+6. `reader` runs 3 to 5 on each tree, and asks `salts` whether the finished molecule answers what the words left open. It takes the first structure without a doubt about its words, else the first structure with its doubts, else the first reason to refuse. A doubt that no other reading of the words can settle, such as an ester or a salt, ends the search. Compounds side by side give way to a later tree that binds them all.
 
 A name such as `disodium;sulfate` goes through 2 to 6 once for each part, and `salts` puts the molecules side by side.
 
@@ -44,7 +44,7 @@ A module may use only the modules above it in this table. `make arch` checks it,
 | `locant` | The label of a position, in its normal form |
 | `tree` | The parts of a name: what each one is, and how they are nested |
 | `fragment` | Atoms, bonds and fragments while they are being built, and the questions about them: rings, valence, conjugation, equivalent atoms, CIP priorities |
-| `draft` | One tree, its fragments and its doubts, how far its parts reach, and what a prefix changes on its own group |
+| `draft` | One tree, its fragments and its doubts, what its words leave open, how far its parts reach, and what a prefix changes on its own group |
 | `vocabulary` | The words and rules of `resources/`, as typed tables |
 | `grammar` | Which kinds of token may follow each other |
 | `text` | The spelling of the text |
@@ -58,7 +58,7 @@ A module may use only the modules above it in this table. `make arch` checks it,
 | `components` | The order of the steps between a tree and its fragments |
 | `assembly` | The bonds between fragments, one rule for each word rule, the charges, and the check of the finished `Molecule` |
 | `stereo` | The configurations that the terms of a name ask for, and the finished `Molecule` |
-| `salts` | Salts written with semicolons, as `disodium;sulfate`: where the parts end, what is a salt and what a mixture, and the doubts about charges and metals |
+| `salts` | Salts written with semicolons, as `disodium;sulfate`: where the parts end, what is a salt and what a mixture, and the doubts about charges and metals. For names with spaces, the doubts about an ester, a salt or compounds side by side |
 | `reader` | `NameReader`: the stages in order, and the choice between trees |
 
 ## Rules and the check behind each one
